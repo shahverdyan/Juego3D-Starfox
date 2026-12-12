@@ -1,0 +1,66 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Bomb : MonoBehaviour
+{
+    [SerializeField, Min(0.1f)] float speed = 42f;
+    [SerializeField, Min(0.1f)] float range = 35f;
+    [SerializeField, Min(0.01f)] float contactRadius = 0.16f;
+    [SerializeField, Min(0.1f)] float blastRadius = 4.5f;
+    [SerializeField, Min(1)] int damage = 60;
+    [SerializeField] LayerMask enemyLayers;
+    [SerializeField] ParticleSystem blastEffect;
+
+    LayerMask obstaclesAndEnemies;
+    float remaining;
+    public float Range => range;
+
+    public void Launch(LayerMask contactLayers)
+    {
+        obstaclesAndEnemies = contactLayers;
+        remaining = range;
+    }
+
+    void FixedUpdate()
+    {
+        if (remaining <= 0f) return;
+        // A moving enemy can enter the starting sphere between consecutive sweeps.
+        if (Physics.CheckSphere(transform.position, contactRadius, obstaclesAndEnemies, QueryTriggerInteraction.Collide))
+        {
+            Detonate();
+            return;
+        }
+
+        float step = Mathf.Min(speed * Time.fixedDeltaTime, remaining);
+        Vector3 direction = transform.forward;
+        if (Physics.SphereCast(transform.position, contactRadius, direction, out RaycastHit hit,
+                step, obstaclesAndEnemies, QueryTriggerInteraction.Collide))
+        {
+            transform.position += direction * hit.distance;
+            Detonate();
+            return;
+        }
+
+        transform.position += direction * step;
+        remaining -= step;
+        if (remaining <= 0f) Detonate();
+    }
+
+    void Detonate()
+    {
+        remaining = 0f;
+        Vector3 center = transform.position;
+        var damaged = new HashSet<EnemyHealth>();
+        foreach (Collider part in Physics.OverlapSphere(center, blastRadius, enemyLayers, QueryTriggerInteraction.Collide))
+        {
+            EnemyHealth enemy = part.GetComponentInParent<EnemyHealth>();
+            if (enemy && damaged.Add(enemy))
+                enemy.TakeDamage(damage, part.ClosestPoint(center));
+        }
+
+        ParticleSystem burst = Instantiate(blastEffect, center, Quaternion.identity);
+        var main = burst.main;
+        main.startSpeed = blastRadius / main.startLifetime.constant;
+        Destroy(gameObject);
+    }
+}

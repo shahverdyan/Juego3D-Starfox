@@ -13,6 +13,7 @@ public class ShipAim : MonoBehaviour
     [SerializeField, Min(0.01f)] float response = 0.07f;
 
     public Vector3 AimPoint { get; private set; }
+    public Ray AimRay { get; private set; }
     bool previousCursor;
 
     void OnEnable()
@@ -31,9 +32,9 @@ public class ShipAim : MonoBehaviour
         pointer.y = Mathf.Clamp(pointer.y, rect.yMin, rect.yMax);
         reticle.position = pointer;
 
-        Ray ray = view.ScreenPointToRay(pointer);
-        float depth = transform.position.z + aimDistance - ray.origin.z;
-        AimPoint = ray.GetPoint(depth / ray.direction.z);
+        AimRay = view.ScreenPointToRay(pointer);
+        float depth = transform.position.z + aimDistance - AimRay.origin.z;
+        AimPoint = AimRay.GetPoint(depth / AimRay.direction.z);
         Quaternion desired = Quaternion.LookRotation(AimPoint - transform.position);
         Quaternion limited = Quaternion.RotateTowards(Quaternion.identity, desired, maxVisualAngle);
         aimPivot.localRotation = Quaternion.Slerp(aimPivot.localRotation, limited, 1f - Mathf.Exp(-Time.deltaTime / response));

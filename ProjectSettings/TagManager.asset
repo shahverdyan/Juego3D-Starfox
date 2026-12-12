@@ -13,9 +13,9 @@ TagManager:
   - UI
   - Player
   - Hazard
-  - 
-  - 
-  - 
+  - Enemy
+  - EnemyShot
+  - Pickup
   - 
   - 
   - 
