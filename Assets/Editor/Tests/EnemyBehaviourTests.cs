@@ -21,6 +21,16 @@ public class EnemyBehaviourTests
     }
 
     [Test]
+    public void SentryBurst_OnlyStartsWhenWholeBurstStaysDodgeable()
+    {
+        // Warn 0.7 s + 2 gaps of 0.18 s while the ship closes at 10 u/s: needs > 6 + 10.6 u.
+        Assert.IsFalse(EnemyBehaviour.SentryCanStartBurst(9f, 10f, 0.7f, 3, 0.18f, 6f), "point-blank burst");
+        Assert.IsTrue(EnemyBehaviour.SentryCanStartBurst(19f, 10f, 0.7f, 3, 0.18f, 6f));
+        Assert.IsTrue(EnemyBehaviour.SentryCanStartBurst(7f, 0f, 0.7f, 3, 0.18f, 6f), "still ship");
+        Assert.IsFalse(EnemyBehaviour.SentryCanStartBurst(-3f, 0f, 0.7f, 3, 0.18f, 6f), "already passed");
+    }
+
+    [Test]
     public void Behaviour_IdlesWithoutLivingTarget()
     {
         var go = new GameObject("Sentry");

@@ -27,6 +27,7 @@ Abrir `Assets/Scenes/LabB.unity` y pulsar Play. La oleada se repite cada 40 u.
 - [ ] Esquivar los tres moviéndose tras el aviso. El Charger fija la posición al terminar el aviso.
 - [ ] Shift (giro) justo antes del impacto: ni el disparo ni la embestida restan escudo.
 - [ ] Una roca entre la Sentry y la nave bloquea el disparo (chispa y sonido en la roca).
+- [ ] La Sentry de la primera fila avisa y dispara su ráfaga desde lejos; nunca dispara a quemarropa ni desde detrás de la nave.
 - [ ] El láser hace destellar y sacudirse al enemigo; al morir hay explosión y sonido. Una bomba destruye dos a la vez.
 - [ ] Consola sin errores ni referencias perdidas, también tras morir y reintentar con R.
 

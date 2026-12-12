@@ -42,7 +42,7 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
     [SerializeField] Transform head;
     [SerializeField, Range(0f, 90f)] float maxTurn = 60f;
     [SerializeField, Min(1f)] float turnSpeed = 180f;
-    [SerializeField, Min(0f)] float firstDelay = 1f;
+    [SerializeField, Min(0f)] float firstDelay = 0.15f;
     [SerializeField, Min(0.1f)] float sentryWarn = 0.7f;
     [SerializeField, Min(1)] int burstCount = 3;
     [SerializeField, Min(0.02f)] float burstGap = 0.18f;
@@ -73,6 +73,10 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
 
     public static Vector3 ChargeDirection(Vector3 from, Vector2 lockedXY, float hold) =>
         (new Vector3(lockedXY.x, lockedXY.y, from.z - hold) - from).normalized;
+
+    // True if the ship is still beyond minDistance when the last shot of the burst leaves.
+    public static bool SentryCanStartBurst(float gap, float playerSpeedZ, float warn, int count, float burstGap, float minDistance) =>
+        gap - Mathf.Max(0f, playerSpeedZ) * (warn + Mathf.Max(0, count - 1) * burstGap) > minDistance;
 
     public void SetTarget(Transform player)
     {
@@ -200,7 +204,8 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
         switch (phase)
         {
             case Phase.Ready:
-                if (timer <= 0f && CanAttack() && transform.position.z - player.z > minFireDistance)
+                if (timer <= 0f && CanAttack() && SentryCanStartBurst(transform.position.z - player.z,
+                        (player.z - lastTargetZ) / dt, sentryWarn, burstCount, burstGap, minFireDistance))
                 {
                     phase = Phase.Warning;
                     timer = sentryWarn;
@@ -217,9 +222,11 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
                 break;
             case Phase.Attacking:
                 if (timer > 0f) break;
-                if (CanAttack()) FireAt(player, sentryShotSpeed, sentryShotDamage);
+                // Never fire from point-blank or from behind the ship: cut the burst short instead.
+                bool inRange = transform.position.z - player.z > minFireDistance;
+                if (CanAttack() && inRange) FireAt(player, sentryShotSpeed, sentryShotDamage);
                 timer = burstGap;
-                if (--shotsLeft <= 0)
+                if (--shotsLeft <= 0 || !inRange)
                 {
                     phase = Phase.Ready;
                     timer = sentryCooldown;

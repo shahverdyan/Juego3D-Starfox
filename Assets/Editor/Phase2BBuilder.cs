@@ -327,11 +327,14 @@ public static class Phase2BBuilder
         OnlyCollider<BoxCollider>(root);
         var box = Get<BoxCollider>(root);
         box.isTrigger = true;
-        box.center = new Vector3(0f, -0.1f, -0.15f);
-        box.size = new Vector3(1.0f, 1.4f, 1.5f);
+        // Covers the rock base (down to y -1.77), the head and the barrel tips.
+        box.center = new Vector3(0f, -0.65f, -0.3f);
+        box.size = new Vector3(1.2f, 2.5f, 1.7f);
 
         SetupEnemy(root, 50, EnemyBehaviour.Mode.Sentry, 20, eye, new[] { pedestal, block, barrelL, barrelR }, visual,
             new[] { muzzleL, muzzleR }, shot, head);
+        // Short first delay: a Sentry spawned 19 u ahead must still have room for a dodgeable burst.
+        Set(root.GetComponent<EnemyBehaviour>(), ("firstDelay", 0.15f));
     }
 
     // ---------- LabB ----------
