@@ -56,6 +56,35 @@ public class Phase2BBuilderTests
     }
 
     [Test]
+    public void Sentry_FirstWaveBurstIsDodgeable()
+    {
+        // CombatWave spawns its first row 19 u ahead of a ship flying at 10 u/s.
+        var data = new SerializedObject(Load(Phase2BBuilder.SentryPath).GetComponent<EnemyBehaviour>());
+        float F(string n) => data.FindProperty(n).floatValue;
+        float gapAtFirstCheck = 19f - 10f * F("firstDelay");
+        Assert.IsTrue(EnemyBehaviour.SentryCanStartBurst(gapAtFirstCheck, 10f, F("sentryWarn"),
+            data.FindProperty("burstCount").intValue, F("burstGap"), F("minFireDistance")),
+            "a first-row Sentry must get a fair burst in");
+    }
+
+    [Test]
+    public void Sentry_HitboxCoversRock()
+    {
+        GameObject prefab = Load(Phase2BBuilder.SentryPath);
+        var box = prefab.GetComponent<BoxCollider>();
+        Transform rock = prefab.transform.Find("Visual/Rock");
+        Bounds local = rock.GetComponent<MeshFilter>().sharedMesh.bounds;
+        Bounds hit = new Bounds(box.center, box.size + Vector3.one * 0.1f);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = local.center + Vector3.Scale(local.extents,
+                new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+            Vector3 p = prefab.transform.InverseTransformPoint(rock.TransformPoint(corner));
+            Assert.IsTrue(hit.Contains(p), $"rock corner {p} outside hitbox {hit}");
+        }
+    }
+
+    [Test]
     public void Shot_PrefabSetup()
     {
         GameObject shot = Load(Phase2BBuilder.ShotPath);
