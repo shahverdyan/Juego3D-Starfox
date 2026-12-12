@@ -2,29 +2,26 @@ using UnityEngine;
 
 public class TileCreator : MonoBehaviour
 {
-    public GameObject[] tiles;
+    [SerializeField] GameObject[] tiles;
+    [SerializeField] Transform player;
+    [SerializeField, Min(10f)] float previewDistance = 120f;
 
-    float nextZ = 15.0f;
+    const float TileLength = 10f;
+    float nextZ = 15f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    void Start() => FillAhead();
+    void FixedUpdate() => FillAhead();
+
+    void FillAhead()
     {
-        for(int i=0; i<10; i++)
+        while (transform.position.z + nextZ < player.position.z + previewDistance)
         {
-            GameObject obj = GameObject.Instantiate(tiles[Random.Range(0, tiles.Length)], transform.position + transform.forward * nextZ, transform.rotation);
-            obj.transform.parent = transform;
-            nextZ += 10.0f;
-        }
-    }
-
-    // Update is called once per frame
-    void FixedUpdate()
-    {
-        if(nextZ - Camera.main.transform.position.z < 100.0f)
-        {
-            GameObject obj = Instantiate(tiles[Random.Range(0, tiles.Length)], transform.position + transform.forward * nextZ, transform.rotation);
-            obj.transform.parent = transform;
-            nextZ += 10.0f;
+            GameObject prefab = tiles[Random.Range(0, tiles.Length)];
+            GameObject tile = Instantiate(prefab, transform.position + Vector3.forward * nextZ,
+                transform.rotation, transform);
+            foreach (var rock in tile.GetComponentsInChildren<RockHazard>())
+                rock.Track(player);
+            nextZ += TileLength;
         }
     }
 }
