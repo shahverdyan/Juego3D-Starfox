@@ -1,0 +1,267 @@
+using UnityEngine;
+
+// Three enemy patterns sharing one cycle: read the player, warn (eye + tone), attack, recover.
+// Scout crosses and fires once, Charger follows then rams, Sentry stays anchored and fires bursts.
+// The player arrives through IEnemyTargetReceiver (CombatWave today, F3 waves later). Without a living
+// target nothing attacks. Death always goes through EnemyHealth, so F3 drops can listen to Died.
+[RequireComponent(typeof(EnemyHealth), typeof(Rigidbody))]
+public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
+{
+    public enum Mode { Scout, Charger, Sentry }
+
+    [SerializeField] Mode mode;
+
+    [Header("Shared")]
+    [SerializeField] EnemyTelegraph telegraph;
+    [SerializeField] Transform[] muzzles;
+    [SerializeField] EnemyShot shotPrefab;
+    [Tooltip("Optional root for temporary objects, so a later reset can clear shots in one place.")]
+    [SerializeField] Transform shotParent;
+    [SerializeField] AudioClip shotClip;
+    [SerializeField, Min(0)] int contactDamage = 20;
+    [SerializeField, Min(0.01f)] float approachSmoothing = 0.5f;
+
+    [Header("Scout")]
+    [SerializeField, Min(1f)] float scoutHold = 18f;
+    [SerializeField, Min(0.5f)] float crossWidth = 6f;
+    [SerializeField, Min(0.5f)] float crossTime = 3f;
+    [SerializeField, Range(0f, 1f)] float scoutWarnAt = 0.3f;
+    [SerializeField, Range(0f, 1f)] float scoutFireAt = 0.5f;
+    [SerializeField, Min(1f)] float scoutShotSpeed = 26f;
+    [SerializeField, Min(1)] int scoutShotDamage = 15;
+    [SerializeField, Range(0f, 60f)] float scoutBank = 25f;
+
+    [Header("Charger")]
+    [SerializeField, Min(1f)] float chargerHold = 16f;
+    [SerializeField, Min(0.01f)] float followSmoothing = 0.6f;
+    [SerializeField, Min(0f)] float followTime = 1.5f;
+    [SerializeField, Min(0.1f)] float chargerWarn = 0.8f;
+    [SerializeField, Min(1f)] float chargeSpeed = 18f;
+
+    [Header("Sentry")]
+    [SerializeField] Transform head;
+    [SerializeField, Range(0f, 90f)] float maxTurn = 60f;
+    [SerializeField, Min(1f)] float turnSpeed = 180f;
+    [SerializeField, Min(0f)] float firstDelay = 1f;
+    [SerializeField, Min(0.1f)] float sentryWarn = 0.7f;
+    [SerializeField, Min(1)] int burstCount = 3;
+    [SerializeField, Min(0.02f)] float burstGap = 0.18f;
+    [SerializeField, Min(0f)] float sentryCooldown = 1.6f;
+    [SerializeField, Min(1f)] float sentryShotSpeed = 24f;
+    [SerializeField, Min(1)] int sentryShotDamage = 10;
+    [SerializeField, Min(0f)] float minFireDistance = 6f;
+
+    enum Phase { Ready, Warning, Attacking, Done }
+
+    Transform target;
+    Rigidbody targetBody;
+    PlayerHealth targetHealth;
+    Rigidbody body;
+    AudioSource voice;
+
+    Phase phase;
+    float timer, offsetZ, offsetVelocity, startX, endX, crossProgress, lastTargetZ;
+    Vector2 followVelocity;
+    Vector3 chargeVelocity;
+    int shotsLeft, nextMuzzle;
+    bool contactDone, warned, fired;
+
+    public Mode Kind => mode;
+
+    public static float CrossEndX(float startX, float crossWidth) =>
+        Mathf.Abs(startX) < 0.1f ? crossWidth : -Mathf.Sign(startX) * crossWidth;
+
+    public static Vector3 ChargeDirection(Vector3 from, Vector2 lockedXY, float hold) =>
+        (new Vector3(lockedXY.x, lockedXY.y, from.z - hold) - from).normalized;
+
+    public void SetTarget(Transform player)
+    {
+        target = player;
+        targetBody = player ? player.GetComponent<Rigidbody>() : null;
+        targetHealth = player ? player.GetComponent<PlayerHealth>() : null;
+        if (!player) return;
+
+        lastTargetZ = TargetPosition.z;
+        offsetZ = transform.position.z - lastTargetZ;
+        startX = transform.position.x;
+        endX = CrossEndX(startX, crossWidth);
+        timer = mode == Mode.Sentry ? firstDelay : followTime;
+    }
+
+    public bool CanAttack() => target && targetHealth && !targetHealth.Destroyed;
+
+    Vector3 TargetPosition => targetBody ? targetBody.position : target.position;
+
+    void Awake()
+    {
+        body = GetComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        voice = GetComponent<AudioSource>();
+    }
+
+    void FixedUpdate()
+    {
+        if (!target) return;
+        float dt = Time.fixedDeltaTime;
+        if (!CanAttack() && phase == Phase.Warning) CancelWarning();
+
+        switch (mode)
+        {
+            case Mode.Scout: TickScout(dt); break;
+            case Mode.Charger: TickCharger(dt); break;
+            case Mode.Sentry: TickSentry(dt); break;
+        }
+        lastTargetZ = TargetPosition.z;
+    }
+
+    // Keeps a fixed lead over the ship, easing in from the spawn distance.
+    float HoldZ(float hold, float dt)
+    {
+        offsetZ = Mathf.SmoothDamp(offsetZ, hold, ref offsetVelocity, approachSmoothing, Mathf.Infinity, dt);
+        return TargetPosition.z + offsetZ;
+    }
+
+    void TickScout(float dt)
+    {
+        if (phase == Phase.Done) return; // crossed: stays in world space and the ship overtakes it.
+
+        crossProgress = Mathf.Clamp01(crossProgress + dt / crossTime);
+        float k = Mathf.SmoothStep(0f, 1f, crossProgress);
+        Vector3 p = new Vector3(Mathf.Lerp(startX, endX, k), body.position.y, HoldZ(scoutHold, dt));
+        body.MovePosition(p);
+        float side = Mathf.Sign(endX - startX);
+        body.MoveRotation(Quaternion.Euler(0f, 0f, side * scoutBank * Mathf.Sin(crossProgress * Mathf.PI)));
+
+        if (!warned && crossProgress >= scoutWarnAt && CanAttack())
+        {
+            warned = true;
+            phase = Phase.Warning;
+            if (telegraph) telegraph.Warn((scoutFireAt - scoutWarnAt) * crossTime);
+        }
+        if (warned && !fired && phase == Phase.Warning && crossProgress >= scoutFireAt)
+        {
+            fired = true;
+            phase = Phase.Attacking;
+            if (CanAttack()) FireAt(TargetPosition, scoutShotSpeed, scoutShotDamage);
+        }
+        if (crossProgress >= 1f)
+        {
+            phase = Phase.Done;
+            body.MoveRotation(Quaternion.identity);
+        }
+    }
+
+    void TickCharger(float dt)
+    {
+        if (phase == Phase.Attacking)
+        {
+            body.MovePosition(body.position + chargeVelocity * dt);
+            return;
+        }
+
+        // Follow with delay until the warning ends, then lock the ship's current X/Y.
+        Vector3 player = TargetPosition;
+        Vector2 xy = Vector2.SmoothDamp(new Vector2(body.position.x, body.position.y),
+            new Vector2(player.x, player.y), ref followVelocity, followSmoothing, Mathf.Infinity, dt);
+        body.MovePosition(new Vector3(xy.x, xy.y, HoldZ(chargerHold, dt)));
+
+        timer -= dt;
+        if (phase == Phase.Ready && timer <= 0f && CanAttack())
+        {
+            phase = Phase.Warning;
+            timer = chargerWarn;
+            if (telegraph) telegraph.Warn(chargerWarn);
+        }
+        else if (phase == Phase.Warning && timer <= 0f)
+        {
+            BeginCharge(new Vector2(player.x, player.y), (player.z - lastTargetZ) / dt);
+        }
+    }
+
+    void BeginCharge(Vector2 locked, float playerSpeedZ)
+    {
+        phase = Phase.Attacking;
+        // Reach the locked X/Y as the gap closes, so it's dodgeable by moving after the lock.
+        float gap = Mathf.Max(1f, body.position.z - TargetPosition.z);
+        float meetTime = gap / (chargeSpeed + Mathf.Max(0f, playerSpeedZ));
+        Vector3 direction = ChargeDirection(body.position, locked, chargeSpeed * meetTime);
+        float length = new Vector3(locked.x - body.position.x, locked.y - body.position.y, chargeSpeed * meetTime).magnitude;
+        chargeVelocity = direction * (length / meetTime);
+        body.MoveRotation(Quaternion.LookRotation(-direction));
+    }
+
+    void TickSentry(float dt)
+    {
+        Vector3 player = TargetPosition;
+        if (head) AimHead(player, dt);
+
+        timer -= dt;
+        switch (phase)
+        {
+            case Phase.Ready:
+                if (timer <= 0f && CanAttack() && transform.position.z - player.z > minFireDistance)
+                {
+                    phase = Phase.Warning;
+                    timer = sentryWarn;
+                    if (telegraph) telegraph.Warn(sentryWarn);
+                }
+                break;
+            case Phase.Warning:
+                if (timer <= 0f)
+                {
+                    phase = Phase.Attacking;
+                    shotsLeft = burstCount;
+                    timer = 0f;
+                }
+                break;
+            case Phase.Attacking:
+                if (timer > 0f) break;
+                if (CanAttack()) FireAt(player, sentryShotSpeed, sentryShotDamage);
+                timer = burstGap;
+                if (--shotsLeft <= 0)
+                {
+                    phase = Phase.Ready;
+                    timer = sentryCooldown;
+                }
+                break;
+        }
+    }
+
+    void AimHead(Vector3 player, float dt)
+    {
+        // The model's nose points along local -Z.
+        Vector3 local = transform.InverseTransformDirection(head.position - player);
+        if (local.sqrMagnitude < 1e-4f) return;
+        Quaternion desired = Quaternion.RotateTowards(Quaternion.identity, Quaternion.LookRotation(local), maxTurn);
+        head.localRotation = Quaternion.RotateTowards(head.localRotation, desired, turnSpeed * dt);
+    }
+
+    void CancelWarning()
+    {
+        if (telegraph) telegraph.Stop();
+        phase = Phase.Ready;
+        timer = mode == Mode.Sentry ? sentryCooldown : followTime;
+    }
+
+    void FireAt(Vector3 point, float speed, int damage)
+    {
+        if (!shotPrefab || muzzles == null || muzzles.Length == 0) return;
+        Transform muzzle = muzzles[nextMuzzle++ % muzzles.Length];
+        Vector3 direction = (point - muzzle.position).normalized;
+        EnemyShot shot = Instantiate(shotPrefab, muzzle.position, Quaternion.LookRotation(direction), shotParent);
+        shot.Launch(direction, speed, damage);
+        if (voice && shotClip)
+        {
+            voice.pitch = Random.Range(0.95f, 1.05f);
+            voice.PlayOneShot(shotClip);
+        }
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (contactDone || contactDamage <= 0) return;
+        if (other.attachedRigidbody && other.attachedRigidbody.TryGetComponent(out PlayerHealth player))
+            contactDone = player.TakeDamage(contactDamage, other.ClosestPoint(transform.position));
+    }
+}
