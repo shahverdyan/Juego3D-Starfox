@@ -145,11 +145,12 @@ public class Phase2BBuilderTests
         Assert.AreEqual(before, Hash(SampleScenePath));
     }
 
-    [Test]
-    public void LabB_HasEnemyFormation()
+    [TestCase(Phase2BBuilder.LabBPath)]
+    [TestCase(SampleScenePath)]
+    public void Scene_WaveUsesTheThreeEnemies(string scenePath)
     {
-        Assert.IsTrue(File.Exists(Phase2BBuilder.LabBPath));
-        var scene = EditorSceneManager.OpenScene(Phase2BBuilder.LabBPath, OpenSceneMode.Additive);
+        Assert.IsTrue(File.Exists(scenePath));
+        var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
         try
         {
             CombatWave wave = scene.GetRootGameObjects()

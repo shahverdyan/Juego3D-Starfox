@@ -33,7 +33,7 @@ Abrir `Assets/Scenes/LabB.unity` y pulsar Play. La oleada se repite cada 40 u.
 
 ## Peticiones a A (integración)
 
-1. En `SampleScene`, apuntar `CombatWave.formation` a `Scout`, `Charger` y `Sentry` en lugar de los `Practice*` (o usar el builder como referencia de posiciones). Solo A guarda SampleScene.
+1. Hecho por B con el acuerdo de A: `SampleScene` ya apunta `CombatWave.formation` a `Scout` (−2,5, 1,2), `Charger` (0, 0) y `Sentry` (2,5, −1,5) en lugar de los `Practice*`. Se hizo con *Tools > Brecha > Connect Enemies In SampleScene*; el cambio solo toca esas tres entradas. Los `Practice*` siguen en `Assets/Prefabs/Combat/`.
 2. Matriz de colisiones: revisada, todas las capas colisionan entre sí, así que los triggers Enemy×Player funcionan. No hace falta cambiar nada.
 3. F3: cuando exista la raíz de instancias temporales del `RunController`, asignarla como `shotParent` de los enemigos al aparecer para poder limpiar los disparos en vuelo.
 

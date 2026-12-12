@@ -350,12 +350,35 @@ public static class Phase2BBuilder
         File.Copy(SampleScenePath, LabBPath, true);
         AssetDatabase.ImportAsset(LabBPath, ImportAssetOptions.ForceUpdate);
 
-        var scene = EditorSceneManager.OpenScene(LabBPath, OpenSceneMode.Additive);
+        PointWaveAtEnemies(LabBPath, scout, charger, sentry);
+
+        if (labOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
+    }
+
+    // ---------- SampleScene (integration, agreed with A) ----------
+
+    // One-shot: points SampleScene's test wave at the three enemies, same layout as LabB.
+    [MenuItem("Tools/Brecha/Connect Enemies In SampleScene")]
+    public static void ConnectSampleScene()
+    {
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
+        bool sampleOpen = previous.Any(s => s.path == SampleScenePath);
+        if (sampleOpen) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        PointWaveAtEnemies(SampleScenePath, Asset<GameObject>(ScoutPath), Asset<GameObject>(ChargerPath), Asset<GameObject>(SentryPath));
+
+        if (sampleOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
+    }
+
+    static void PointWaveAtEnemies(string scenePath, GameObject scout, GameObject charger, GameObject sentry)
+    {
+        var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
         try
         {
             CombatWave wave = scene.GetRootGameObjects()
                 .Select(r => r.GetComponentInChildren<CombatWave>(true)).FirstOrDefault(w => w)
-                ?? throw new InvalidOperationException("LabB: no CombatWave found in the SampleScene copy");
+                ?? throw new InvalidOperationException($"{scenePath}: no CombatWave found");
 
             var so = new SerializedObject(wave);
             SerializedProperty formation = so.FindProperty("formation");
@@ -379,7 +402,5 @@ public static class Phase2BBuilder
         {
             EditorSceneManager.CloseScene(scene, true);
         }
-
-        if (labOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
     }
 }

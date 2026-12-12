@@ -8282,12 +8282,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CombatWave
   player: {fileID: 99943374}
   formation:
-  - prefab: {fileID: 814283369231085479, guid: 2f0b30241a45eb748a63160ac76b824d, type: 3}
-    position: {x: -2.2, y: 0.85}
-  - prefab: {fileID: 5481258620365018556, guid: 4e3b5cd8b8e5f324c981f4cb0043325a, type: 3}
+  - prefab: {fileID: 6477634590456344705, guid: 9da0c188d2f862b4a8e7c46ea5b68b73, type: 3}
+    position: {x: -2.5, y: 1.2}
+  - prefab: {fileID: 6211188087876522899, guid: b1741bf0d9f1cd54cb8f6c8baaa8e725, type: 3}
     position: {x: 0, y: 0}
-  - prefab: {fileID: 1736720637894564527, guid: db7f28acd57bc94469fc00a259310b70, type: 3}
-    position: {x: 2.15, y: -0.95}
+  - prefab: {fileID: 3911349116356315142, guid: 1e3a54b29db41694db634d401dfa781f, type: 3}
+    position: {x: 2.5, y: -1.5}
   firstDistance: 19
   spacing: 40
   spawnDistance: 29
