@@ -55,6 +55,15 @@ public class Phase2BBuilderTests
             .FindProperty("destructionEffect").objectReferenceValue);
     }
 
+    [TestCase(Phase2BBuilder.ScoutPath, ToneSynth.WarnPath)]
+    [TestCase(Phase2BBuilder.SentryPath, ToneSynth.WarnPath)]
+    [TestCase(Phase2BBuilder.ChargerPath, ToneSynth.ChargerWarnPath)]
+    public void Prefabs_UseTheirWarningSound(string path, string clipPath)
+    {
+        var telegraph = new SerializedObject(Load(path).GetComponent<EnemyTelegraph>());
+        Assert.AreEqual(clipPath, AssetDatabase.GetAssetPath(telegraph.FindProperty("warnClip").objectReferenceValue));
+    }
+
     [Test]
     public void Sentry_FirstWaveBurstIsDodgeable()
     {

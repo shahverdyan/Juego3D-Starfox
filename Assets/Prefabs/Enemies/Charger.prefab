@@ -398,7 +398,7 @@ MonoBehaviour:
   warnColor: {r: 7, g: 2.9399998, b: 0.7, a: 7}
   pulseHz: 9
   voice: {fileID: 2854750005880627455}
-  warnClip: {fileID: 8300000, guid: 764650056532eed40ba2c2cda35010ae, type: 3}
+  warnClip: {fileID: 8300000, guid: 36cf32bcb6f24e54888b21776012b28e, type: 3}
 --- !u!114 &6984610778033278458
 MonoBehaviour:
   m_ObjectHideFlags: 0

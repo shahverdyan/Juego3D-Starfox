@@ -20,6 +20,22 @@ public class ToneSynthTests
     }
 
     [Test]
+    public void WriteAll_ChargerHasOwnWarning()
+    {
+        string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ToneSynthTest");
+        try
+        {
+            ToneSynth.WriteAll(folder);
+            byte[] shared = System.IO.File.ReadAllBytes(System.IO.Path.Combine(folder, "EnemyWarn.wav"));
+            byte[] charger = System.IO.File.ReadAllBytes(System.IO.Path.Combine(folder, "ChargerWarn.wav"));
+            Assert.AreNotEqual(Convert.ToBase64String(shared), Convert.ToBase64String(charger));
+            // Lasts the Charger's whole 0.8 s warning, so it builds up to the charge.
+            Assert.That((charger.Length - 44) / 2f / 44100f, Is.InRange(0.75f, 0.85f));
+        }
+        finally { System.IO.Directory.Delete(folder, true); }
+    }
+
+    [Test]
     public void Sweep_LengthAndRange()
     {
         float[] s = ToneSynth.Sweep(0.1f, 900f, 300f, 0.01f, 0.03f, 0.1f, 44100);
