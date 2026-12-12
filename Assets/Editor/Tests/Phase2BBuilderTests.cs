@@ -89,6 +89,16 @@ public class Phase2BBuilderTests
         CollectionAssert.AreEqual(before, after);
     }
 
+    // Re-running the builder (and therefore these tests) must not dirty the committed prefabs.
+    [Test]
+    public void Builder_IsByteStable()
+    {
+        string[] paths = { Phase2BBuilder.ScoutPath, Phase2BBuilder.ChargerPath, Phase2BBuilder.SentryPath, Phase2BBuilder.ShotPath };
+        string[] before = paths.Select(Hash).ToArray();
+        Phase2BBuilder.BuildAll(false);
+        CollectionAssert.AreEqual(before, paths.Select(Hash).ToArray());
+    }
+
     [Test]
     public void SampleScene_Unchanged()
     {

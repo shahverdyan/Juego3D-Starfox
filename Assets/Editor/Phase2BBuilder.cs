@@ -68,17 +68,21 @@ public static class Phase2BBuilder
 
     // ---------- Prefab plumbing ----------
 
-    // Opens the existing prefab (keeping root components and their file ids) or starts a new one,
-    // removes generated children, lets build() fill it, and saves.
+    // Children created or reused by the current build; anything else is stale and removed.
+    static readonly System.Collections.Generic.HashSet<Transform> touched = new System.Collections.Generic.HashSet<Transform>();
+
+    // Opens the existing prefab or starts a new one, lets build() fill it, and saves. Existing objects are
+    // reused by name, so file ids (and scene references to the prefab) stay stable and a rebuild with the
+    // same values writes identical files.
     static GameObject Save(string path, Action<GameObject> build)
     {
         bool exists = File.Exists(path);
         GameObject root = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject(Path.GetFileNameWithoutExtension(path));
         try
         {
-            for (int i = root.transform.childCount - 1; i >= 0; i--)
-                Object.DestroyImmediate(root.transform.GetChild(i).gameObject);
+            touched.Clear();
             build(root);
+            RemoveStale(root.transform);
             PrefabUtility.SaveAsPrefabAsset(root, path);
         }
         finally
@@ -119,11 +123,26 @@ public static class Phase2BBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    static void RemoveStale(Transform parent)
+    {
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            Transform child = parent.GetChild(i);
+            if (touched.Contains(child)) RemoveStale(child);
+            else Object.DestroyImmediate(child.gameObject);
+        }
+    }
+
     static GameObject Node(string name, Transform parent, Vector3 position, int layer)
     {
-        var go = new GameObject(name) { layer = layer };
+        Transform existing = parent.Find(name);
+        GameObject go = existing ? existing.gameObject : new GameObject(name);
+        go.layer = layer;
         go.transform.SetParent(parent, false);
         go.transform.localPosition = position;
+        go.transform.localRotation = Quaternion.identity;
+        go.transform.localScale = Vector3.one;
+        touched.Add(go.transform);
         return go;
     }
 
@@ -131,16 +150,18 @@ public static class Phase2BBuilder
     static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale,
         Vector3 euler, Material material, int layer = EnemyLayer)
     {
-        GameObject go = GameObject.CreatePrimitive(type);
+        Transform existing = parent.Find(name);
+        GameObject go = existing ? existing.gameObject : GameObject.CreatePrimitive(type);
         go.name = name;
         go.layer = layer;
-        Object.DestroyImmediate(go.GetComponent<Collider>());
+        foreach (Collider c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = position;
         go.transform.localEulerAngles = euler;
         go.transform.localScale = scale;
         var renderer = go.GetComponent<Renderer>();
         renderer.sharedMaterial = material;
+        touched.Add(go.transform);
         return renderer;
     }
 
@@ -289,8 +310,8 @@ public static class Phase2BBuilder
         var source = Asset<GameObject>(RockPath);
         var rock = Node("Rock", visual, new Vector3(0f, -0.95f, 0f), EnemyLayer);
         Mesh mesh = source.GetComponentInChildren<MeshFilter>().sharedMesh;
-        rock.AddComponent<MeshFilter>().sharedMesh = mesh;
-        rock.AddComponent<MeshRenderer>().sharedMaterials = source.GetComponentInChildren<MeshRenderer>().sharedMaterials;
+        Get<MeshFilter>(rock).sharedMesh = mesh;
+        Get<MeshRenderer>(rock).sharedMaterials = source.GetComponentInChildren<MeshRenderer>().sharedMaterials;
         float size = Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
         rock.transform.localScale = Vector3.one * (size > 0f ? 1.6f / size : 1f);
 
