@@ -8,6 +8,7 @@ public static class ToneSynth
 {
     public const string Folder = "Assets/Audio/Enemies";
     public const string WarnPath = Folder + "/EnemyWarn.wav";
+    public const string ChargerWarnPath = Folder + "/ChargerWarn.wav";
     public const string ShotPath = Folder + "/EnemyShot.wav";
     public const string ShotHitPath = Folder + "/EnemyShotHit.wav";
     const int Rate = 44100;
@@ -18,12 +19,15 @@ public static class ToneSynth
     public static void WriteAll(string folder)
     {
         Directory.CreateDirectory(folder);
-        // Warning: two rising pulses, readable without being harsh.
-        float[] pulse = Sweep(0.15f, 520f, 880f, 0.01f, 0.05f, 0f, Rate);
-        var warn = new float[(int)(0.35f * Rate)];
-        Array.Copy(pulse, 0, warn, 0, pulse.Length);
-        Array.Copy(pulse, 0, warn, (int)(0.2f * Rate), pulse.Length);
-        Write(Path.Combine(folder, "EnemyWarn.wav"), warn, 0.5f);
+        // Warning (Scout, Sentry): target-lock pips, the last one higher.
+        float[] pip = Sweep(0.05f, 1320f, 1320f, 0.003f, 0.025f, 0f, Rate);
+        float[] lockPip = Sweep(0.08f, 1760f, 1760f, 0.003f, 0.04f, 0f, Rate);
+        var warn = new float[(int)(0.3f * Rate)];
+        Array.Copy(pip, 0, warn, 0, pip.Length);
+        Array.Copy(pip, 0, warn, (int)(0.09f * Rate), pip.Length);
+        Array.Copy(lockPip, 0, warn, (int)(0.18f * Rate), lockPip.Length);
+        Write(Path.Combine(folder, "EnemyWarn.wav"), warn, 0.45f);
+        Write(Path.Combine(folder, "ChargerWarn.wav"), Rev(0.8f, 110f, 520f), 0.55f);
         Write(Path.Combine(folder, "EnemyShot.wav"), Sweep(0.12f, 900f, 300f, 0.004f, 0.05f, 0.1f, Rate), 0.55f);
         Write(Path.Combine(folder, "EnemyShotHit.wav"), Sweep(0.18f, 300f, 80f, 0.003f, 0.1f, 0.35f, Rate), 0.6f);
         AssetDatabase.Refresh();
@@ -55,6 +59,20 @@ public static class ToneSynth
             samples[i] = Mathf.Clamp(Mathf.Lerp(tone, hiss, noise) * Mathf.Max(0f, env), -1f, 1f);
         }
         return samples;
+    }
+
+    // Engine rev-up: rising sweep with a tremolo that speeds up, swelling towards the end.
+    static float[] Rev(float seconds, float fromHz, float toHz)
+    {
+        float[] s = Sweep(seconds, fromHz, toHz, 0.05f, 0.06f, 0.12f, Rate);
+        double wobble = 0;
+        for (int i = 0; i < s.Length; i++)
+        {
+            float k = (float)i / s.Length;
+            wobble += 2 * Math.PI * Mathf.Lerp(14f, 40f, k) / Rate;
+            s[i] *= (0.65f + 0.35f * (float)Math.Sin(wobble)) * Mathf.Lerp(0.5f, 1f, k);
+        }
+        return s;
     }
 
     // PCM16 mono RIFF/WAVE.

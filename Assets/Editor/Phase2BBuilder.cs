@@ -53,8 +53,7 @@ public static class Phase2BBuilder
 
         Directory.CreateDirectory(PrefabFolder);
         Directory.CreateDirectory(MaterialFolder);
-        if (!File.Exists(ToneSynth.WarnPath) || !File.Exists(ToneSynth.ShotPath) || !File.Exists(ToneSynth.ShotHitPath))
-            ToneSynth.Generate();
+        ToneSynth.Generate(); // deterministic: same bytes every run, always in sync with the code
         AssetDatabase.Refresh();
 
         Palette palette = BuildMaterials();
@@ -206,7 +205,8 @@ public static class Phase2BBuilder
     }
 
     static void SetupEnemy(GameObject root, int health, EnemyBehaviour.Mode mode, int contactDamage,
-        Renderer eye, Renderer[] flashParts, Transform visual, Transform[] muzzles, EnemyShot shot, Transform head = null)
+        Renderer eye, Renderer[] flashParts, Transform visual, Transform[] muzzles, EnemyShot shot, Transform head = null,
+        string warnClipPath = ToneSynth.WarnPath)
     {
         root.layer = EnemyLayer;
         root.transform.localRotation = Quaternion.identity;
@@ -226,7 +226,7 @@ public static class Phase2BBuilder
 
         var telegraph = Get<EnemyTelegraph>(root);
         Set(telegraph, ("eyes", new Object[] { eye }), ("voice", voice),
-            ("warnClip", Asset<AudioClip>(ToneSynth.WarnPath)));
+            ("warnClip", Asset<AudioClip>(warnClipPath)));
 
         Set(Get<EnemyHitReaction>(root), ("flashRenderers", flashParts.Cast<Object>().ToArray()), ("visual", visual));
 
@@ -299,7 +299,8 @@ public static class Phase2BBuilder
         capsule.height = 2.4f;
         capsule.center = new Vector3(0f, 0f, -0.3f);
 
-        SetupEnemy(root, 40, EnemyBehaviour.Mode.Charger, 25, eye, new[] { hull, pincerL, pincerR }, visual, new Transform[0], null);
+        SetupEnemy(root, 40, EnemyBehaviour.Mode.Charger, 25, eye, new[] { hull, pincerL, pincerR }, visual, new Transform[0], null,
+            warnClipPath: ToneSynth.ChargerWarnPath);
     }
 
     static void BuildSentry(GameObject root, Palette p, EnemyShot shot)
