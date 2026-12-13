@@ -10,6 +10,8 @@ public class SolidHazard : MonoBehaviour
 
     [SerializeField, Min(1)] int damage = 25;
     [SerializeField] Transform visual;
+    [Tooltip("Optional spark and thud at the contact point, only when the hit does damage.")]
+    [SerializeField] ImpactFeedback feedback;
 
     Transform player;
     Vector3 originalScale;
@@ -24,7 +26,9 @@ public class SolidHazard : MonoBehaviour
     {
         if (!body || !body.TryGetComponent(out PlayerHealth health)) return false;
         Vector3 contact = GetComponent<BoxCollider>().ClosestPoint(body.position);
-        return health.TakeDamage(damage, contact);
+        if (!health.TakeDamage(damage, contact)) return false;
+        if (feedback) feedback.Play(contact);
+        return true;
     }
 
     void LateUpdate()

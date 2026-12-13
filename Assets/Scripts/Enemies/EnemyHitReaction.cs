@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Visual answer to a laser or bomb hit: a short white flash and a jolt away from the contact point.
-// Kept self-contained so it can become the shared ImpactFeedback component in F5.
+// Sound and sparks for the same hit come from ImpactFeedback.
 [RequireComponent(typeof(EnemyHealth))]
 public class EnemyHitReaction : MonoBehaviour
 {

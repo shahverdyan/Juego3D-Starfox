@@ -375,6 +375,7 @@ GameObject:
   - component: {fileID: 5059065293644500956}
   - component: {fileID: 3487207475840892134}
   - component: {fileID: 5369852926998095018}
+  - component: {fileID: 2587534239988456406}
   m_Layer: 7
   m_Name: HazardPillar
   m_TagString: Untagged
@@ -433,6 +434,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SolidHazard
   damage: 25
   visual: {fileID: 2427900711746680637}
+  feedback: {fileID: 2587534239988456406}
+--- !u!114 &2587534239988456406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7478657009930977666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &8637104423855566720
 GameObject:
   m_ObjectHideFlags: 0

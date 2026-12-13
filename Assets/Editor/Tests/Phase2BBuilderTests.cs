@@ -169,4 +169,44 @@ public class Phase2BBuilderTests
     {
         Assert.IsFalse(EditorBuildSettings.scenes.Any(s => s.path == Phase2BBuilder.LabBPath));
     }
+
+    // ---------- F5: shared ImpactFeedback ----------
+
+    static UnityEngine.Object Field(UnityEngine.Object target, string name) =>
+        new SerializedObject(target).FindProperty(name).objectReferenceValue;
+
+    [TestCase(Phase2BBuilder.ScoutPath)]
+    [TestCase(Phase2BBuilder.ChargerPath)]
+    [TestCase(Phase2BBuilder.SentryPath)]
+    public void Enemies_HitSoundAndContactSpark(string path)
+    {
+        GameObject p = Load(path);
+        var fb = p.GetComponent<ImpactFeedback>();
+        Assert.IsNotNull(fb, "hit answer on the root");
+        Assert.AreSame(p.GetComponent<AudioSource>(), Field(fb, "voice"));
+        Assert.AreEqual(ToneSynth.EnemyHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
+        // A's PlayerWeapons leaves the spark to any enemy that owns an ImpactFeedback: it must be A's PulseHit.
+        Assert.AreEqual("Assets/Prefabs/Combat/PulseHit.prefab", AssetDatabase.GetAssetPath(Field(fb, "effect")));
+
+        var contact = (ImpactFeedback)Field(p.GetComponent<EnemyBehaviour>(), "contactFeedback");
+        Assert.IsNotNull(contact);
+        Assert.AreEqual("ContactFeedback", contact.name);
+        Assert.AreSame(p.transform, contact.transform.parent);
+        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Field(contact, "effect")));
+        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Field(contact, "clip")));
+        Assert.IsNull(Field(contact, "voice"));
+
+        // Deaths keep A's TargetBreak, which already plays its own break sound.
+        Assert.AreEqual("Assets/Prefabs/Combat/TargetBreak.prefab",
+            AssetDatabase.GetAssetPath(Field(p.GetComponent<EnemyHealth>(), "destructionEffect")));
+    }
+
+    [Test]
+    public void TargetBreakIsUntouched()
+    {
+        const string targetBreak = "Assets/Prefabs/Combat/TargetBreak.prefab";
+        string before = Hash(targetBreak);
+        Phase2BBuilder.BuildAll(false);
+        Assert.AreEqual(before, Hash(targetBreak));
+    }
 }

@@ -51,4 +51,36 @@ public class EnemyBehaviourTests
         }
         finally { Object.DestroyImmediate(go); }
     }
+
+    [Test]
+    public void Contact_DamagesOnceAndGivesFeedbackOnce()
+    {
+        var go = new GameObject("Charger");
+        var fbGo = new GameObject("ContactFeedback");
+        var ship = TestUtil.AliveShip();
+        try
+        {
+            go.AddComponent<Rigidbody>();
+            var enemy = TestUtil.Awake(go.AddComponent<EnemyBehaviour>());
+            var fb = TestUtil.Awake(fbGo.AddComponent<ImpactFeedback>());
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(EnemyBehaviour).GetField("contactFeedback", flags).SetValue(enemy, fb);
+            int damage = (int)typeof(EnemyBehaviour).GetField("contactDamage", flags).GetValue(enemy);
+            var body = ship.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            var health = ship.GetComponent<PlayerHealth>();
+
+            Assert.IsTrue(enemy.Contact(body));
+            health.Protect(-1f); // protection from the first hit would hide a second one
+            Assert.IsFalse(enemy.Contact(body), "a contact hurts only once");
+            Assert.AreEqual(100 - damage, health.Shield);
+            Assert.AreEqual(1, fb.Hits);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(fbGo);
+            Object.DestroyImmediate(ship);
+        }
+    }
 }

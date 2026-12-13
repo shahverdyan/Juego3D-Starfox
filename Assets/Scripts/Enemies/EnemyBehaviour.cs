@@ -19,6 +19,8 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
     [SerializeField] Transform shotParent;
     [SerializeField] AudioClip shotClip;
     [SerializeField, Min(0)] int contactDamage = 20;
+    [Tooltip("Spark and clang when the enemy rams or touches the ship (separate from the hit answer on the root).")]
+    [SerializeField] ImpactFeedback contactFeedback;
     [SerializeField, Min(0.01f)] float approachSmoothing = 0.5f;
 
     [Header("Scout")]
@@ -268,10 +270,16 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
         }
     }
 
-    void OnTriggerEnter(Collider other)
+    // One damaging contact per enemy. Returns whether this contact did damage.
+    public bool Contact(Rigidbody body)
     {
-        if (contactDone || contactDamage <= 0) return;
-        if (other.attachedRigidbody && other.attachedRigidbody.TryGetComponent(out PlayerHealth player))
-            contactDone = player.TakeDamage(contactDamage, other.ClosestPoint(transform.position));
+        if (contactDone || contactDamage <= 0 || !body || !body.TryGetComponent(out PlayerHealth player)) return false;
+        Collider own = GetComponent<Collider>();
+        Vector3 contact = own ? own.ClosestPoint(body.position) : body.position;
+        contactDone = player.TakeDamage(contactDamage, contact);
+        if (contactDone && contactFeedback) contactFeedback.Play(contact);
+        return contactDone;
     }
+
+    void OnTriggerEnter(Collider other) => Contact(other.attachedRigidbody);
 }

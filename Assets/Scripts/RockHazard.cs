@@ -5,6 +5,8 @@ public class RockHazard : MonoBehaviour
 {
     [SerializeField, Min(1)] int damage = 25;
     [SerializeField] Transform visual;
+    [Tooltip("Optional spark and thud at the contact point, only when the hit does damage.")]
+    [SerializeField] ImpactFeedback feedback;
     Transform player;
     Vector3 originalScale;
 
@@ -23,12 +25,14 @@ public class RockHazard : MonoBehaviour
         if (behind >= 1.65f) enabled = false;
     }
 
-    void OnTriggerEnter(Collider other)
+    public bool Touch(Rigidbody body)
     {
-        if (other.attachedRigidbody != null &&
-            other.attachedRigidbody.TryGetComponent(out PlayerHealth health))
-        {
-            health.TakeDamage(damage, other.ClosestPoint(transform.position));
-        }
+        if (!body || !body.TryGetComponent(out PlayerHealth health)) return false;
+        Vector3 contact = GetComponent<SphereCollider>().ClosestPoint(body.position);
+        if (!health.TakeDamage(damage, contact)) return false;
+        if (feedback) feedback.Play(contact);
+        return true;
     }
+
+    void OnTriggerEnter(Collider other) => Touch(other.attachedRigidbody);
 }

@@ -8,6 +8,7 @@ public static class LevelSounds
     public const string CollectPath = Folder + "/PickupCollect.wav";
     public const string NoEffectPath = Folder + "/PickupNoEffect.wav";
     public const string CheckpointPath = Folder + "/Checkpoint.wav";
+    public const string HazardHitPath = Folder + "/HazardHit.wav";
     const int Rate = 44100;
 
     public static void WriteAll(string folder)
@@ -21,6 +22,8 @@ public static class LevelSounds
         // Checkpoint: rising C-E-G.
         Write(Path.Combine(folder, "Checkpoint.wav"), 0.45f,
             Sweep(0.12f, 523f, 523f), Sweep(0.12f, 659f, 659f), Sweep(0.12f, 784f, 784f));
+        // Ship against a rock, beam or pillar: a low thud with grit.
+        Write(Path.Combine(folder, "HazardHit.wav"), 0.6f, ToneSynth.Sweep(0.2f, 180f, 70f, 0.002f, 0.12f, 0.5f, Rate));
         AssetDatabase.Refresh();
     }
 

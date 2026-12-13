@@ -125,6 +125,57 @@ Transform:
   - {fileID: 8225944070932890189}
   m_Father: {fileID: 1640251910043978928}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3309274827589121597
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4335408273734132847}
+  - component: {fileID: 3075725458475614708}
+  m_Layer: 8
+  m_Name: ContactFeedback
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4335408273734132847
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3309274827589121597}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1640251910043978928}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3075725458475614708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3309274827589121597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &3749385899997034625
 GameObject:
   m_ObjectHideFlags: 0
@@ -231,6 +282,7 @@ GameObject:
   - component: {fileID: 1637409837449224554}
   - component: {fileID: 1153815095824006350}
   - component: {fileID: 3785376169246249755}
+  - component: {fileID: 5123749554250841573}
   m_Layer: 8
   m_Name: Scout
   m_TagString: Untagged
@@ -253,6 +305,7 @@ Transform:
   m_Children:
   - {fileID: 7645282217097791025}
   - {fileID: 559393846727526014}
+  - {fileID: 4335408273734132847}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &4936230787924748391
@@ -475,6 +528,7 @@ MonoBehaviour:
   shotParent: {fileID: 0}
   shotClip: {fileID: 8300000, guid: 67e43576cb2dcf94cba0aae8bdb85e3c, type: 3}
   contactDamage: 15
+  contactFeedback: {fileID: 3075725458475614708}
   approachSmoothing: 0.5
   scoutHold: 18
   crossWidth: 6
@@ -500,6 +554,25 @@ MonoBehaviour:
   sentryShotSpeed: 24
   sentryShotDamage: 10
   minFireDistance: 6
+--- !u!114 &5123749554250841573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4890880861822000372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 1001685232538943781, guid: 5233fa6e3b956054f9bae7e1f420b4fd, type: 3}
+  voice: {fileID: 3825221903506994968}
+  clip: {fileID: 8300000, guid: 95c2f9fb0a4545d4ebe757d97bf291b2, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.5
+  minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &6688258485926535248
 GameObject:
   m_ObjectHideFlags: 0

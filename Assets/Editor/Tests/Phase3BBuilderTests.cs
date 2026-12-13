@@ -281,4 +281,50 @@ public class Phase3BBuilderTests
             UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
         }
     }
+
+    // ---------- F5: shared ImpactFeedback ----------
+
+    static readonly string[] RockHazardPaths =
+        { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
+
+    static Object Field(Object target, string name) => new SerializedObject(target).FindProperty(name).objectReferenceValue;
+
+    static void AssertHazardFeedback(ImpactFeedback fb)
+    {
+        Assert.IsNotNull(fb);
+        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Field(fb, "effect")));
+        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
+        Assert.IsNull(Field(fb, "voice"), "plays at the contact point");
+    }
+
+    [TestCase(Phase3BBuilder.GateHighPath)]
+    [TestCase(Phase3BBuilder.GateLowPath)]
+    [TestCase(Phase3BBuilder.HazardPillarPath)]
+    public void SolidHazardsHaveFeedback(string path)
+    {
+        foreach (SolidHazard hazard in Load(path).GetComponentsInChildren<SolidHazard>(true))
+            AssertHazardFeedback((ImpactFeedback)Field(hazard, "feedback"));
+    }
+
+    [TestCase("Assets/Prefabs/RockHazard6.prefab")]
+    [TestCase("Assets/Prefabs/RockHazard7.prefab")]
+    [TestCase("Assets/Prefabs/RockHazard11.prefab")]
+    public void RocksHaveFeedback(string path)
+    {
+        GameObject rock = Load(path);
+        var hazard = rock.GetComponent<RockHazard>();
+        Assert.IsNotNull(hazard);
+        AssertHazardFeedback((ImpactFeedback)Field(hazard, "feedback"));
+        Assert.IsNotNull(rock.GetComponent<SphereCollider>(), "original volume kept");
+        Assert.IsNotNull(Field(hazard, "visual"), "original visual kept");
+        Assert.IsNotEmpty(rock.GetComponentsInChildren<Renderer>(true));
+    }
+
+    [Test]
+    public void RockPrefabsRebuildIdentically()
+    {
+        var before = RockHazardPaths.ToDictionary(p => p, Hash);
+        Phase3BBuilder.BuildAll(false);
+        foreach (string p in RockHazardPaths) Assert.AreEqual(before[p], Hash(p), p);
+    }
 }
