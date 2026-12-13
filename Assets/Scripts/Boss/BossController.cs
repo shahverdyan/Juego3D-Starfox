@@ -420,17 +420,8 @@ public class BossController : MonoBehaviour
             ParticleSystem blast = Instantiate(explosionEffect, point, Quaternion.identity, tempRoot);
             blast.transform.localScale *= scale;
         }
-        if (voice && explodeClip)
-        {
-            voice.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
-            voice.PlayOneShot(explodeClip, volume);
-        }
+        voice.PlayVaried(explodeClip, 0.9f, 1.1f, volume);
     }
 
-    void Play(AudioClip clip)
-    {
-        if (!voice || !clip) return;
-        voice.pitch = 1f;
-        voice.PlayOneShot(clip);
-    }
+    void Play(AudioClip clip) => voice.PlayVaried(clip, 1f, 1f);
 }

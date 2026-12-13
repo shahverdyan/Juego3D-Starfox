@@ -36,11 +36,7 @@ public class ArmorPlate : MonoBehaviour
     {
         Blocks++;
         if (blockEffect) Instantiate(blockEffect, contact, Quaternion.identity);
-        if (voice && blockClip)
-        {
-            voice.pitch = Random.Range(0.9f, 1.1f);
-            voice.PlayOneShot(blockClip);
-        }
+        voice.PlayVaried(blockClip, 0.9f, 1.1f);
 
         Vector3 away = transform.position - contact;
         joltDirection = away.sqrMagnitude > 1e-4f ? transform.InverseTransformDirection(away.normalized) : Vector3.forward;

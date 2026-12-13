@@ -29,11 +29,7 @@ public class EnemyTelegraph : MonoBehaviour
     {
         warnStart = Time.time;
         warnUntil = Time.time + seconds;
-        if (voice && warnClip)
-        {
-            voice.pitch = Random.Range(0.95f, 1.05f);
-            voice.PlayOneShot(warnClip);
-        }
+        voice.PlayVaried(warnClip, 0.95f, 1.05f);
     }
 
     public void Stop()

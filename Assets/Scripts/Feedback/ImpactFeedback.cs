@@ -41,11 +41,7 @@ public class ImpactFeedback : MonoBehaviour
 
         if (effect) Instantiate(effect, point, Quaternion.identity);
         if (!clip) return true;
-        if (voice)
-        {
-            voice.pitch = Random.Range(pitch.x, pitch.y);
-            voice.PlayOneShot(clip, volume);
-        }
+        if (voice) voice.PlayVaried(clip, pitch.x, pitch.y, volume);
         else PlayAt(clip, point, volume, spatialBlend, Random.Range(pitch.x, pitch.y));
         return true;
     }
