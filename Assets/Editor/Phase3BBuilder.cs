@@ -233,36 +233,35 @@ public static class Phase3BBuilder
         Part(PrimitiveType.Cube, "PostR", root.transform, new Vector3(5.2f, 0f, 0f), new Vector3(0.4f, 2f * GateHalfHeight, BeamDepth + 0.1f), Vector3.zero, p.graphite, DefaultLayer);
     }
 
+    // Each solid band: an unscaled root holding the hazard trigger, a scaled "Body" mesh and the warning stripes
+    // in real units. Stripes must not be children of the scaled mesh: a tilted child of a non-uniformly scaled
+    // parent gets sheared and pokes out of the beam.
     static void Beam(Transform parent, string name, float bottom, float top, Palette p)
     {
-        float height = top - bottom;
-        Renderer beam = SolidPart(name, parent, new Vector3(0f, (bottom + top) / 2f, 0f),
-            new Vector3(2f * GateHalfWidth, height, BeamDepth), p.graphite);
-        Hazard(beam.gameObject, beam.transform, Vector3.one);
-        // Yellow warning stripes on the face the ship sees (children, so they scale with the beam).
-        int stripes = 5;
-        for (int i = 0; i < stripes; i++)
-        {
-            float x = -0.4f + i * 0.2f;
-            Part(PrimitiveType.Cube, $"Stripe{i}", beam.transform, new Vector3(x, 0f, -0.51f),
-                new Vector3(0.06f, 0.9f, 0.02f), new Vector3(0f, 0f, 30f), p.stripe, HazardLayer);
-        }
-    }
+        float height = top - bottom, width = 2f * GateHalfWidth;
+        GameObject beam = Node(name, parent, new Vector3(0f, (bottom + top) / 2f, 0f), HazardLayer);
+        // Older builds made the beam itself a cube: drop that mesh so only Body renders.
+        if (beam.TryGetComponent(out MeshRenderer oldRenderer)) Object.DestroyImmediate(oldRenderer);
+        if (beam.TryGetComponent(out MeshFilter oldFilter)) Object.DestroyImmediate(oldFilter);
 
-    // Like BuilderKit.Part, but a reused beam keeps its BoxCollider (SolidHazard requires it).
-    static Renderer SolidPart(string name, Transform parent, Vector3 position, Vector3 scale, Material material)
-    {
-        Transform existing = parent.Find(name);
-        if (!existing) return Part(PrimitiveType.Cube, name, parent, position, scale, Vector3.zero, material, HazardLayer);
-        GameObject go = existing.gameObject;
-        go.layer = HazardLayer;
-        go.transform.localPosition = position;
-        go.transform.localRotation = Quaternion.identity;
-        go.transform.localScale = scale;
-        var renderer = go.GetComponent<Renderer>();
-        renderer.sharedMaterial = material;
-        Keep(go.transform);
-        return renderer;
+        var size = new Vector3(width, height, BeamDepth);
+        Renderer body = Part(PrimitiveType.Cube, "Body", beam.transform, Vector3.zero, size, Vector3.zero, p.graphite, HazardLayer);
+        body.transform.SetAsFirstSibling();
+        Hazard(beam, beam.transform, size);
+
+        // Tilted stripes sized so their rotated extent stays inside the beam with a small margin.
+        const float tilt = 30f, stripeWidth = 0.35f, margin = 0.08f, pitch = 1.2f;
+        float sin = Mathf.Sin(tilt * Mathf.Deg2Rad), cos = Mathf.Cos(tilt * Mathf.Deg2Rad);
+        float length = Mathf.Max(0.1f, (height - 2f * margin - stripeWidth * sin) / cos);
+        float halfSpanX = (length * sin + stripeWidth * cos) / 2f;
+        float usable = GateHalfWidth - margin - halfSpanX;
+        int count = Mathf.Max(3, Mathf.FloorToInt(2f * usable / pitch) + 1);
+        for (int i = 0; i < count; i++)
+        {
+            float x = -usable + i * (2f * usable / (count - 1));
+            Part(PrimitiveType.Cube, $"Stripe{i}", beam.transform, new Vector3(x, 0f, -BeamDepth / 2f - 0.01f),
+                new Vector3(stripeWidth, length, 0.02f), new Vector3(0f, 0f, tilt), p.stripe, HazardLayer);
+        }
     }
 
     static void Hazard(GameObject go, Transform visual, Vector3 size)

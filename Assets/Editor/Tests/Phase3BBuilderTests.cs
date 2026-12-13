@@ -97,6 +97,29 @@ public class Phase3BBuilderTests
         }
     }
 
+    // Stripes must not skew out of their beam (regression: stripes parented to a non-uniformly scaled cube).
+    [TestCase(Phase3BBuilder.GateHighPath)]
+    [TestCase(Phase3BBuilder.GateLowPath)]
+    public void Gates_StripesStayInsideBeams(string path)
+    {
+        GameObject gate = Place(path);
+        int stripes = 0;
+        foreach (BoxCollider beam in gate.GetComponentsInChildren<BoxCollider>())
+        {
+            Bounds outer = beam.bounds;
+            foreach (Renderer stripe in beam.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Stripe")))
+            {
+                stripes++;
+                Bounds b = stripe.bounds;
+                Assert.That(b.min.x, Is.GreaterThanOrEqualTo(outer.min.x - 0.01f), $"{beam.name}/{stripe.name} left");
+                Assert.That(b.max.x, Is.LessThanOrEqualTo(outer.max.x + 0.01f), $"{beam.name}/{stripe.name} right");
+                Assert.That(b.min.y, Is.GreaterThanOrEqualTo(outer.min.y - 0.01f), $"{beam.name}/{stripe.name} bottom");
+                Assert.That(b.max.y, Is.LessThanOrEqualTo(outer.max.y + 0.01f), $"{beam.name}/{stripe.name} top");
+            }
+        }
+        Assert.Greater(stripes, 0, "no stripes found");
+    }
+
     [Test]
     public void Arch_TriggerCoversFlightBox()
     {
