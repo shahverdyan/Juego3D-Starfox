@@ -35,6 +35,6 @@ public static class BossPattern
     public static bool InGap(int slot, int gapStart) => slot >= gapStart && slot < gapStart + GapWidth;
 
     public static float WarnTime(float baseWarn, bool fury) => fury ? baseWarn * FuryWarnScale : baseWarn;
-    public static int FanVolleys(bool fury) => fury ? 4 : 3;
+    public static int FanVolleys(bool fury) => fury ? 3 : 2;
     public static int BurstShots(bool fury) => fury ? 7 : 5;
 }

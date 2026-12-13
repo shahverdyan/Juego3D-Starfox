@@ -37,11 +37,11 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0.1f)] float entryTime = 4f;
 
     [Header("Cycle")]
-    [SerializeField, Min(0.1f)] float warnTime = 1.1f;
-    [SerializeField, Min(0.05f)] float plateTime = 0.35f;
+    [SerializeField, Min(0.1f)] float warnTime = 0.9f;
+    [SerializeField, Min(0.05f)] float plateTime = 0.3f;
     [SerializeField, Min(0f)] float plateTravel = 1.6f;
-    [SerializeField, Min(0.5f)] float exposedTime = 4f;
-    [SerializeField, Min(0f)] float restTime = 0.8f;
+    [SerializeField, Min(0.5f)] float exposedTime = 2.5f;
+    [SerializeField, Min(0f)] float restTime = 0.4f;
     [SerializeField, Min(0f)] float attackRecovery = 0.3f;
     [SerializeField, Range(0f, 1f)] float furyAt = 0.5f;
     [Tooltip("Fury recolours the core's resting glow and the crown lights.")]
@@ -64,6 +64,13 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0.02f)] float burstGap = 0.16f;
     [SerializeField, Min(1f)] float burstSpeed = 28f;
     [SerializeField, Min(1)] int burstDamage = 10;
+
+    [Header("Pressure fire (while the core is exposed: keep moving while aiming)")]
+    [SerializeField, Min(0f)] float pressureDelay = 0.3f;
+    [SerializeField, Min(0.05f)] float pressureGap = 0.5f;
+    [SerializeField, Min(0.05f)] float furyPressureGap = 0.35f;
+    [SerializeField, Min(1f)] float pressureSpeed = 24f;
+    [SerializeField, Min(1)] int pressureDamage = 10;
 
     [Header("Destruction")]
     [SerializeField, Min(0.1f)] float dyingTime = 2f;
@@ -92,7 +99,7 @@ public class BossController : MonoBehaviour
     Vector3 spawn;
     Vector3[] plateRest = new Vector3[0];
     float timer, warnDuration;
-    int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts;
+    int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
     static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -151,10 +158,12 @@ public class BossController : MonoBehaviour
                 if (timer >= plateTime)
                 {
                     if (coreCollider) coreCollider.enabled = true;
+                    pressureFired = 0;
                     Enter(State.Exposed);
                 }
                 break;
             case State.Exposed:
+                PressureFire();
                 if (timer >= exposedTime)
                 {
                     if (coreCollider) coreCollider.enabled = false;
@@ -276,11 +285,25 @@ public class BossController : MonoBehaviour
         Play(shotClip);
     }
 
-    void FireAtPlayer()
+    void FireAtPlayer() => FireAtPlayer(burstSpeed, burstDamage);
+
+    void FireAtPlayer(float speed, int damage)
     {
         Transform muzzle = muzzles.Length > 0 ? muzzles[nextMuzzle++ % muzzles.Length] : transform;
-        Fire(muzzle, player.transform.position, burstSpeed, burstDamage);
+        Fire(muzzle, player.transform.position, speed, damage);
         Play(shotClip);
+    }
+
+    // Single aimed shots while the core is open, so the player cannot stand still and aim.
+    void PressureFire()
+    {
+        if (PlayerDown) return;
+        float gap = Fury ? furyPressureGap : pressureGap;
+        while (timer >= pressureDelay + pressureFired * gap - 1e-4f && pressureDelay + pressureFired * gap < exposedTime)
+        {
+            FireAtPlayer(pressureSpeed, pressureDamage);
+            pressureFired++;
+        }
     }
 
     Transform NearestMuzzle(float x)

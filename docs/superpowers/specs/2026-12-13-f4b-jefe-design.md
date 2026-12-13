@@ -127,6 +127,23 @@ Entrada (4 s) → [Aviso → Ataque → Abrir → Expuesto → Cerrar → Pausa]
 entrada: cerca de 60 s. Con puntería perfecta, unos 30 s. Con láser doble, menos. Valores ajustables en el
 Inspector.
 
+### Ajuste tras la tercera prueba (más difícil)
+
+El usuario pidió un jefe más difícil: que dispare mientras el núcleo está expuesto y que las ventanas sean
+más cortas y más frecuentes. Valores vigentes (sustituyen a los de la tabla anterior):
+
+| Parámetro | Antes | Ahora |
+|---|---|---|
+| Aviso | 1,1 s | 0,9 s |
+| Abanico (normal / furia) | 3 / 4 descargas | 2 / 3 descargas |
+| Abrir y cerrar placas | 0,35 s | 0,3 s |
+| Núcleo expuesto | 4 s | 2,5 s |
+| Pausa | 0,8 s | 0,4 s |
+| Fuego de presión durante la exposición | — | disparos sueltos dirigidos a la nave, el primero a los 0,3 s, cada 0,5 s (0,35 s en furia), 24 u/s, 10 de daño |
+| Ciclo completo | ~7,8 s | ~5,2 s |
+
+La salud del núcleo sigue en 1100. Estimación: ~50–60 s de combate (la segunda prueba duró 37 s).
+
 ### Destrucción y victoria
 
 1. Cuando el núcleo muere (`EnemyHealth.Died`), el jefe deja de atacar, detiene el aviso y llama a

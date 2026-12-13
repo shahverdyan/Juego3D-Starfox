@@ -43,6 +43,11 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("explosionEffect").objectReferenceValue);
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
+        Assert.AreEqual(0.9f, so.FindProperty("warnTime").floatValue, 1e-4f);
+        Assert.AreEqual(0.3f, so.FindProperty("plateTime").floatValue, 1e-4f);
+        Assert.AreEqual(2.5f, so.FindProperty("exposedTime").floatValue, 1e-4f);
+        Assert.AreEqual(0.4f, so.FindProperty("restTime").floatValue, 1e-4f);
+        Assert.AreEqual(0.5f, so.FindProperty("pressureGap").floatValue, 1e-4f);
         Assert.AreEqual(9, so.FindProperty("furyRenderers").arraySize); // 8 crown stripes + rim
         foreach (string clip in new[] { "enterClip", "openClip", "shotClip", "explodeClip", "furyClip" })
             Assert.IsNotNull(so.FindProperty(clip).objectReferenceValue, clip);

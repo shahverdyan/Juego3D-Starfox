@@ -10,8 +10,9 @@ using State = BossController.State;
 public class BossControllerTests
 {
     const float Step = 0.02f;
-    // Default cycle: entry 4, warning 1.1, fan 3 volleys every 0.45 + 0.3 recovery, plates 0.35, exposed 4.
-    const float FanDone = 4f + 1.1f + 0.9f + 0.05f;
+    // Default cycle: entry 4, warning 0.9, fan 2 volleys 0.45 apart + 0.3 recovery, plates 0.3, exposed 2.5
+    // (pressure shots at 0.3, 0.8, 1.3, 1.8, 2.3), rest 0.4.
+    const float FanDone = 4f + 0.9f + 0.45f + 0.05f;
 
     readonly List<Object> spawned = new List<Object>();
     BossController boss;
@@ -107,6 +108,13 @@ public class BossControllerTests
         for (float t = 0f; t < seconds - 1e-4f; t += Step) boss.Tick(Step);
     }
 
+    // State changes land on the first step past each threshold, so long sequences wait for the state.
+    void RunUntil(State state, float max = 30f)
+    {
+        for (float t = 0f; t < max && boss.Current != state; t += Step) boss.Tick(Step);
+        Assert.AreEqual(state, boss.Current);
+    }
+
     [Test]
     public void WaitsUntilSetup()
     {
@@ -143,8 +151,8 @@ public class BossControllerTests
     {
         Setup();
         Run(FanDone);
-        Assert.AreEqual(72, boss.ShotsFired); // 3 volleys × 3 rows × 8 slots outside the gap
-        Assert.AreEqual(72, tempRoot.childCount);
+        Assert.AreEqual(48, boss.ShotsFired); // 2 volleys × 3 rows × 8 slots outside the gap
+        Assert.AreEqual(48, tempRoot.childCount);
         Run(0.4f);
         Assert.AreEqual(State.Opening, boss.Current);
     }
@@ -169,9 +177,10 @@ public class BossControllerTests
     {
         Setup();
         Run(FanDone);
-        Assert.AreEqual(72, boss.ShotsFired);
-        Run(14f - FanDone);
-        Assert.AreEqual(77, boss.ShotsFired);
+        Assert.AreEqual(48, boss.ShotsFired);
+        RunUntil(State.Resting);
+        RunUntil(State.Opening);
+        Assert.AreEqual(48 + 5 + 5, boss.ShotsFired); // fan, pressure fire while exposed, burst
     }
 
     [Test]
@@ -183,12 +192,12 @@ public class BossControllerTests
         Assert.AreEqual(0.5f, boss.HealthFraction, 1e-4f);
         Run(4.02f);
         Assert.AreEqual(State.Warning, boss.Current);
-        Run(0.78f);
-        Assert.AreEqual(State.Warning, boss.Current);
-        Run(0.08f);
+        Run(0.62f);
+        Assert.AreEqual(State.Warning, boss.Current); // 0.9 × 0.75 = 0.675 s
+        Run(0.1f);
         Assert.AreEqual(State.Attacking, boss.Current);
-        Run(0.45f * 3 + 0.05f);
-        Assert.AreEqual(96, boss.ShotsFired); // 4 volleys in fury
+        Run(0.45f * 2 + 0.05f);
+        Assert.AreEqual(72, boss.ShotsFired); // 3 volleys in fury
     }
 
     [Test]
@@ -207,6 +216,43 @@ public class BossControllerTests
             rows.Add(Mathf.Round((shot.position.y + dir.y * t) * 10f) / 10f);
         }
         CollectionAssert.AreEquivalent(new[] { -1.8f, 0f, 1.8f }, rows);
+    }
+
+    [Test]
+    public void ExposedCoreKeepsFiringAtThePlayer()
+    {
+        Setup();
+        RunUntil(State.Exposed);
+        int before = boss.ShotsFired;
+        player.transform.position = new Vector3(-3f, 2f, 0f);
+        Run(2.4f);
+        Assert.AreEqual(State.Exposed, boss.Current);
+        Assert.AreEqual(before + 5, boss.ShotsFired);
+        Transform last = tempRoot.GetChild(tempRoot.childCount - 1);
+        Vector3 toPlayer = (player.transform.position - last.position).normalized;
+        Assert.Greater(Vector3.Dot(last.forward, toPlayer), 0.999f, "aimed at the player");
+    }
+
+    [Test]
+    public void FuryPressureFireIsFaster()
+    {
+        Setup();
+        core.TakeDamage(550, Vector3.zero);
+        RunUntil(State.Exposed);
+        int before = boss.ShotsFired;
+        Run(2.42f);
+        Assert.AreEqual(before + 7, boss.ShotsFired); // every 0.35 s from 0.3 s
+    }
+
+    [Test]
+    public void NoPressureFireOnADeadPlayer()
+    {
+        Setup();
+        RunUntil(State.Exposed);
+        int before = boss.ShotsFired;
+        player.TakeDamage(player.MaxShield, Vector3.zero);
+        Run(2f);
+        Assert.AreEqual(before, boss.ShotsFired);
     }
 
     [Test]

@@ -56,8 +56,8 @@ public class BossPatternTests
     {
         Assert.AreEqual(1.1f * 0.75f, BossPattern.WarnTime(1.1f, true), 1e-5f);
         Assert.AreEqual(1.1f, BossPattern.WarnTime(1.1f, false));
-        Assert.AreEqual(3, BossPattern.FanVolleys(false));
-        Assert.AreEqual(4, BossPattern.FanVolleys(true));
+        Assert.AreEqual(2, BossPattern.FanVolleys(false));
+        Assert.AreEqual(3, BossPattern.FanVolleys(true));
         Assert.AreEqual(5, BossPattern.BurstShots(false));
         Assert.AreEqual(7, BossPattern.BurstShots(true));
     }

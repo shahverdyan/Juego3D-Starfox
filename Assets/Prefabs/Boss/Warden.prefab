@@ -1702,11 +1702,11 @@ MonoBehaviour:
   entryFrom: 140
   holdZ: 26
   entryTime: 4
-  warnTime: 1.1
-  plateTime: 0.35
+  warnTime: 0.9
+  plateTime: 0.3
   plateTravel: 1.6
-  exposedTime: 4
-  restTime: 0.8
+  exposedTime: 2.5
+  restTime: 0.4
   attackRecovery: 0.3
   furyAt: 0.5
   furyCoreColor: {r: 3.5, g: 0.56, b: 0.35, a: 3.5}
@@ -1731,6 +1731,11 @@ MonoBehaviour:
   burstGap: 0.16
   burstSpeed: 28
   burstDamage: 10
+  pressureDelay: 0.3
+  pressureGap: 0.5
+  furyPressureGap: 0.35
+  pressureSpeed: 24
+  pressureDamage: 10
   dyingTime: 2
   victoryDelay: 1.5
   explosions: 4
