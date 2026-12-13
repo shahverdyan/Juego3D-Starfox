@@ -439,6 +439,8 @@ MonoBehaviour:
   voice: {fileID: 7028380465391547288}
   clip: {fileID: 8300000, guid: de6e2912485a31640b6b86b3782ada1e, type: 3}
   pitch: {x: 0.95, y: 1.1}
+  volume: 1
+  minInterval: 0.05
 --- !u!82 &7028380465391547288
 AudioSource:
   m_ObjectHideFlags: 0
