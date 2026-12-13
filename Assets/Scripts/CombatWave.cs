@@ -1,11 +1,5 @@
 using UnityEngine;
 
-// Optional hook for the behaviours on B's prefabs. Called after Awake and before Start.
-public interface IEnemyTargetReceiver
-{
-    void SetTarget(Transform player);
-}
-
 public class CombatWave : MonoBehaviour
 {
     [System.Serializable]
@@ -35,7 +29,7 @@ public class CombatWave : MonoBehaviour
                 if (!slot.prefab) continue;
                 var position = new Vector3(slot.position.x, slot.position.y, nextZ);
                 var enemy = Instantiate(slot.prefab, position, slot.prefab.transform.rotation, transform);
-                enemy.GetComponent<IEnemyTargetReceiver>()?.SetTarget(player.transform);
+                if (enemy.TryGetComponent(out IEnemyTargetReceiver receiver)) receiver.SetTarget(player.transform);
             }
             nextZ += spacing;
         }
