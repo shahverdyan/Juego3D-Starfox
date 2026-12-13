@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static BuilderKit;
 
 // Builds the phase 2B enemy prefabs from primitives and the LabB test scene, through the Editor API
 // (no hand-edited YAML). Re-running keeps each prefab's root components, so scene references survive.
@@ -65,104 +66,11 @@ public static class Phase2BBuilder
         AssetDatabase.SaveAssets();
     }
 
-    // ---------- Prefab plumbing ----------
+    // ---------- Prefab plumbing (BuilderKit) ----------
 
-    // Children created or reused by the current build; anything else is stale and removed.
-    static readonly System.Collections.Generic.HashSet<Transform> touched = new System.Collections.Generic.HashSet<Transform>();
-
-    // Opens the existing prefab or starts a new one, lets build() fill it, and saves. Existing objects are
-    // reused by name, so file ids (and scene references to the prefab) stay stable and a rebuild with the
-    // same values writes identical files.
-    static GameObject Save(string path, Action<GameObject> build)
-    {
-        bool exists = File.Exists(path);
-        GameObject root = exists ? PrefabUtility.LoadPrefabContents(path) : new GameObject(Path.GetFileNameWithoutExtension(path));
-        try
-        {
-            touched.Clear();
-            build(root);
-            RemoveStale(root.transform);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
-        }
-        finally
-        {
-            if (exists) PrefabUtility.UnloadPrefabContents(root);
-            else Object.DestroyImmediate(root);
-        }
-        return AssetDatabase.LoadAssetAtPath<GameObject>(path);
-    }
-
-    // Unity objects override ==, so no ?? here: a missing component is a "fake null".
-    static T Get<T>(GameObject go) where T : Component
-    {
-        T found = go.GetComponent<T>();
-        return found ? found : go.AddComponent<T>();
-    }
-
-    static void Set(Object target, params (string name, object value)[] values)
-    {
-        var so = new SerializedObject(target);
-        foreach (var (name, value) in values)
-        {
-            SerializedProperty p = so.FindProperty(name) ?? throw new ArgumentException($"{target.GetType().Name}.{name} not found");
-            switch (value)
-            {
-                case Object o: p.objectReferenceValue = o; break;
-                case null: p.objectReferenceValue = null; break;
-                case int i: p.intValue = i; break;
-                case float f: p.floatValue = f; break;
-                case Enum e: p.enumValueIndex = Convert.ToInt32(e); break;
-                case Object[] array:
-                    p.arraySize = array.Length;
-                    for (int k = 0; k < array.Length; k++) p.GetArrayElementAtIndex(k).objectReferenceValue = array[k];
-                    break;
-                default: throw new ArgumentException($"Unsupported value for {name}");
-            }
-        }
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    static void RemoveStale(Transform parent)
-    {
-        for (int i = parent.childCount - 1; i >= 0; i--)
-        {
-            Transform child = parent.GetChild(i);
-            if (touched.Contains(child)) RemoveStale(child);
-            else Object.DestroyImmediate(child.gameObject);
-        }
-    }
-
-    static GameObject Node(string name, Transform parent, Vector3 position, int layer)
-    {
-        Transform existing = parent.Find(name);
-        GameObject go = existing ? existing.gameObject : new GameObject(name);
-        go.layer = layer;
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = position;
-        go.transform.localRotation = Quaternion.identity;
-        go.transform.localScale = Vector3.one;
-        touched.Add(go.transform);
-        return go;
-    }
-
-    // Visual-only primitive: its auto collider is removed, gameplay volumes live on the root.
     static Renderer Part(PrimitiveType type, string name, Transform parent, Vector3 position, Vector3 scale,
-        Vector3 euler, Material material, int layer = EnemyLayer)
-    {
-        Transform existing = parent.Find(name);
-        GameObject go = existing ? existing.gameObject : GameObject.CreatePrimitive(type);
-        go.name = name;
-        go.layer = layer;
-        foreach (Collider c in go.GetComponents<Collider>()) Object.DestroyImmediate(c);
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = position;
-        go.transform.localEulerAngles = euler;
-        go.transform.localScale = scale;
-        var renderer = go.GetComponent<Renderer>();
-        renderer.sharedMaterial = material;
-        touched.Add(go.transform);
-        return renderer;
-    }
+        Vector3 euler, Material material, int layer = EnemyLayer) =>
+        BuilderKit.Part(type, name, parent, position, scale, euler, material, layer);
 
     // ---------- Materials ----------
 
@@ -174,35 +82,10 @@ public static class Phase2BBuilder
         shot = Material("EnemyShotGlow", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 4f),
     };
 
-    static Material Material(string name, Color baseColor, float metallic, float smoothness, Color emission)
-    {
-        string path = $"{MaterialFolder}/{name}.mat";
-        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (!material)
-        {
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            AssetDatabase.CreateAsset(material, path);
-        }
-        material.SetColor("_BaseColor", baseColor);
-        material.SetFloat("_Metallic", metallic);
-        material.SetFloat("_Smoothness", smoothness);
-        // Emission stays enabled (black when idle) so hit flashes and warnings can drive it.
-        material.EnableKeyword("_EMISSION");
-        material.SetColor("_EmissionColor", emission);
-        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-        EditorUtility.SetDirty(material);
-        return material;
-    }
-
-    static Color Hex(string hex) => ColorUtility.TryParseHtmlString(hex, out Color c) ? c : Color.magenta;
+    static Material Material(string name, Color baseColor, float metallic, float smoothness, Color emission) =>
+        BuilderKit.Material(MaterialFolder, name, baseColor, metallic, smoothness, emission);
 
     // ---------- Shared enemy setup ----------
-
-    static T Asset<T>(string path) where T : Object
-    {
-        T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-        return asset ? asset : throw new FileNotFoundException(path);
-    }
 
     static void SetupEnemy(GameObject root, int health, EnemyBehaviour.Mode mode, int contactDamage,
         Renderer eye, Renderer[] flashParts, Transform visual, Transform[] muzzles, EnemyShot shot, Transform head = null,
