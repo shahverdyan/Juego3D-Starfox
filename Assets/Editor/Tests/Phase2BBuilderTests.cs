@@ -145,8 +145,18 @@ public class Phase2BBuilderTests
         Assert.AreEqual(before, Hash(SampleScenePath));
     }
 
+    // LabB is copied once. Rebuilding must not overwrite it with whatever SampleScene holds today (the full game,
+    // RunController included), which left a large scene diff after every test run.
+    [Test]
+    public void LabB_IsNotRecopiedFromTheGameScene()
+    {
+        Phase2BBuilder.BuildAll(false);
+        string runController = AssetDatabase.AssetPathToGUID("Assets/Scripts/RunController.cs");
+        Assert.IsNotEmpty(runController);
+        StringAssert.DoesNotContain(runController, File.ReadAllText(Phase2BBuilder.LabBPath));
+    }
+
     [TestCase(Phase2BBuilder.LabBPath)]
-    [TestCase(SampleScenePath)]
     public void Scene_WaveUsesTheThreeEnemies(string scenePath)
     {
         Assert.IsTrue(File.Exists(scenePath));

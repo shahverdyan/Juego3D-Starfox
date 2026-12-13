@@ -243,29 +243,17 @@ public static class Phase2BBuilder
         bool labOpen = previous.Any(s => s.path == LabBPath);
         if (labOpen) EditorSceneManager.OpenScene(SampleScenePath, OpenSceneMode.Single);
 
-        // A plain file copy keeps LabB's own GUID between rebuilds; SampleScene is only read.
-        File.Copy(SampleScenePath, LabBPath, true);
-        AssetDatabase.ImportAsset(LabBPath, ImportAssetOptions.ForceUpdate);
+        // Copied once, like LabBlocks and LabBoss: a rebuild never overwrites the lab with today's game scene.
+        // SampleScene is only read.
+        if (!File.Exists(LabBPath))
+        {
+            File.Copy(SampleScenePath, LabBPath);
+            AssetDatabase.ImportAsset(LabBPath, ImportAssetOptions.ForceUpdate);
+        }
 
         PointWaveAtEnemies(LabBPath, scout, charger, sentry);
 
         if (labOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
-    }
-
-    // ---------- SampleScene (integration, agreed with A) ----------
-
-    // One-shot: points SampleScene's test wave at the three enemies, same layout as LabB.
-    [MenuItem("Tools/Brecha/Connect Enemies In SampleScene")]
-    public static void ConnectSampleScene()
-    {
-        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-        SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
-        bool sampleOpen = previous.Any(s => s.path == SampleScenePath);
-        if (sampleOpen) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
-        PointWaveAtEnemies(SampleScenePath, Asset<GameObject>(ScoutPath), Asset<GameObject>(ChargerPath), Asset<GameObject>(SentryPath));
-
-        if (sampleOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
     }
 
     static void PointWaveAtEnemies(string scenePath, GameObject scout, GameObject charger, GameObject sentry)
