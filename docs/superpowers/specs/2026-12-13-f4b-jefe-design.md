@@ -152,8 +152,8 @@ public class BossController : MonoBehaviour
 - `BossPattern` (clase estática, sin `MonoBehaviour`) calcula las direcciones del abanico con su hueco y el
   orden de los huecos, y la duración de cada estado según la furia. Se prueba en EditMode sin escena.
 - `BossController` avanza el ciclo con un temporizador en `Update` (no corrutinas, para que la destrucción y
-  la muerte del jugador lo corten sin restos). `Update` solo llama a `Tick(Time.deltaTime)`, que es interno y
-  permite a los tests EditMode avanzar el ciclo a mano.
+  la muerte del jugador lo corten sin restos). `Update` solo llama a `Tick(Time.deltaTime)`. `Tick` es público
+  (los tests viven en otro ensamblado) y permite a los tests EditMode avanzar el ciclo a mano.
 
 ### Sonidos nuevos (ToneSynth)
 
