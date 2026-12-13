@@ -100,4 +100,21 @@ public class ImpactFeedbackTests
         Assert.AreEqual(0.3f, source.spatialBlend, 1e-4f);
         Assert.AreSame(clip, source.clip);
     }
+
+    [Test]
+    public void PlayAt_IsMostly2DWithGivenVolumeAndPitch()
+    {
+        var clip = AudioClip.Create("Chord", 441, 1, 44100, false);
+        LogAssert.ignoreFailingMessages = true; // timed Destroy is reported as an error outside Play mode
+        ImpactFeedback.PlayAt(clip, new Vector3(0f, 1f, 2f), 0.4f, pitch: 1.2f);
+
+        AudioSource source = null;
+        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (src.gameObject.name == "ImpactSound") source = src;
+        Assert.IsNotNull(source);
+        Assert.AreSame(clip, source.clip);
+        Assert.AreEqual(0.3f, source.spatialBlend, 1e-4f);
+        Assert.AreEqual(0.4f, source.volume, 1e-4f);
+        Assert.AreEqual(1.2f, source.pitch, 1e-4f);
+    }
 }

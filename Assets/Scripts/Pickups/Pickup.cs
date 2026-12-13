@@ -52,7 +52,7 @@ public class Pickup : MonoBehaviour
 
         if (burst) Instantiate(burst, transform.position, Quaternion.identity);
         AudioClip clip = applied ? collectClip : noEffectClip;
-        if (clip) AudioSource.PlayClipAtPoint(clip, transform.position);
+        ImpactFeedback.PlayAt(clip, transform.position, 1f);
         return applied;
     }
 

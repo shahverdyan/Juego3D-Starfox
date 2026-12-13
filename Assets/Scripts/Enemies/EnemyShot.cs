@@ -85,7 +85,7 @@ public class EnemyShot : MonoBehaviour
         }
 
         if (impactEffect) Instantiate(impactEffect, hitPoint, Quaternion.identity);
-        if (hitCollider && impactSound) AudioSource.PlayClipAtPoint(impactSound, hitPoint, 0.8f);
+        if (hitCollider) ImpactFeedback.PlayAt(impactSound, hitPoint, 0.8f);
     }
 
     void Update()
