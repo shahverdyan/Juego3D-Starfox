@@ -13,20 +13,19 @@ public class FeedbackAssetsTests
     }
 
     [Test]
-    public void HazardSparkIsSmallSelfCleaningBurst()
+    public void HazardSparkIsOnlySmallSparks()
     {
+        // IonSpark.mat is an untextured opaque quad: any particle bigger than a spark reads as a solid square.
+        // A's ContactPulse ring already marks the contact, so there is no flash of our own.
         ParticleSystem ps = FeedbackAssets.HazardSpark();
         Assert.IsNotNull(ps);
         Assert.IsFalse(ps.main.loop);
         Assert.IsTrue(ps.main.playOnAwake);
         Assert.AreEqual(ParticleSystemStopAction.Destroy, ps.main.stopAction);
-        Assert.LessOrEqual(ps.main.startSize.constantMax, 0.6f, "the pulse never covers the reticle");
-        Transform sparks = ps.transform.Find("Sparks");
-        Assert.IsNotNull(sparks);
-        var child = sparks.GetComponent<ParticleSystem>();
-        Assert.IsNotNull(child);
-        Assert.IsFalse(child.main.loop);
-        Assert.That(child.emission.GetBurst(0).count.constantMax, Is.InRange(12f, 18f));
+        Assert.LessOrEqual(ps.main.startSize.constantMax, 0.1f);
+        Assert.IsFalse(ps.sizeOverLifetime.enabled, "sparks never grow");
+        Assert.AreEqual(1, ps.GetComponentsInChildren<ParticleSystem>(true).Length, "no separate flash");
+        Assert.That(ps.emission.GetBurst(0).count.constantMax, Is.InRange(12f, 18f));
     }
 
     [Test]
