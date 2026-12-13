@@ -59,7 +59,7 @@ public class TileCreator : MonoBehaviour
             var position = new Vector3(0, 0, StartZ(next));
             LevelBlock block = Instantiate(entry.block, position, Quaternion.identity, transform);
             block.Setup(player, tempRoot, entry.mirror);
-            block.gameObject.AddComponent<TileDestroy>().Track(view);
+            block.gameObject.AddComponent<TileDestroy>().Track(view, player.transform);
             next++;
         }
     }

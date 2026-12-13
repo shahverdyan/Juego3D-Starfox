@@ -12,11 +12,13 @@ public class Bomb : MonoBehaviour
     [SerializeField] ParticleSystem blastEffect;
 
     LayerMask obstaclesAndEnemies;
+    ContactPulse pulse;
     float remaining;
     public float Range => range;
 
-    public void Launch(LayerMask contactLayers)
+    public void Launch(LayerMask contactLayers, ContactPulse contactPulse = null)
     {
+        pulse = contactPulse;
         obstaclesAndEnemies = contactLayers;
         remaining = range;
     }
@@ -59,6 +61,7 @@ public class Bomb : MonoBehaviour
         }
 
         ParticleSystem burst = Instantiate(blastEffect, center, Quaternion.identity, transform.parent);
+        if (pulse) pulse.Emit(center, new Color(0.87f, 0.52f, 1f), blastRadius, transform.parent);
         var main = burst.main;
         main.startSpeed = blastRadius / main.startLifetime.constant;
         Destroy(gameObject);

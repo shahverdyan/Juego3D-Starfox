@@ -16,12 +16,14 @@ public class MoveShip : MonoBehaviour
     [SerializeField, Min(0.05f)] float rollDuration = 0.4f;
     [SerializeField, Min(0)] float protection = 0.25f;
     [SerializeField, Min(0)] float cooldown = 1f;
+    [SerializeField, Range(0f, 0.2f)] float rollBuffer = 0.1f;
 
     Rigidbody body;
     PlayerHealth health;
     InputAction move;
     Vector2 input, velocity;
     float rollStart = float.NegativeInfinity;
+    float rollRequestedUntil = float.NegativeInfinity;
     int rollDirection = 1;
     float endZ = float.PositiveInfinity;
 
@@ -40,7 +42,12 @@ public class MoveShip : MonoBehaviour
     }
 
     void OnEnable() => move.Enable();
-    void OnDisable() => move.Disable();
+    void OnDisable()
+    {
+        move.Disable();
+        rollRequestedUntil = float.NegativeInfinity;
+        input = velocity = Vector2.zero;
+    }
 
     public void RestartAt(float z, float arenaZ)
     {
@@ -59,8 +66,10 @@ public class MoveShip : MonoBehaviour
         input = Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f);
 
         var keyboard = Keyboard.current;
-        if (keyboard == null || RollCharge < 1f) return;
-        if (!keyboard.leftShiftKey.wasPressedThisFrame && !keyboard.rightShiftKey.wasPressedThisFrame) return;
+        if (keyboard != null && (keyboard.leftShiftKey.wasPressedThisFrame || keyboard.rightShiftKey.wasPressedThisFrame))
+            rollRequestedUntil = Time.time + rollBuffer;
+        if (Time.time > rollRequestedUntil || RollCharge < 1f) return;
+        rollRequestedUntil = float.NegativeInfinity;
 
         if (Mathf.Abs(input.x) > 0.1f) rollDirection = input.x < 0f ? -1 : 1;
         rollStart = Time.time;
