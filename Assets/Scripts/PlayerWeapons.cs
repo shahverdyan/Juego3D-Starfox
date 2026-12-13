@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // Read the ray after ShipAim has projected the pointer from the final camera pose.
 [DefaultExecutionOrder(110)]
 [RequireComponent(typeof(ShipAim), typeof(PlayerHealth), typeof(AudioSource))]
-public class PlayerWeapons : MonoBehaviour, ILaserReceiver
+public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
 {
     [Header("Targeting")]
     [SerializeField] InputActionAsset controls;

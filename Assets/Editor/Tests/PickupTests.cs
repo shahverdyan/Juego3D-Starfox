@@ -54,6 +54,14 @@ public class PickupTests
     }
 
     [Test]
+    public void Apply_BombCallsAddBomb()
+    {
+        var ship = Ship();
+        Assert.IsTrue(Pickup.Apply(Pickup.Kind.Bomb, 0, ship));
+        Assert.AreEqual(1, ship.GetComponent<FakeShipReceiver>().bombCalls);
+    }
+
+    [Test]
     public void Apply_WithoutReceiverReturnsFalse()
     {
         var bare = new GameObject("Bare");

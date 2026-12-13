@@ -33,7 +33,7 @@ public class Pickup : MonoBehaviour
             case Kind.Laser:
                 return player.TryGetComponent(out ILaserReceiver laser) && laser.UpgradeLaser();
             default:
-                return player.TryGetComponent(out PlayerWeapons weapons) && weapons.AddBomb();
+                return player.TryGetComponent(out IBombReceiver bombs) && bombs.AddBomb();
         }
     }
 
