@@ -8,13 +8,20 @@ using static TestUtil;
 public class ImpactFeedbackTests
 {
     readonly List<GameObject> spawned = new List<GameObject>();
+    HashSet<ParticleSystem> before;
+
+    static ParticleSystem[] AllParticles() =>
+        Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+    [SetUp]
+    public void SetUp() => before = new HashSet<ParticleSystem>(AllParticles());
 
     [TearDown]
     public void TearDown()
     {
-        // Spawned effects are unparented copies: clear every particle system the test left behind.
-        foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            Object.DestroyImmediate(ps.gameObject);
+        // Spawned effects are unparented copies: clear the particle systems this test created, and only those.
+        foreach (var ps in AllParticles())
+            if (ps && !before.Contains(ps)) Object.DestroyImmediate(ps.gameObject);
         foreach (var go in spawned) if (go) Object.DestroyImmediate(go);
         foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (src.gameObject.name == "One shot audio" || src.gameObject.name == "ImpactSound")
