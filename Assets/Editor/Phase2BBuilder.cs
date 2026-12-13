@@ -18,9 +18,6 @@ public static class Phase2BBuilder
     public const string SentryPath = PrefabFolder + "/Sentry.prefab";
     public const string ShotPath = PrefabFolder + "/EnemyShot.prefab";
     public const string LabBPath = "Assets/Scenes/LabB.unity";
-    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
-    const string DeathEffectPath = "Assets/Prefabs/Combat/TargetBreak.prefab";
-    const string ShotImpactPath = "Assets/Prefabs/Combat/PulseHit.prefab";
     const string RockPath = "Assets/Prefabs/asteroid6.prefab";
     const int EnemyLayer = Layers.Enemy, EnemyShotLayer = Layers.EnemyShot;
 
@@ -29,19 +26,7 @@ public static class Phase2BBuilder
     [MenuItem("Tools/Brecha/Build Phase-2B Prefabs")]
     static void BuildFromMenu() => BuildAll(true);
 
-    public static void BuildAllBatch()
-    {
-        try
-        {
-            BuildAll(false);
-            EditorApplication.Exit(0);
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            EditorApplication.Exit(1);
-        }
-    }
+    public static void BuildAllBatch() => RunBatch(() => BuildAll(false));
 
     public static void BuildAll(bool askBeforeOverwrite)
     {
@@ -98,23 +83,18 @@ public static class Phase2BBuilder
         root.layer = EnemyLayer;
         root.transform.localRotation = Quaternion.identity;
 
-        var body = Get<Rigidbody>(root);
-        body.isKinematic = true;
-        body.useGravity = false;
+        var body = KinematicBody(root);
         body.interpolation = RigidbodyInterpolation.Interpolate;
 
-        var voice = Get<AudioSource>(root);
-        voice.playOnAwake = false;
-        voice.spatialBlend = 0.6f;
-        voice.volume = 0.8f;
+        var voice = Voice(root, 0.6f, 0.8f);
 
         Set(Get<EnemyHealth>(root), ("maxHealth", health),
-            ("destructionEffect", Asset<GameObject>(DeathEffectPath).GetComponent<ParticleSystem>()));
+            ("destructionEffect", Asset<GameObject>(TargetBreakPath).GetComponent<ParticleSystem>()));
 
         // Hit answer: A's PulseHit spark and sound (PlayerWeapons leaves them to an enemy's own ImpactFeedback),
         // plus a metallic tick played detached from the enemy: its root source also carries the warning and the
         // shots (a pitch change would bend them) and dies with the enemy (it would cut the killing blow's tick).
-        Set(Get<ImpactFeedback>(root), ("effect", Asset<GameObject>(ShotImpactPath).GetComponent<ParticleSystem>()), ("voice", null),
+        Set(Get<ImpactFeedback>(root), ("effect", Asset<GameObject>(PulseHitPath).GetComponent<ParticleSystem>()), ("voice", null),
             ("clip", Asset<AudioClip>(ToneSynth.EnemyHitPath)), ("volume", 0.5f));
         // Contact answer: spark and thud at the contact point, on its own child so it never answers hits.
         var contact = Get<ImpactFeedback>(Node("ContactFeedback", root.transform, Vector3.zero, EnemyLayer));
@@ -158,7 +138,7 @@ public static class Phase2BBuilder
         trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         Set(Get<EnemyShot>(root),
-            ("impactEffect", Asset<GameObject>(ShotImpactPath).GetComponent<ParticleSystem>()),
+            ("impactEffect", Asset<GameObject>(PulseHitPath).GetComponent<ParticleSystem>()),
             ("impactSound", Asset<AudioClip>(ToneSynth.ShotHitPath)));
     }
 

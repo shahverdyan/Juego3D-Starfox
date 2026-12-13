@@ -9,6 +9,45 @@ using Object = UnityEngine.Object;
 // reusing existing children by name so file ids, and the scene references to them, stay stable.
 internal static class BuilderKit
 {
+    public const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+    public const string TargetBreakPath = "Assets/Prefabs/Combat/TargetBreak.prefab";
+    public const string PulseHitPath = "Assets/Prefabs/Combat/PulseHit.prefab";
+    public const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
+
+    // Body of a batch-mode entry point: build, then quit with 0, or log and quit with 1.
+    public static void RunBatch(Action build)
+    {
+        try
+        {
+            build();
+            EditorApplication.Exit(0);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            EditorApplication.Exit(1);
+        }
+    }
+
+    // Moved only by scripts: kinematic, no gravity.
+    public static Rigidbody KinematicBody(GameObject go)
+    {
+        var body = Get<Rigidbody>(go);
+        body.isKinematic = true;
+        body.useGravity = false;
+        return body;
+    }
+
+    // A source that only plays one-shots from code.
+    public static AudioSource Voice(GameObject go, float spatialBlend, float volume)
+    {
+        var voice = Get<AudioSource>(go);
+        voice.playOnAwake = false;
+        voice.spatialBlend = spatialBlend;
+        voice.volume = volume;
+        return voice;
+    }
+
     // Children created or reused by the current build; anything else is stale and removed.
     static readonly HashSet<Transform> touched = new HashSet<Transform>();
 

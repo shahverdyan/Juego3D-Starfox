@@ -5,7 +5,6 @@ using static BuilderKit;
 public static class FeedbackAssets
 {
     public const string HazardSparkPath = "Assets/Prefabs/Level/HazardSpark.prefab";
-    const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
 
     // Contact with a solid: a few fast sparks that fade. A's ContactPulse ring marks the contact itself.
     // IonSpark.mat is an untextured opaque quad, so particles stay spark-sized: bigger ones read as squares.

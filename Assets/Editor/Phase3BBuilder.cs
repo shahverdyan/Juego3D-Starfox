@@ -37,7 +37,6 @@ public static class Phase3BBuilder
         BlockRocksPath, BlockDronesPath, BlockGatePath, BlockChargePath,
     };
 
-    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
     const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
     static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
     static readonly string[] FarRockPaths = { "Assets/Prefabs/asteroid6.prefab", "Assets/Prefabs/asteroid7.prefab", "Assets/Prefabs/asteroid11.prefab" };
@@ -48,19 +47,7 @@ public static class Phase3BBuilder
     [MenuItem("Tools/Brecha/Build Phase-3B")]
     static void BuildFromMenu() => BuildAll(true);
 
-    public static void BuildAllBatch()
-    {
-        try
-        {
-            BuildAll(false);
-            EditorApplication.Exit(0);
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            EditorApplication.Exit(1);
-        }
-    }
+    public static void BuildAllBatch() => RunBatch(() => BuildAll(false));
 
     public static void BuildAll(bool askBeforeOverwrite)
     {
@@ -149,9 +136,7 @@ public static class Phase3BBuilder
         sphere.isTrigger = true;
         sphere.radius = 0.9f;
         sphere.center = Vector3.zero;
-        var body = Get<Rigidbody>(root);
-        body.isKinematic = true;
-        body.useGravity = false;
+        KinematicBody(root);
 
         Set(Get<Pickup>(root), ("kind", kind), ("amount", 30), ("visual", visual), ("burst", burst),
             ("collectClip", Asset<AudioClip>(LevelSounds.CollectPath)),
@@ -331,10 +316,7 @@ public static class Phase3BBuilder
                 new Vector3(band, chord, 0.04f), new Vector3(0f, 0f, angle), p.arch, DefaultLayer);
         }
 
-        var voice = Get<AudioSource>(root);
-        voice.playOnAwake = false;
-        voice.spatialBlend = 0.3f;
-        voice.volume = 0.8f;
+        var voice = Voice(root, 0.3f, 0.8f);
 
         Set(Get<CheckpointArch>(root), ("lights", lights.Cast<Object>().ToArray()), ("wave", wave), ("voice", voice),
             ("crossClip", Asset<AudioClip>(LevelSounds.CheckpointPath)));
