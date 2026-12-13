@@ -28,11 +28,12 @@ public class BossController : MonoBehaviour
     [SerializeField] AudioClip openClip;
     [SerializeField] AudioClip shotClip;
     [SerializeField] AudioClip explodeClip;
+    [SerializeField] AudioClip furyClip;
     [SerializeField] ParticleSystem explosionEffect;
 
     [Header("Entry")]
     [SerializeField] float entryFrom = 140f;
-    [SerializeField] float holdZ = 36f;
+    [SerializeField] float holdZ = 26f;
     [SerializeField, Min(0.1f)] float entryTime = 4f;
 
     [Header("Cycle")]
@@ -43,6 +44,10 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] float restTime = 0.8f;
     [SerializeField, Min(0f)] float attackRecovery = 0.3f;
     [SerializeField, Range(0f, 1f)] float furyAt = 0.5f;
+    [Tooltip("Fury recolours the core's resting glow and the crown lights.")]
+    [SerializeField, ColorUsage(false, true)] Color furyCoreColor = new Color(1f, 0.16f, 0.1f) * 3.5f;
+    [SerializeField, ColorUsage(false, true)] Color furyTipColor = new Color(1f, 0.12f, 0.08f) * 0.9f;
+    [SerializeField, ColorUsage(false, true)] Color furyWarnColor = new Color(1f, 0.12f, 0.08f) * 7f;
 
     [Header("Fan")]
     [SerializeField, Min(0.05f)] float fanGap = 0.45f;
@@ -56,6 +61,8 @@ public class BossController : MonoBehaviour
 
     [Header("Destruction")]
     [SerializeField, Min(0.1f)] float dyingTime = 2f;
+    [Tooltip("Seconds between the final blast and Defeated, so the blast is seen and heard before A reacts.")]
+    [SerializeField, Min(0f)] float victoryDelay = 1.5f;
     [SerializeField, Min(1)] int explosions = 4;
     [SerializeField, Min(0f)] float protectTime = 4f;
     [SerializeField, Min(1f)] float finalScale = 3f;
@@ -80,7 +87,7 @@ public class BossController : MonoBehaviour
     Vector3[] plateRest = new Vector3[0];
     float timer, warnDuration;
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts;
-    bool coreDead, nextIsFan = true, fan;
+    bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
     bool PlayerDown => !player || player.Destroyed;
 
@@ -114,6 +121,7 @@ public class BossController : MonoBehaviour
         if (Current == State.Waiting || Current == State.Defeated) return;
         timer += dt;
         Spin(dt);
+        if (!furyShown && Fury) ShowFury();
 
         switch (Current)
         {
@@ -166,6 +174,7 @@ public class BossController : MonoBehaviour
         if (coreCollider) coreCollider.enabled = false;
         if (player) player.Protect(protectTime);
         blasts = 0;
+        finalBlast = false;
         Enter(State.Dying);
     }
 
@@ -174,6 +183,14 @@ public class BossController : MonoBehaviour
         Current = next;
         timer = 0f;
         StateChanged?.Invoke(next);
+    }
+
+    void ShowFury()
+    {
+        furyShown = true;
+        if (core && core.TryGetComponent(out EnemyHitReaction reaction)) reaction.RestColor = furyCoreColor;
+        if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
+        Play(furyClip);
     }
 
     void BeginWarning()
@@ -227,11 +244,15 @@ public class BossController : MonoBehaviour
     void FireVolley()
     {
         Vector3 target = player.transform.position;
-        for (int slot = 0; slot < BossPattern.Slots; slot++)
+        foreach (float row in BossPattern.RowsY)
         {
-            if (BossPattern.InGap(slot, gapStart)) continue;
-            target.x = BossPattern.SlotX(slot);
-            Fire(NearestMuzzle(target.x), target, fanSpeed, fanDamage);
+            target.y = row;
+            for (int slot = 0; slot < BossPattern.Slots; slot++)
+            {
+                if (BossPattern.InGap(slot, gapStart)) continue;
+                target.x = BossPattern.SlotX(slot);
+                Fire(NearestMuzzle(target.x), target, fanSpeed, fanDamage);
+            }
         }
         gapStart = BossPattern.NextGapStart(gapStart, ref gapDirection);
         Play(shotClip);
@@ -300,12 +321,18 @@ public class BossController : MonoBehaviour
         }
         if (timer < dyingTime) return;
 
-        Blast(transform.position, finalScale, 1f);
-        if (visual) visual.gameObject.SetActive(false);
-        foreach (Transform plate in plates) if (plate) plate.gameObject.SetActive(false);
+        if (!finalBlast)
+        {
+            finalBlast = true;
+            Blast(transform.position, finalScale, 1f);
+            if (visual) visual.gameObject.SetActive(false);
+            foreach (Transform plate in plates) if (plate) plate.gameObject.SetActive(false);
+        }
+        if (timer < dyingTime + victoryDelay) return;
+
         Enter(State.Defeated);
         Defeated?.Invoke();
-        if (Application.isPlaying) Destroy(gameObject, 2f);
+        if (Application.isPlaying) Destroy(gameObject, 1f);
     }
 
     Vector3 BlastPoint(int index)

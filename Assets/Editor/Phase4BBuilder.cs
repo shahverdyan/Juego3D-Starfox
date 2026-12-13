@@ -15,6 +15,7 @@ public static class Phase4BBuilder
     public const string MaterialFolder = "Assets/Materials/Boss";
     public const string WardenPath = BossFolder + "/Warden.prefab";
     public const string PlateSparkPath = BossFolder + "/PlateSpark.prefab";
+    public const string CoreSparkPath = BossFolder + "/CoreSpark.prefab";
     public const string LabBossPath = "Assets/Scenes/LabBoss.unity";
 
     const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
@@ -49,7 +50,7 @@ public static class Phase4BBuilder
     public static void BuildAll(bool askBeforeOverwrite)
     {
         if (askBeforeOverwrite && File.Exists(WardenPath) && !EditorUtility.DisplayDialog("Brecha · Fase 4B",
-                "Se reconstruirán Warden y PlateSpark (se perderán sus ajustes manuales). SampleScene no se modifica.",
+                "Se reconstruirán Warden, PlateSpark y CoreSpark (se perderán sus ajustes manuales). SampleScene no se modifica.",
                 "Reconstruir", "Cancelar"))
             return;
         if (askBeforeOverwrite && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -60,9 +61,10 @@ public static class Phase4BBuilder
         AssetDatabase.Refresh();
 
         Palette p = BuildMaterials();
-        // The spark is saved first: Save() must never nest.
-        ParticleSystem spark = BuildSpark();
-        Save(WardenPath, root => BuildWarden(root, p, spark));
+        // Sparks are saved first: Save() must never nest.
+        ParticleSystem plateSpark = BuildSpark(PlateSparkPath, "#8FD8FF"); // cold: blocked
+        ParticleSystem coreSpark = BuildSpark(CoreSparkPath, "#FFD27A");   // hot: damage
+        Save(WardenPath, root => BuildWarden(root, p, plateSpark, coreSpark));
         AssetDatabase.SaveAssets();
         BuildLabBoss();
     }
@@ -79,14 +81,24 @@ public static class Phase4BBuilder
         tip = Material(MaterialFolder, "BossCrownTip", Hex("#FF7A1A"), 0f, 0.5f, Hex("#FF7A1A") * 0.8f),
     };
 
-    static ParticleSystem BuildSpark()
+    static ParticleSystem BuildSpark(string path, string hex)
     {
-        if (!File.Exists(PlateSparkPath)) AssetDatabase.CopyAsset(SparkSourcePath, PlateSparkPath);
-        return Save(PlateSparkPath, root =>
+        if (!File.Exists(path)) AssetDatabase.CopyAsset(SparkSourcePath, path);
+        return Save(path, root =>
         {
             var main = root.GetComponent<ParticleSystem>().main;
-            main.startColor = Hex("#8FD8FF");
+            main.startColor = Hex(hex);
         }).GetComponent<ParticleSystem>();
+    }
+
+    // Each damageable part has its own source: per-hit pitch changes never bend the boss's other sounds.
+    static AudioSource Voice(GameObject go, float volume)
+    {
+        var voice = Get<AudioSource>(go);
+        voice.playOnAwake = false;
+        voice.spatialBlend = 0.3f;
+        voice.volume = volume;
+        return voice;
     }
 
     // ---------- Warden ----------
@@ -95,17 +107,14 @@ public static class Phase4BBuilder
         Vector3 euler, Material material) =>
         BuilderKit.Part(type, name, parent, position, scale, euler, material, EnemyLayer);
 
-    static void BuildWarden(GameObject root, Palette p, ParticleSystem spark)
+    static void BuildWarden(GameObject root, Palette p, ParticleSystem plateSpark, ParticleSystem coreSpark)
     {
         root.layer = EnemyLayer;
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
         var body = Get<Rigidbody>(root);
         body.isKinematic = true;
         body.useGravity = false;
-        var voice = Get<AudioSource>(root);
-        voice.playOnAwake = false;
-        voice.spatialBlend = 0.3f;
-        voice.volume = 1f;
+        AudioSource voice = Voice(root, 1f);
 
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
         Transform crown = Node("Crown", visual, new Vector3(0f, 0f, 0.6f), EnemyLayer).transform;
@@ -134,9 +143,11 @@ public static class Phase4BBuilder
         Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()));
         Set(Get<EnemyHitReaction>(core), ("flashRenderers", new Object[] { coreMesh }), ("visual", coreMesh.transform),
             ("restColor", CoreGlow));
+        Set(Get<ImpactFeedback>(core), ("effect", coreSpark), ("voice", Voice(core, 0.7f)),
+            ("clip", Asset<AudioClip>(BossSounds.CoreHitPath)));
 
-        Transform plateL = BuildPlate(root.transform, "PlateL", -1f, p, spark, voice);
-        Transform plateR = BuildPlate(root.transform, "PlateR", 1f, p, spark, voice);
+        Transform plateL = BuildPlate(root.transform, "PlateL", -1f, p, plateSpark);
+        Transform plateR = BuildPlate(root.transform, "PlateR", 1f, p, plateSpark);
 
         Vector3[] muzzlePoints = { new Vector3(-2.4f, 0f, -1.2f), new Vector3(2.4f, 0f, -1.2f), new Vector3(0f, 2.2f, -1.2f), new Vector3(0f, -2.2f, -1.2f) };
         var muzzles = muzzlePoints.Select((point, i) => (Object)Node($"Muzzle{i}", root.transform, point, EnemyLayer).transform).ToArray();
@@ -146,16 +157,17 @@ public static class Phase4BBuilder
 
         Set(Get<BossController>(root),
             ("core", coreHealth), ("coreCollider", coreCollider), ("plates", new Object[] { plateL, plateR }),
+            ("holdZ", 26f), // tuned after the first playtest (was 36)
             ("crown", crown), ("visual", visual), ("telegraph", telegraph), ("muzzles", muzzles),
             ("shotPrefab", Asset<GameObject>(Phase2BBuilder.ShotPath).GetComponent<EnemyShot>()),
             ("voice", voice), ("enterClip", Asset<AudioClip>(BossSounds.EnterPath)),
             ("openClip", Asset<AudioClip>(BossSounds.OpenPath)), ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)),
-            ("explodeClip", Asset<AudioClip>(BossSounds.ExplodePath)),
+            ("explodeClip", Asset<AudioClip>(BossSounds.ExplodePath)), ("furyClip", Asset<AudioClip>(BossSounds.FuryPath)),
             ("explosionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()));
     }
 
     // Two plates cover the core (radius 1.1) edge to edge; BossController slides them 1.6 u outwards.
-    static Transform BuildPlate(Transform parent, string name, float side, Palette p, ParticleSystem spark, AudioSource voice)
+    static Transform BuildPlate(Transform parent, string name, float side, Palette p, ParticleSystem spark)
     {
         GameObject plate = Node(name, parent, new Vector3(side * 0.75f, 0f, -1.3f), EnemyLayer);
         Transform mesh = Node("Mesh", plate.transform, Vector3.zero, EnemyLayer).transform;
@@ -168,7 +180,7 @@ public static class Phase4BBuilder
         box.center = Vector3.zero;
         box.size = new Vector3(1.5f, 2.8f, 0.4f);
         Set(Get<EnemyHealth>(plate), ("maxHealth", 100000), ("destructionEffect", null));
-        Set(Get<ArmorPlate>(plate), ("blockEffect", spark), ("voice", voice),
+        Set(Get<ArmorPlate>(plate), ("blockEffect", spark), ("voice", Voice(plate, 0.7f)),
             ("blockClip", Asset<AudioClip>(BossSounds.BlockPath)), ("visual", mesh));
         return plate.transform;
     }

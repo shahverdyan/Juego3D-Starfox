@@ -43,10 +43,11 @@ Prefab: `Assets/Prefabs/Boss/Warden.prefab`.
    - `tempRoot` es la raíz de instancias temporales del `RunController` (los disparos del jefe cuelgan de ahí).
 3. A instancia el jefe **cada vez que la partida entra en la arena**: al cruzar Z = 2400 por el recorrido y
    al usar el salto 3. Las dos entradas dan el mismo combate.
-4. Tras `Setup`, el jefe entra solo (4 s, invulnerable), se coloca 36 u por delante del origen del prefab y
+4. Tras `Setup`, el jefe entra solo (4 s, invulnerable), se coloca 26 u por delante del origen del prefab y
    empieza su ciclo. A no lanza ataques ni cambia estados.
-5. `Defeated` se lanza una sola vez. A se suscribe y muestra la victoria. El jefe se destruye solo poco
-   después de lanzar el evento, así que A no debe guardar la referencia más allá de la victoria.
+5. `Defeated` se lanza una sola vez, 1,5 s después de la explosión final, así que A puede mostrar la victoria y
+   vaciar `tempRoot` en ese momento sin cortar la explosión. El jefe se destruye solo 1 s después de lanzar el
+   evento, así que A no debe guardar la referencia más allá de la victoria.
 6. Al morir el núcleo, el jefe llama a `PlayerHealth.Protect(4f)`: los disparos que sigan en vuelo no dañan a la
    nave durante la explosión. A no tiene que hacer nada.
 7. **Si el jugador muere durante el combate**, el jefe deja de iniciar ataques. La reconstrucción normal de A

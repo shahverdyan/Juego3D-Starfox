@@ -11,6 +11,8 @@ public static class BossSounds
     public const string OpenPath = Folder + "/PlateOpen.wav";
     public const string BlockPath = Folder + "/PlateBlock.wav";
     public const string ExplodePath = Folder + "/BossExplode.wav";
+    public const string CoreHitPath = Folder + "/CoreHit.wav";
+    public const string FuryPath = Folder + "/FuryRoar.wav";
     const int Rate = 44100;
 
     public static void WriteAll(string folder)
@@ -32,6 +34,10 @@ public static class BossSounds
         Write(folder, "PlateBlock.wav", 0.55f, ToneSynth.Sweep(0.12f, 260f, 140f, 0.002f, 0.08f, 0.45f, Rate));
         // Explosion: a long falling roar of noise.
         Write(folder, "BossExplode.wav", 0.7f, ToneSynth.Sweep(1.2f, 160f, 40f, 0.005f, 0.9f, 0.7f, Rate));
+        // Core hit: a bright rising zap, the opposite of the plates' dull knock.
+        Write(folder, "CoreHit.wav", 0.45f, ToneSynth.Sweep(0.1f, 900f, 1600f, 0.002f, 0.06f, 0.05f, Rate));
+        // Fury: a rising roar when the core drops below half.
+        Write(folder, "FuryRoar.wav", 0.65f, ToneSynth.Sweep(0.9f, 90f, 330f, 0.05f, 0.3f, 0.25f, Rate));
         AssetDatabase.Refresh();
     }
 

@@ -17,6 +17,9 @@ public class BossControllerTests
     BossController boss;
     EnemyHealth core;
     Collider coreCollider;
+    EnemyHitReaction reaction;
+    ImpactFeedback coreFeedback;
+    EnemyTelegraph telegraph;
     Transform plateL, tempRoot;
     PlayerHealth player;
 
@@ -57,12 +60,14 @@ public class BossControllerTests
 
         GameObject root = Track(new GameObject("Warden"));
         boss = root.AddComponent<BossController>();
-        var telegraph = root.AddComponent<EnemyTelegraph>();
+        telegraph = root.AddComponent<EnemyTelegraph>();
         Transform visual = Child("Visual", root.transform, Vector3.zero).transform;
         Transform crown = Child("Crown", visual, Vector3.zero).transform;
         GameObject coreGo = Child("Core", root.transform, Vector3.zero);
         core = Health(coreGo, 1100);
         coreCollider = coreGo.AddComponent<SphereCollider>();
+        reaction = TestUtil.Awake(coreGo.AddComponent<EnemyHitReaction>());
+        coreFeedback = TestUtil.Awake(coreGo.AddComponent<ImpactFeedback>());
         plateL = Plate("PlateL", root.transform, -0.8f);
         Transform plateR = Plate("PlateR", root.transform, 0.8f);
         Transform muzzle = Child("Muzzle0", root.transform, new Vector3(0f, 0f, -1.5f)).transform;
@@ -107,7 +112,7 @@ public class BossControllerTests
     }
 
     [Test]
-    public void EntryIsInvulnerableAndEndsAt36()
+    public void EntryIsInvulnerableAndEndsAt26()
     {
         Setup();
         Run(2f);
@@ -115,7 +120,7 @@ public class BossControllerTests
         Assert.IsFalse(coreCollider.enabled);
         Assert.IsFalse(boss.Vulnerable);
         Run(2.1f);
-        Assert.AreEqual(36f, boss.transform.position.z, 0.01f);
+        Assert.AreEqual(26f, boss.transform.position.z, 0.01f);
         Assert.AreEqual(State.Warning, boss.Current);
     }
 
@@ -134,8 +139,8 @@ public class BossControllerTests
     {
         Setup();
         Run(FanDone);
-        Assert.AreEqual(24, boss.ShotsFired); // 3 volleys × 8 slots outside the gap
-        Assert.AreEqual(24, tempRoot.childCount);
+        Assert.AreEqual(72, boss.ShotsFired); // 3 volleys × 3 rows × 8 slots outside the gap
+        Assert.AreEqual(72, tempRoot.childCount);
         Run(0.4f);
         Assert.AreEqual(State.Opening, boss.Current);
     }
@@ -160,9 +165,9 @@ public class BossControllerTests
     {
         Setup();
         Run(FanDone);
-        Assert.AreEqual(24, boss.ShotsFired);
+        Assert.AreEqual(72, boss.ShotsFired);
         Run(14f - FanDone);
-        Assert.AreEqual(29, boss.ShotsFired);
+        Assert.AreEqual(77, boss.ShotsFired);
     }
 
     [Test]
@@ -179,7 +184,25 @@ public class BossControllerTests
         Run(0.08f);
         Assert.AreEqual(State.Attacking, boss.Current);
         Run(0.45f * 3 + 0.05f);
-        Assert.AreEqual(32, boss.ShotsFired); // 4 volleys in fury
+        Assert.AreEqual(96, boss.ShotsFired); // 4 volleys in fury
+    }
+
+    [Test]
+    public void FanIsAWallOfThreeFixedRows()
+    {
+        player.transform.position = new Vector3(1f, 2.4f, 0f); // hugging the top of the flight box
+        Setup();
+        Run(4f + 1.1f + 0.1f);
+        Assert.AreEqual(24, boss.ShotsFired);
+        var rows = new HashSet<float>();
+        foreach (Transform shot in tempRoot)
+        {
+            // Where the shot crosses the player's plane.
+            Vector3 dir = shot.forward;
+            float t = (player.transform.position.z - shot.position.z) / dir.z;
+            rows.Add(Mathf.Round((shot.position.y + dir.y * t) * 10f) / 10f);
+        }
+        CollectionAssert.AreEquivalent(new[] { -1.8f, 0f, 1.8f }, rows);
     }
 
     [Test]
@@ -195,7 +218,7 @@ public class BossControllerTests
     }
 
     [Test]
-    public void DefeatedFiresOnceAfterTwoSeconds()
+    public void DefeatedFiresOnceAfterTheFinalBlast()
     {
         Setup();
         Run(4f);
@@ -205,9 +228,11 @@ public class BossControllerTests
         Assert.AreEqual(State.Dying, boss.Current);
         Assert.IsTrue(player.Protected);
         Assert.AreEqual(0f, boss.HealthFraction);
-        Run(1.9f);
-        Assert.AreEqual(0, count);
-        Run(0.2f);
+        Transform visual = boss.transform.Find("Visual");
+        Run(2.1f);
+        Assert.IsFalse(visual.gameObject.activeSelf, "final blast at 2 s");
+        Assert.AreEqual(0, count, "victory waits so the blast is seen and heard");
+        Run(1.5f);
         Assert.AreEqual(1, count);
         boss.OnCoreDied();
         Run(5f);
@@ -224,7 +249,7 @@ public class BossControllerTests
         int count = 0;
         boss.Defeated += () => count++;
         boss.OnCoreDied();
-        Run(2.1f);
+        Run(3.6f);
         Assert.AreEqual(1, count);
         Assert.AreEqual(State.Defeated, boss.Current);
         Assert.IsFalse(coreCollider.enabled);
@@ -243,11 +268,38 @@ public class BossControllerTests
     }
 
     [Test]
+    public void FuryTurnsTheCoreAndCrownRed()
+    {
+        Setup();
+        Run(1f);
+        Color calmCore = reaction.RestColor, calmTips = telegraph.IdleColor;
+        core.TakeDamage(549, Vector3.zero);
+        Run(0.1f);
+        Assert.AreEqual(calmCore, reaction.RestColor, "not yet below half");
+        core.TakeDamage(1, Vector3.zero);
+        Run(0.1f);
+        var so = new SerializedObject(boss);
+        Assert.AreEqual(so.FindProperty("furyCoreColor").colorValue, reaction.RestColor);
+        Assert.AreEqual(so.FindProperty("furyTipColor").colorValue, telegraph.IdleColor);
+        Assert.AreNotEqual(calmTips, telegraph.IdleColor);
+        Assert.Greater(reaction.RestColor.r, reaction.RestColor.g * 4f, "reddish");
+    }
+
+    [Test]
+    public void CoreHitGivesItsOwnFeedback()
+    {
+        Assert.IsTrue(core.TakeDamage(10, Vector3.zero));
+        Assert.AreEqual(1, coreFeedback.Hits);
+        Assert.AreEqual(0, plateL.GetComponent<ArmorPlate>().Blocks);
+    }
+
+    [Test]
     public void PlateBlocksWithoutDamagingCore()
     {
         var plate = plateL.GetComponent<EnemyHealth>();
         Assert.IsTrue(plate.TakeDamage(10, Vector3.zero));
         Assert.AreEqual(1, plateL.GetComponent<ArmorPlate>().Blocks);
         Assert.AreEqual(1100, core.Health);
+        Assert.AreEqual(0, coreFeedback.Hits);
     }
 }

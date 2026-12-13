@@ -42,7 +42,8 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(so.FindProperty("visual").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("explosionEffect").objectReferenceValue);
-        foreach (string clip in new[] { "enterClip", "openClip", "shotClip", "explodeClip" })
+        Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
+        foreach (string clip in new[] { "enterClip", "openClip", "shotClip", "explodeClip", "furyClip" })
             Assert.IsNotNull(so.FindProperty(clip).objectReferenceValue, clip);
 
         var telegraph = boss.GetComponent<EnemyTelegraph>();
@@ -64,7 +65,19 @@ public class Phase4BBuilderTests
             Assert.IsNotNull(Field(plate, "blockEffect"));
             Assert.IsNotNull(Field(plate, "blockClip"));
             Assert.IsNotNull(Field(plate, "visual"));
+            Assert.AreSame(plate.GetComponent<AudioSource>(), Field(plate, "voice"), "own source: no shared pitch");
         }
+    }
+
+    [Test]
+    public void CoreHitsHaveTheirOwnSparkAndSound()
+    {
+        var core = (EnemyHealth)Field(Warden().GetComponent<BossController>(), "core");
+        var feedback = core.GetComponent<ImpactFeedback>();
+        Assert.IsNotNull(feedback);
+        Assert.AreSame(core.GetComponent<AudioSource>(), Field(feedback, "voice"));
+        Assert.AreEqual(BossSounds.CoreHitPath, AssetDatabase.GetAssetPath(Field(feedback, "clip")));
+        Assert.AreEqual(Phase4BBuilder.CoreSparkPath, AssetDatabase.GetAssetPath(Field(feedback, "effect")));
     }
 
     [Test]

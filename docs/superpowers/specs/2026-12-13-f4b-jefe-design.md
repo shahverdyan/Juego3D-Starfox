@@ -17,8 +17,9 @@ lo dejan al descubierto. A construye en paralelo el menú, los paneles, el HUD y
 
 1. **`BossController`** con los estados del ROADMAP: entrada, aviso, ataque, núcleo expuesto y destrucción.
 2. **Dos ataques** que alternan y reutilizan `EnemyShot`:
-   - **abanico con hueco**: una fila horizontal de disparos a la altura del jugador, con un hueco que cambia
-     de sitio en cada descarga;
+   - **abanico con hueco**: un muro de tres filas fijas (y = −1,8, 0 y +1,8) que cubre toda la altura de
+     vuelo, con un hueco que atraviesa las tres filas y cambia de sitio en cada descarga. *Cambio tras la
+     revisión: con una sola fila a la altura del jugador bastaba moverse en vertical y el hueco sobraba;*
    - **ráfaga dirigida**: disparos seguidos hacia la posición actual del jugador.
 3. **Placas animadas** que se abren para exponer el núcleo y se cierran. Un impacto contra una placa cerrada
    se señaliza (chispa azulada, golpe metálico, sacudida) y no hace daño.
@@ -88,7 +89,11 @@ Warden                (BossController, AudioSource, Rigidbody cinemático, capa 
 - `EnemyTelegraph` (de F2) usa las 8 luces de la corona como ojos: pulsa y suena antes de cada ataque.
 - `EnemyHitReaction` (de F2) hace destellar el núcleo y lo sacude al recibir daño.
 - `ArmorPlate` (nuevo) escucha `EnemyHealth.Hit` de su placa: chispa azulada, golpe metálico y sacudida
-  breve. Con 100000 de salud, una placa aguanta más de 10000 disparos, muy por encima de un combate.
+  breve.
+- `ImpactFeedback` (nuevo, en el núcleo) responde a cada impacto que hace daño con una chispa caliente
+  (`CoreSpark`) y un zumbido agudo (`CoreHit`), distinto del golpe de las placas. Lo pidió el usuario tras la
+  prueba. Núcleo y placas tienen su propio `AudioSource`, para que el tono variable de cada impacto no
+  deforme los demás sonidos del jefe. Con 100000 de salud, una placa aguanta más de 10000 disparos, muy por encima de un combate.
 
 ### Ciclo de combate
 
@@ -98,9 +103,9 @@ Entrada (4 s) → [Aviso → Ataque → Abrir → Expuesto → Cerrar → Pausa]
 
 | Estado | Duración | Qué ve y oye el jugador |
 |---|---|---|
-| Entrada | 4 s | El Warden llega desde Z local +140 hasta +36 con frenado suave. La corona acelera su giro. Tono grave. Invulnerable. |
+| Entrada | 4 s | El Warden llega desde Z local +140 hasta +26 con frenado suave (36 en la primera versión; el usuario lo pidió más cerca tras la prueba). La corona acelera su giro. Tono grave. Invulnerable. |
 | Aviso | 1,1 s | Las luces de la corona pulsan cada vez más rápido. Tono de aviso. |
-| Ataque · abanico | 3 descargas, 0,45 s entre ellas | 11 disparos repartidos en X de −5 a +5 a la altura de la nave, con 3 posiciones contiguas libres. El hueco cambia de sitio entre descargas. |
+| Ataque · abanico | 3 descargas, 0,45 s entre ellas | 3 filas fijas (y = −1,8, 0, +1,8) de 11 posiciones en X de −5 a +5, con 3 posiciones contiguas libres en las tres filas (24 disparos por descarga). El hueco cambia de sitio entre descargas. |
 | Ataque · ráfaga | 5 disparos, 0,16 s entre ellos | Cada disparo apunta a donde está la nave en ese momento. Se esquiva moviéndose o con el giro. |
 | Abrir | 0,35 s | Las placas se separan. Sonido de apertura. El núcleo brilla más. |
 | Expuesto | 4 s | Núcleo vulnerable. |
@@ -109,7 +114,8 @@ Entrada (4 s) → [Aviso → Ataque → Abrir → Expuesto → Cerrar → Pausa]
 
 - Los ataques alternan: abanico, ráfaga, abanico…
 - **Furia** al bajar del 50 % de salud: aviso ×0,75, abanico de 4 descargas, ráfaga de 7 disparos. *Decisión de
-  Claude: da un final de combate más intenso a coste casi nulo.*
+  Claude: da un final de combate más intenso a coste casi nulo.* Tras la prueba, el usuario pidió verla: el
+  brillo del núcleo y las luces de la corona pasan a rojo y suena un rugido (`FuryRoar`).
 - Disparos: abanico a 22 u/s y 15 de daño; ráfaga a 28 u/s y 10 de daño. Todos los disparos cuelgan de
   `tempRoot`.
 
@@ -125,7 +131,8 @@ Inspector.
 2. Cadena de 4 explosiones pequeñas en la corona y las placas durante 2 s, con sonido. Las placas salen
    despedidas y giran.
 3. Explosión final grande y destello. `Visual` se oculta.
-4. Se lanza `Defeated` **una sola vez**. Después el objeto se destruye cuando terminan sus partículas.
+4. 1,5 s después se lanza `Defeated` **una sola vez**, para que la explosión se vea y se oiga aunque A limpie
+   la escena al mostrar la victoria. Después el objeto se destruye.
 
 ### Si el jugador muere durante el combate
 

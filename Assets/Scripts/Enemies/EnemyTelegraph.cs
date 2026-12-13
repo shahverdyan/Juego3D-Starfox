@@ -16,6 +16,15 @@ public class EnemyTelegraph : MonoBehaviour
     bool lit;
 
     public bool Warning => Time.time < warnUntil;
+    public Color IdleColor => idleColor;
+
+    // The boss recolours its crown when it enters fury.
+    public void SetPalette(Color idle, Color warn)
+    {
+        idleColor = idle;
+        warnColor = warn;
+        if (!Warning) Apply(idleColor);
+    }
 
     public void Warn(float seconds)
     {

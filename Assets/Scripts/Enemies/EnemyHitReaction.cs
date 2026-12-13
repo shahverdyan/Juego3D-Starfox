@@ -21,6 +21,17 @@ public class EnemyHitReaction : MonoBehaviour
     bool flashing;
     Vector3 rest, joltDirection;
 
+    // The boss core changes its resting glow when it enters fury.
+    public Color RestColor
+    {
+        get => restColor;
+        set
+        {
+            restColor = value;
+            if (!flashing) SetFlash(value);
+        }
+    }
+
     void Awake()
     {
         health = GetComponent<EnemyHealth>();
@@ -65,6 +76,7 @@ public class EnemyHitReaction : MonoBehaviour
     void SetFlash(Color color)
     {
         if (flashRenderers == null) return;
+        block ??= new MaterialPropertyBlock();
         foreach (Renderer part in flashRenderers)
         {
             if (!part) continue;
