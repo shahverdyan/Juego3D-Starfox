@@ -12,7 +12,6 @@ public static class ToneSynth
     public const string ShotPath = Folder + "/EnemyShot.wav";
     public const string ShotHitPath = Folder + "/EnemyShotHit.wav";
     public const string EnemyHitPath = Folder + "/EnemyHit.wav";
-    public const string EnemyExplodePath = Folder + "/EnemyExplode.wav";
     const int Rate = 44100;
 
     [MenuItem("Tools/Brecha/Generate Enemy Sounds")]
@@ -34,8 +33,6 @@ public static class ToneSynth
         Write(Path.Combine(folder, "EnemyShotHit.wav"), Sweep(0.18f, 300f, 80f, 0.003f, 0.1f, 0.35f, Rate), 0.6f);
         // Hit on an enemy hull: a short metallic tick.
         Write(Path.Combine(folder, "EnemyHit.wav"), Sweep(0.08f, 700f, 350f, 0.002f, 0.05f, 0.25f, Rate), 0.5f);
-        // Enemy destroyed: a falling burst of noise.
-        Write(Path.Combine(folder, "EnemyExplode.wav"), Sweep(0.7f, 200f, 50f, 0.005f, 0.5f, 0.7f, Rate), 0.7f);
         AssetDatabase.Refresh();
     }
 

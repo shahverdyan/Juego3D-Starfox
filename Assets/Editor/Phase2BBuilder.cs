@@ -55,7 +55,11 @@ public static class Phase2BBuilder
         Directory.CreateDirectory(PrefabFolder);
         Directory.CreateDirectory(MaterialFolder);
         ToneSynth.Generate(); // deterministic: same bytes every run, always in sync with the code
+        LevelSounds.WriteAll(LevelSounds.Folder);
         AssetDatabase.Refresh();
+
+        // Shared effect first: BuilderKit.Save never nests.
+        FeedbackAssets.HazardSpark();
 
         Palette palette = BuildMaterials();
         EnemyShot shot = Save(ShotPath, root => BuildShot(root, palette)).GetComponent<EnemyShot>();
@@ -107,6 +111,14 @@ public static class Phase2BBuilder
         Set(Get<EnemyHealth>(root), ("maxHealth", health),
             ("destructionEffect", Asset<GameObject>(DeathEffectPath).GetComponent<ParticleSystem>()));
 
+        // Hit answer: a metallic tick on the enemy's own source (the laser already sparks at the hit).
+        Set(Get<ImpactFeedback>(root), ("effect", null), ("voice", voice),
+            ("clip", Asset<AudioClip>(ToneSynth.EnemyHitPath)), ("volume", 0.5f));
+        // Contact answer: spark and thud at the contact point, on its own child so it never answers hits.
+        var contact = Get<ImpactFeedback>(Node("ContactFeedback", root.transform, Vector3.zero, EnemyLayer));
+        Set(contact, ("effect", Asset<GameObject>(FeedbackAssets.HazardSparkPath).GetComponent<ParticleSystem>()), ("voice", null),
+            ("clip", Asset<AudioClip>(LevelSounds.HazardHitPath)), ("volume", 0.7f));
+
         var telegraph = Get<EnemyTelegraph>(root);
         Set(telegraph, ("eyes", new Object[] { eye }), ("voice", voice),
             ("warnClip", Asset<AudioClip>(warnClipPath)));
@@ -115,7 +127,8 @@ public static class Phase2BBuilder
 
         Set(Get<EnemyBehaviour>(root), ("mode", mode), ("telegraph", telegraph),
             ("muzzles", muzzles.Cast<Object>().ToArray()), ("shotPrefab", shot),
-            ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)), ("contactDamage", contactDamage), ("head", head));
+            ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)), ("contactDamage", contactDamage), ("head", head),
+            ("contactFeedback", contact));
     }
 
     static void OnlyCollider<T>(GameObject root) where T : Collider

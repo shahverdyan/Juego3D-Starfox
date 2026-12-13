@@ -180,6 +180,56 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &3872986979172069221
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8818948800472621190}
+  - component: {fileID: 6456157666363590113}
+  m_Layer: 8
+  m_Name: ContactFeedback
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8818948800472621190
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3872986979172069221}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7850131146172114803}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6456157666363590113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3872986979172069221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
 --- !u!1 &5185928333835658905
 GameObject:
   m_ObjectHideFlags: 0
@@ -196,6 +246,7 @@ GameObject:
   - component: {fileID: 877624572634669892}
   - component: {fileID: 6984610778033278458}
   - component: {fileID: 8993888837687749602}
+  - component: {fileID: 6351051843096636029}
   m_Layer: 8
   m_Name: Charger
   m_TagString: Untagged
@@ -217,6 +268,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6382100484675914865}
+  - {fileID: 8818948800472621190}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &25925902939154756
@@ -440,6 +492,7 @@ MonoBehaviour:
   shotParent: {fileID: 0}
   shotClip: {fileID: 8300000, guid: 67e43576cb2dcf94cba0aae8bdb85e3c, type: 3}
   contactDamage: 25
+  contactFeedback: {fileID: 6456157666363590113}
   approachSmoothing: 0.5
   scoutHold: 18
   crossWidth: 6
@@ -465,6 +518,24 @@ MonoBehaviour:
   sentryShotSpeed: 24
   sentryShotDamage: 10
   minFireDistance: 6
+--- !u!114 &6351051843096636029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5185928333835658905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 0}
+  voice: {fileID: 2854750005880627455}
+  clip: {fileID: 8300000, guid: 95c2f9fb0a4545d4ebe757d97bf291b2, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.5
+  minInterval: 0.05
 --- !u!1 &6854301586548691731
 GameObject:
   m_ObjectHideFlags: 0

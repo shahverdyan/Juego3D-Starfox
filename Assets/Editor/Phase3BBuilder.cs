@@ -76,6 +76,8 @@ public static class Phase3BBuilder
         Directory.CreateDirectory(MaterialFolder);
         LevelSounds.WriteAll(LevelSounds.Folder); // deterministic bytes
         AssetDatabase.Refresh();
+        FeedbackAssets.HazardSpark();
+        UpgradeRocks();
 
         Palette p = BuildMaterials();
         // Bursts are saved first: Save() must never nest, it tracks one prefab's children at a time.
@@ -271,7 +273,32 @@ public static class Phase3BBuilder
         box.isTrigger = true;
         box.center = Vector3.zero;
         box.size = size;
-        Set(Get<SolidHazard>(go), ("damage", 25), ("visual", visual));
+        Set(Get<SolidHazard>(go), ("damage", 25), ("visual", visual), ("feedback", HazardFeedback(go)));
+    }
+
+    // Spark and thud at the contact point, played from the point itself so it survives the piece.
+    static ImpactFeedback HazardFeedback(GameObject go)
+    {
+        var fb = Get<ImpactFeedback>(go);
+        Set(fb, ("effect", Asset<GameObject>(FeedbackAssets.HazardSparkPath).GetComponent<ParticleSystem>()),
+            ("voice", null), ("clip", Asset<AudioClip>(LevelSounds.HazardHitPath)), ("volume", 0.7f));
+        return fb;
+    }
+
+    // A's F1 rocks get the same answer. Edited in place through the Editor API: BuilderKit.Save would remove
+    // every child this builder does not create. Runs before the blocks, which hold instances of these rocks.
+    static void UpgradeRocks()
+    {
+        foreach (string path in RockPaths)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                Set(root.GetComponent<RockHazard>(), ("feedback", HazardFeedback(root)));
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
     }
 
     static void BuildPillar(GameObject root, Palette p)

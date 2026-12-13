@@ -57,13 +57,12 @@ public class ToneSynthTests
         {
             ToneSynth.WriteAll(folder);
             LevelSounds.WriteAll(folder);
-            string[] names = { "EnemyHit.wav", "EnemyExplode.wav", "HazardHit.wav" };
+            string[] names = { "EnemyHit.wav", "HazardHit.wav" };
             var first = Array.ConvertAll(names, n => Read(folder, n));
             ToneSynth.WriteAll(folder);
             LevelSounds.WriteAll(folder);
             for (int i = 0; i < names.Length; i++) Assert.AreEqual(first[i], Read(folder, names[i]), names[i]);
             Assert.AreEqual("Assets/Audio/Enemies/EnemyHit.wav", ToneSynth.EnemyHitPath);
-            Assert.AreEqual("Assets/Audio/Enemies/EnemyExplode.wav", ToneSynth.EnemyExplodePath);
             Assert.AreEqual("Assets/Audio/Level/HazardHit.wav", LevelSounds.HazardHitPath);
         }
         finally { System.IO.Directory.Delete(folder, true); }

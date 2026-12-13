@@ -731,6 +731,7 @@ GameObject:
   - component: {fileID: 8843393337303877443}
   - component: {fileID: 8649698014471635781}
   - component: {fileID: 979765405682364234}
+  - component: {fileID: 6676883029743866762}
   m_Layer: 7
   m_Name: BeamTop
   m_TagString: Untagged
@@ -797,6 +798,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SolidHazard
   damage: 25
   visual: {fileID: 8843393337303877443}
+  feedback: {fileID: 6676883029743866762}
+--- !u!114 &6676883029743866762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2125397275532258340}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
 --- !u!1 &2600813311546269643
 GameObject:
   m_ObjectHideFlags: 0
@@ -1383,6 +1403,7 @@ GameObject:
   - component: {fileID: 884061672875491529}
   - component: {fileID: 9038920667828739846}
   - component: {fileID: 9073302495055223090}
+  - component: {fileID: 3016401386240805626}
   m_Layer: 7
   m_Name: BeamBottom
   m_TagString: Untagged
@@ -1448,6 +1469,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SolidHazard
   damage: 25
   visual: {fileID: 884061672875491529}
+  feedback: {fileID: 3016401386240805626}
+--- !u!114 &3016401386240805626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6910151544331347640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
 --- !u!1 &6964897628158444828
 GameObject:
   m_ObjectHideFlags: 0

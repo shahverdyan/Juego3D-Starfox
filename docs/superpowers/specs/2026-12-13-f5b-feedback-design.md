@@ -17,6 +17,13 @@ La revisión del código de B encontró cinco huecos.
 | Embestida o contacto de un enemigo | Hace daño y el enemigo sigue sin ninguna respuesta propia. |
 | Lógica repetida | Hay un `ImpactFeedback` solo para el jefe y `EnemyHitReaction` anuncia que se unificará en F5. |
 
+> **Corrección durante la implementación (2026-12-13).** Dos huecos de la tabla eran falsos. En Unity 6 el
+> clip de un `AudioSource` se guarda en `m_Resource`, no en `m_audioClip`, y la revisión inicial solo miró el
+> segundo campo. `TargetBreak` ya reproduce `Breakup.wav` al morir un enemigo, y cada impacto del láser crea
+> `PulseHit`, que reproduce `PulseImpact.wav`. Por eso se descartan `EnemyBreak` y `EnemyExplode.wav`, y los
+> enemigos siguen con `TargetBreak`. Se mantiene el tic `EnemyHit`, a volumen bajo, porque es lo único que
+> distingue un impacto que daña a un enemigo de un disparo que da en una roca.
+
 ## Objetivos, no objetivos y antiobjetivos
 
 - **Objetivos.** Cerrar los cinco huecos con un único componente ligero, `ImpactFeedback`. Mantener

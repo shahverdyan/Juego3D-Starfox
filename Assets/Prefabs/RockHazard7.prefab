@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8891892585953689443}
   - component: {fileID: 8427525280343962960}
   - component: {fileID: 2837512387901813779}
+  - component: {fileID: 6739002670984903019}
   m_Layer: 7
   m_Name: RockHazard7
   m_TagString: Untagged
@@ -69,6 +70,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RockHazard
   damage: 25
   visual: {fileID: 7255149056088676010}
+  feedback: {fileID: 6739002670984903019}
+--- !u!114 &6739002670984903019
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6613321024712261151}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
+  effect: {fileID: 5955116410885406571, guid: 02433e57ed672cb469034e652f3bcd96, type: 3}
+  voice: {fileID: 0}
+  clip: {fileID: 8300000, guid: 775dd623f406d4544a66650c2d79659a, type: 3}
+  pitch: {x: 0.95, y: 1.1}
+  volume: 0.7
+  minInterval: 0.05
 --- !u!1001 &3965925576624011081
 PrefabInstance:
   m_ObjectHideFlags: 0
