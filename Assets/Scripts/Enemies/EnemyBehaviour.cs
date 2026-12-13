@@ -92,6 +92,9 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
         timer = mode == Mode.Sentry ? firstDelay : followTime;
     }
 
+    // F3: blocks route shots under the run's temporary root so a rebuild clears them.
+    public void SetShotParent(Transform parent) => shotParent = parent;
+
     public bool CanAttack() => target && targetHealth && !targetHealth.Destroyed;
 
     Vector3 TargetPosition => targetBody ? targetBody.position : target.position;
