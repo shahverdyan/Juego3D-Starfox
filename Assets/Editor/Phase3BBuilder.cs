@@ -42,7 +42,7 @@ public static class Phase3BBuilder
     const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
     static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
     static readonly string[] FarRockPaths = { "Assets/Prefabs/asteroid6.prefab", "Assets/Prefabs/asteroid7.prefab", "Assets/Prefabs/asteroid11.prefab" };
-    const int DefaultLayer = 0, HazardLayer = 7, PickupLayer = 10;
+    const int DefaultLayer = Layers.Default, HazardLayer = Layers.Hazard, PickupLayer = Layers.Pickup;
 
     struct Palette { public Material graphite, ivory, green, cyan, violet, stripe, arch; }
 

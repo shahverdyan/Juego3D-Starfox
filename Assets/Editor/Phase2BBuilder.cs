@@ -22,7 +22,7 @@ public static class Phase2BBuilder
     const string DeathEffectPath = "Assets/Prefabs/Combat/TargetBreak.prefab";
     const string ShotImpactPath = "Assets/Prefabs/Combat/PulseHit.prefab";
     const string RockPath = "Assets/Prefabs/asteroid6.prefab";
-    const int EnemyLayer = 8, EnemyShotLayer = 9;
+    const int EnemyLayer = Layers.Enemy, EnemyShotLayer = Layers.EnemyShot;
 
     struct Palette { public Material graphite, ivory, threat, shot; }
 

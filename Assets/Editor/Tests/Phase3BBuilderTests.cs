@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 public class Phase3BBuilderTests
 {
-    const int PickupLayer = 10;
+    const int PickupLayer = Layers.Pickup;
     readonly List<GameObject> spawned = new List<GameObject>();
 
     [OneTimeSetUp]

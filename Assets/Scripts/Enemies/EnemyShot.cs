@@ -8,7 +8,7 @@ public class EnemyShot : MonoBehaviour
     [SerializeField, Min(0.01f)] float radius = 0.25f;
     [SerializeField, Min(0.1f)] float lifetime = 3f;
     [Tooltip("Player (6) and Hazard (7): rocks block shots, other enemies do not.")]
-    [SerializeField] LayerMask hitLayers = (1 << 6) | (1 << 7);
+    [SerializeField] LayerMask hitLayers = Layers.Mask(Layers.Player, Layers.Hazard);
     [SerializeField] ParticleSystem impactEffect;
     [SerializeField] AudioClip impactSound;
     [SerializeField, Min(0.01f)] float fadeTime = 0.15f;

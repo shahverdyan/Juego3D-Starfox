@@ -25,7 +25,7 @@ public static class Phase4BBuilder
     const string GraphitePath = "Assets/Materials/Enemies/EnemyGraphite.mat";
     const string IvoryPath = "Assets/Materials/Enemies/EnemyIvory.mat";
     const string StripePath = "Assets/Materials/Level/StripeYellow.mat";
-    const int EnemyLayer = 8, CrownBeams = 8;
+    const int EnemyLayer = Layers.Enemy, CrownBeams = 8;
     const float CrownRadius = 3.2f;
     static readonly Color CoreGlow = Hex("#FF7A1A") * 3f;
 

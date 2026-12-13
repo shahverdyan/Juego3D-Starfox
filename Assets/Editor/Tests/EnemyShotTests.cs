@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class EnemyShotTests
 {
-    const int PlayerLayer = 6, HazardLayer = 7, EnemyLayer = 8;
+    const int PlayerLayer = Layers.Player, HazardLayer = Layers.Hazard, EnemyLayer = Layers.Enemy;
     readonly List<GameObject> spawned = new List<GameObject>();
 
     [TearDown]

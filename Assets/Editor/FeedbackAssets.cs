@@ -11,7 +11,7 @@ public static class FeedbackAssets
     // IonSpark.mat is an untextured opaque quad, so particles stay spark-sized: bigger ones read as squares.
     public static ParticleSystem HazardSpark() => Save(HazardSparkPath, root =>
     {
-        root.layer = 0;
+        root.layer = Layers.Default;
         var sparks = Get<ParticleSystem>(root);
         Configure(sparks, 0.4f, Hex("#FFE9A8"), new ParticleSystem.MinMaxCurve(0.2f, 0.4f), new ParticleSystem.MinMaxCurve(3f, 7f),
             new ParticleSystem.MinMaxCurve(0.04f, 0.09f), 0);

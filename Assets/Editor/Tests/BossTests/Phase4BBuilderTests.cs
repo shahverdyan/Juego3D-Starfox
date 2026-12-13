@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 public class Phase4BBuilderTests
 {
-    const int EnemyLayer = 8;
+    const int EnemyLayer = Layers.Enemy;
 
     [OneTimeSetUp]
     public void BuildOnce() => Phase4BBuilder.BuildAll(false);
