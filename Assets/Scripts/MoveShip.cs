@@ -23,7 +23,9 @@ public class MoveShip : MonoBehaviour
     Vector2 input, velocity;
     float rollStart = float.NegativeInfinity;
     int rollDirection = 1;
+    float endZ = float.PositiveInfinity;
 
+    public float RailZ => body.position.z;
     public Vector2 Flight => velocity / horizontalSpeed;
     public Vector2 Steering => health.Destroyed ? Vector2.zero : input;
     public bool Rolling => Time.time - rollStart < rollDuration;
@@ -39,6 +41,17 @@ public class MoveShip : MonoBehaviour
 
     void OnEnable() => move.Enable();
     void OnDisable() => move.Disable();
+
+    public void RestartAt(float z, float arenaZ)
+    {
+        endZ = arenaZ;
+        input = velocity = Vector2.zero;
+        rollStart = float.NegativeInfinity;
+        rollDirection = 1;
+        // Teleport both the physics body and its interpolated presentation.
+        transform.position = new Vector3(0f, 0f, z);
+        body.position = transform.position;
+    }
 
     void Update()
     {
@@ -71,6 +84,7 @@ public class MoveShip : MonoBehaviour
         if (Mathf.Abs(next.y) >= limits.y) velocity.y = 0f;
         next.x = Mathf.Clamp(next.x, -limits.x, limits.x);
         next.y = Mathf.Clamp(next.y, -limits.y, limits.y);
+        next.z = Mathf.Min(next.z, endZ);
         body.MovePosition(next);
     }
 }

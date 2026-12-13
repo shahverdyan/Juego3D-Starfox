@@ -2,16 +2,13 @@ using UnityEngine;
 
 public class TileDestroy : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    Transform view;
 
-    // Update is called once per frame
-    void FixedUpdate()
+    public void Track(Transform cameraTransform) => view = cameraTransform;
+
+    void LateUpdate()
     {
-        if(transform.position.z + 10.0f < Camera.main.transform.position.z)
+        if (view && view.position.z > transform.position.z + LevelBlock.Length + 10f)
             Destroy(gameObject);
     }
 }

@@ -15,9 +15,9 @@ public class PickupTests
 
     GameObject Ship(bool alive = true)
     {
-        GameObject ship;
-        if (alive) ship = TestUtil.AliveShip();
-        else { ship = new GameObject("DeadShip"); ship.AddComponent<PlayerHealth>(); }
+        // Isolate the fake receiver from the real IShieldReceiver on PlayerHealth.
+        var ship = new GameObject("Receiver");
+        if (!alive) ship.AddComponent<PlayerHealth>();
         spawned.Add(ship);
         ship.AddComponent<FakeShipReceiver>();
         return ship;
@@ -56,7 +56,7 @@ public class PickupTests
     [Test]
     public void Apply_WithoutReceiverReturnsFalse()
     {
-        var bare = TestUtil.AliveShip("Bare");
+        var bare = new GameObject("Bare");
         spawned.Add(bare);
         Assert.IsFalse(Pickup.Apply(Pickup.Kind.Shield, 30, bare));
         Assert.IsFalse(Pickup.Apply(Pickup.Kind.Laser, 0, bare));
@@ -66,12 +66,56 @@ public class PickupTests
     [Test]
     public void Collect_OnlyOnce()
     {
-        var ship = Ship();
+        var ship = TestUtil.AliveShip();
+        spawned.Add(ship);
+        var health = ship.GetComponent<PlayerHealth>();
+        health.TakeDamage(70, Vector3.zero);
         var pickup = Item(Pickup.Kind.Shield);
         Assert.IsTrue(pickup.Collect(ship));
         Assert.IsFalse(pickup.Collect(ship));
         Assert.IsTrue(pickup.Collected);
-        Assert.AreEqual(1, ship.GetComponent<FakeShipReceiver>().restoreCalls);
+        Assert.AreEqual(60, health.Shield);
+    }
+
+    [Test]
+    public void Restore_NotifiesHudWithoutHitOrExtraProtection()
+    {
+        var ship = TestUtil.AliveShip();
+        spawned.Add(ship);
+        var health = ship.GetComponent<PlayerHealth>();
+        var settings = new UnityEditor.SerializedObject(health);
+        settings.FindProperty("hitProtection").floatValue = 0f;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        health.TakeDamage(40, Vector3.zero);
+        int changes = 0;
+        health.ShieldChanged += () => changes++;
+        health.Hit += _ => Assert.Fail("Unexpected hit");
+        Assert.IsFalse(health.Restore(0));
+        Assert.IsFalse(health.Restore(-1));
+        Assert.IsTrue(health.Restore(30));
+        Assert.AreEqual(90, health.Shield);
+        Assert.IsTrue(health.Restore(30));
+        Assert.AreEqual(health.MaxShield, health.Shield);
+        Assert.IsFalse(health.Restore(30));
+        Assert.AreEqual(2, changes);
+        Assert.IsFalse(health.Protected);
+    }
+
+    [Test]
+    public void OnlyResetCanReviveTheShip()
+    {
+        var ship = TestUtil.AliveShip();
+        spawned.Add(ship);
+        var health = ship.GetComponent<PlayerHealth>();
+        int deaths = 0;
+        health.Died += () => deaths++;
+        Assert.IsTrue(health.TakeDamage(100, Vector3.zero));
+        Assert.IsFalse(health.Restore(30));
+        Assert.IsFalse(health.TakeDamage(100, Vector3.zero));
+        health.ResetShield();
+        Assert.AreEqual(health.MaxShield, health.Shield);
+        Assert.IsTrue(health.TakeDamage(100, Vector3.zero));
+        Assert.AreEqual(2, deaths);
     }
 
     [Test]

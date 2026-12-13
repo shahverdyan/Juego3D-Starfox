@@ -58,7 +58,7 @@ public class Bomb : MonoBehaviour
                 enemy.TakeDamage(damage, part.ClosestPoint(center));
         }
 
-        ParticleSystem burst = Instantiate(blastEffect, center, Quaternion.identity);
+        ParticleSystem burst = Instantiate(blastEffect, center, Quaternion.identity, transform.parent);
         var main = burst.main;
         main.startSpeed = blastRadius / main.startLifetime.constant;
         Destroy(gameObject);

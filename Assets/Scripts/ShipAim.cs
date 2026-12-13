@@ -18,6 +18,7 @@ public class ShipAim : MonoBehaviour
 
     void OnEnable()
     {
+        aimPivot.localRotation = Quaternion.identity;
         previousCursor = Cursor.visible;
         Cursor.visible = false;
     }
