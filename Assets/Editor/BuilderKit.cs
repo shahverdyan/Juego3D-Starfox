@@ -152,7 +152,9 @@ internal static class BuilderKit
         // Emission stays enabled (black when idle) so flashes and warnings can drive it.
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", emission);
-        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        // URP's material validation (run by the editor on import) derives _EMISSION from this flag:
+        // with None it switched emission off in every editor session (hit flashes, eyes and glows vanished).
+        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
         EditorUtility.SetDirty(material);
         return material;
     }

@@ -70,9 +70,10 @@ Prefab: `Assets/Prefabs/Boss/Warden.prefab`.
 - `Warden.prefab` con su corona, placas, núcleo, colliders, puntos de salida, salud, sonidos y efectos ya
   conectados. A solo lo asigna en el Inspector del `RunController` (o donde decida).
 - Escena de prueba `Assets/Scenes/LabBoss.unity`, fuera de la compilación.
-- Restauración de `_EMISSION` en los cuatro materiales de `Assets/Materials/Enemies/`. El commit `dd27ef3`
-  los guardó sin esa palabra clave y los enemigos perdieron el brillo. **A: si Unity vuelve a modificar esos
-  `.mat`, no los incluyas en tus commits.**
+- Corrección del brillo de los materiales. El commit `dd27ef3` guardó los materiales de enemigo sin
+  `_EMISSION`, pero la causa era de B: el builder los marcaba como no emisivos y la validación de materiales de
+  URP apagaba la emisión al abrir el editor (sin destellos de impacto, ojos ni brillos). B lo corrige en
+  `BuilderKit` y regenera los materiales de F2, F3 y F4. A no tiene que hacer nada.
 
 ## 4. Checklist de integración (A, en Unity)
 
@@ -93,6 +94,6 @@ Prefab: `Assets/Prefabs/Boss/Warden.prefab`.
 >   `tempRoot`, y llama a `Setup(player, tempRoot)`. Muestra la victoria con `BossController.Defeated` y la
 >   salud del jefe con `HealthFraction` (§1, §2).
 > - No modifiques `Assets/Scripts/Boss/*`, `Assets/Prefabs/Boss/*`, `Assets/Scripts/Enemies/*`,
->   `Assets/Scripts/Level/*`, `Assets/Scripts/Pickups/*` ni sus prefabs. No incluyas en tus commits cambios en
->   `Assets/Materials/Enemies/*.mat`. Si necesitas algo de B, escríbelo como petición.
+>   `Assets/Scripts/Level/*`, `Assets/Scripts/Pickups/*` ni sus prefabs. Si necesitas algo de B, escríbelo
+>   como petición.
 > - No edites YAML de escenas ni prefabs. Detalla las conexiones del Editor y las pruebas del §4.
