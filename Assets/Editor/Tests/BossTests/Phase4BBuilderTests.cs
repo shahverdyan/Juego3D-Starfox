@@ -37,7 +37,13 @@ public class Phase4BBuilderTests
         Assert.IsFalse(coreCollider.enabled);
         Assert.IsTrue(coreCollider.isTrigger);
         Assert.AreEqual(2, so.FindProperty("plates").arraySize);
-        Assert.AreEqual(4, so.FindProperty("muzzles").arraySize);
+        // Shots leave from the 8 crown lights that pulse in the warning.
+        SerializedProperty muzzles = so.FindProperty("muzzles");
+        Assert.AreEqual(8, muzzles.arraySize);
+        for (int i = 0; i < muzzles.arraySize; i++)
+            StringAssert.StartsWith("Tip", ((Transform)muzzles.GetArrayElementAtIndex(i).objectReferenceValue).name);
+        Assert.AreEqual(Phase4BBuilder.MuzzleFlashPath,
+            AssetDatabase.GetAssetPath(so.FindProperty("muzzleFlash").objectReferenceValue));
         Assert.IsNotNull(so.FindProperty("crown").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("visual").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);

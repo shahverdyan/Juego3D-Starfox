@@ -30,6 +30,8 @@ public class BossController : MonoBehaviour
     [SerializeField] AudioClip explodeClip;
     [SerializeField] AudioClip furyClip;
     [SerializeField] ParticleSystem explosionEffect;
+    [Tooltip("Spawned at a muzzle when it fires; at most once per muzzle per volley.")]
+    [SerializeField] ParticleSystem muzzleFlash;
 
     [Header("Entry")]
     [SerializeField] float entryFrom = 140f;
@@ -98,7 +100,8 @@ public class BossController : MonoBehaviour
     Transform tempRoot;
     Vector3 spawn;
     Vector3[] plateRest = new Vector3[0];
-    float timer, warnDuration;
+    float timer, warnDuration, clock;
+    float[] lastFlash = new float[0];
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
@@ -117,6 +120,8 @@ public class BossController : MonoBehaviour
         if (core) core.Died += OnCoreDied;
         if (coreCollider) coreCollider.enabled = false;
 
+        lastFlash = new float[muzzles.Length];
+        for (int i = 0; i < lastFlash.Length; i++) lastFlash[i] = float.NegativeInfinity;
         plateRest = new Vector3[plates.Length];
         for (int i = 0; i < plates.Length; i++) plateRest[i] = plates[i].localPosition;
 
@@ -136,6 +141,7 @@ public class BossController : MonoBehaviour
     {
         if (Current == State.Waiting || Current == State.Defeated) return;
         timer += dt;
+        clock += dt;
         Spin(dt);
         if (!furyShown && Fury) ShowFury();
 
@@ -323,6 +329,15 @@ public class BossController : MonoBehaviour
         EnemyShot shot = Instantiate(shotPrefab, muzzle.position, Quaternion.identity, tempRoot);
         shot.Launch(target - muzzle.position, speed, damage);
         ShotsFired++;
+        Flash(muzzle);
+    }
+
+    void Flash(Transform muzzle)
+    {
+        int index = Array.IndexOf(muzzles, muzzle);
+        if (!muzzleFlash || index < 0 || clock - lastFlash[index] < 0.05f) return;
+        lastFlash[index] = clock;
+        Instantiate(muzzleFlash, muzzle.position, Quaternion.identity, tempRoot);
     }
 
     void SetPlates(float k)

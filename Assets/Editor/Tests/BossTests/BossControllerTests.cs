@@ -256,6 +256,21 @@ public class BossControllerTests
     }
 
     [Test]
+    public void EachFiringMuzzleFlashesOncePerVolley()
+    {
+        var flash = Track(new GameObject("MuzzleFlash")).AddComponent<ParticleSystem>();
+        var so = new SerializedObject(boss);
+        so.FindProperty("muzzleFlash").objectReferenceValue = flash;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Setup();
+        Run(4f + 0.9f + 0.1f); // first fan volley only
+        Assert.AreEqual(24, boss.ShotsFired);
+        int flashes = 0;
+        foreach (Transform child in tempRoot) if (child.GetComponent<ParticleSystem>()) flashes++;
+        Assert.AreEqual(1, flashes, "one muzzle in the fixture: one flash, not one per shot");
+    }
+
+    [Test]
     public void NoShotsWhilePlayerDestroyed()
     {
         Setup();

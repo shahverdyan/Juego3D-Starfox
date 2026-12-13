@@ -16,6 +16,7 @@ public static class Phase4BBuilder
     public const string WardenPath = BossFolder + "/Warden.prefab";
     public const string PlateSparkPath = BossFolder + "/PlateSpark.prefab";
     public const string CoreSparkPath = BossFolder + "/CoreSpark.prefab";
+    public const string MuzzleFlashPath = BossFolder + "/MuzzleFlash.prefab";
     public const string LabBossPath = "Assets/Scenes/LabBoss.unity";
 
     const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
@@ -50,7 +51,7 @@ public static class Phase4BBuilder
     public static void BuildAll(bool askBeforeOverwrite)
     {
         if (askBeforeOverwrite && File.Exists(WardenPath) && !EditorUtility.DisplayDialog("Brecha · Fase 4B",
-                "Se reconstruirán Warden, PlateSpark y CoreSpark (se perderán sus ajustes manuales). SampleScene no se modifica.",
+                "Se reconstruirán Warden, PlateSpark, CoreSpark y MuzzleFlash (se perderán sus ajustes manuales). SampleScene no se modifica.",
                 "Reconstruir", "Cancelar"))
             return;
         if (askBeforeOverwrite && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -64,7 +65,8 @@ public static class Phase4BBuilder
         // Sparks are saved first: Save() must never nest.
         ParticleSystem plateSpark = BuildSpark(PlateSparkPath, "#8FD8FF"); // cold: blocked
         ParticleSystem coreSpark = BuildSpark(CoreSparkPath, "#FFD27A");   // hot: damage
-        Save(WardenPath, root => BuildWarden(root, p, plateSpark, coreSpark));
+        ParticleSystem muzzleFlash = BuildSpark(MuzzleFlashPath, "#FF8A3A"); // threat orange: a shot leaves
+        Save(WardenPath, root => BuildWarden(root, p, plateSpark, coreSpark, muzzleFlash));
         AssetDatabase.SaveAssets();
         BuildLabBoss();
     }
@@ -107,7 +109,7 @@ public static class Phase4BBuilder
         Vector3 euler, Material material) =>
         BuilderKit.Part(type, name, parent, position, scale, euler, material, EnemyLayer);
 
-    static void BuildWarden(GameObject root, Palette p, ParticleSystem plateSpark, ParticleSystem coreSpark)
+    static void BuildWarden(GameObject root, Palette p, ParticleSystem plateSpark, ParticleSystem coreSpark, ParticleSystem muzzleFlash)
     {
         root.layer = EnemyLayer;
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
@@ -150,8 +152,8 @@ public static class Phase4BBuilder
         Transform plateL = BuildPlate(root.transform, "PlateL", -1f, p, plateSpark);
         Transform plateR = BuildPlate(root.transform, "PlateR", 1f, p, plateSpark);
 
-        Vector3[] muzzlePoints = { new Vector3(-2.4f, 0f, -1.2f), new Vector3(2.4f, 0f, -1.2f), new Vector3(0f, 2.2f, -1.2f), new Vector3(0f, -2.2f, -1.2f) };
-        var muzzles = muzzlePoints.Select((point, i) => (Object)Node($"Muzzle{i}", root.transform, point, EnemyLayer).transform).ToArray();
+        // Shots leave from the crown lights that pulse in the warning, so warning and shot read as one.
+        var muzzles = tips.Select(tip => (Object)tip.transform).ToArray();
 
         var telegraph = Get<EnemyTelegraph>(root);
         Set(telegraph, ("eyes", tips.Cast<Object>().ToArray()), ("voice", voice), ("warnClip", Asset<AudioClip>(BossSounds.WarnPath)));
@@ -167,7 +169,8 @@ public static class Phase4BBuilder
             ("voice", voice), ("enterClip", Asset<AudioClip>(BossSounds.EnterPath)),
             ("openClip", Asset<AudioClip>(BossSounds.OpenPath)), ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)),
             ("explodeClip", Asset<AudioClip>(BossSounds.ExplodePath)), ("furyClip", Asset<AudioClip>(BossSounds.FuryPath)),
-            ("explosionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()));
+            ("explosionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()),
+            ("muzzleFlash", muzzleFlash));
     }
 
     // Two plates cover the core (radius 1.1) edge to edge; BossController slides them 1.6 u outwards.

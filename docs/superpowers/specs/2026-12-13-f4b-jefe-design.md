@@ -82,7 +82,9 @@ Warden                (BossController, AudioSource, Rigidbody cinemático, capa 
 │  └─ Shell           (aro trasero grafito/marfil)
 ├─ Core               (esfera naranja Ø 2,2 · EnemyHealth 1100 · EnemyHitReaction · SphereCollider trigger)
 ├─ PlateL / PlateR    (placas grafito/marfil delante del núcleo · EnemyHealth 100000 · ArmorPlate · BoxCollider)
-└─ Muzzle0..3         (puntos de salida alrededor del núcleo)
+(Los disparos salen de las 8 luces Tip0..7 de la corona, con un destello naranja `MuzzleFlash` por luz y
+descarga. En la primera versión salían de 4 puntos invisibles detrás de las placas y parecían surgir de la
+nada; lo detectó el usuario en la tercera prueba.)
 ```
 
 - El collider del núcleo está **desactivado** mientras las placas están cerradas. Así ni el láser ni la

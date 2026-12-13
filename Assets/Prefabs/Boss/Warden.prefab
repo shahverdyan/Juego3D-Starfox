@@ -536,37 +536,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!1 &753240147905399785
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 905957612071126418}
-  m_Layer: 8
-  m_Name: Muzzle1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &905957612071126418
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 753240147905399785}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.4, y: 0, z: -1.2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 361001210699210367}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1394638694645836346
 GameObject:
   m_ObjectHideFlags: 0
@@ -871,37 +840,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &2198756593188015972
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2025722914432528346}
-  m_Layer: 8
-  m_Name: Muzzle0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2025722914432528346
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2198756593188015972}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.4, y: 0, z: -1.2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 361001210699210367}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2265622735901291394
 GameObject:
   m_ObjectHideFlags: 0
@@ -1262,37 +1200,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &2586225245370330873
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 355672218213521861}
-  m_Layer: 8
-  m_Name: Muzzle3
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &355672218213521861
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2586225245370330873}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -2.2, z: -1.2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 361001210699210367}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2755118070074440925
 GameObject:
   m_ObjectHideFlags: 0
@@ -1510,10 +1417,6 @@ Transform:
   - {fileID: 6704682014882467832}
   - {fileID: 7668874298838220489}
   - {fileID: 4936317148750539320}
-  - {fileID: 2025722914432528346}
-  - {fileID: 905957612071126418}
-  - {fileID: 229847773545935796}
-  - {fileID: 355672218213521861}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &4133488238094556879
@@ -1687,10 +1590,14 @@ MonoBehaviour:
   visual: {fileID: 64193396884545549}
   telegraph: {fileID: 5746050916069927427}
   muzzles:
-  - {fileID: 2025722914432528346}
-  - {fileID: 905957612071126418}
-  - {fileID: 229847773545935796}
-  - {fileID: 355672218213521861}
+  - {fileID: 5829679132791890561}
+  - {fileID: 7134806535461382717}
+  - {fileID: 2800357699559789292}
+  - {fileID: 6288491070018359588}
+  - {fileID: 6270735136538942527}
+  - {fileID: 3815105318404256230}
+  - {fileID: 1824215855098619556}
+  - {fileID: 3345639553122943615}
   shotPrefab: {fileID: 7281367073983144059, guid: 60f9515030fcb88428ff1e31dcaf63ff, type: 3}
   voice: {fileID: 1420834192740036740}
   enterClip: {fileID: 8300000, guid: 2d612528f29c9854e87ebd70e807e2a8, type: 3}
@@ -1699,6 +1606,7 @@ MonoBehaviour:
   explodeClip: {fileID: 8300000, guid: b950b12e31dcbcc48baed392074a676a, type: 3}
   furyClip: {fileID: 8300000, guid: f9e2abcfdb9665046ad7a3f17c37bc92, type: 3}
   explosionEffect: {fileID: 9002709962988287417, guid: bc6135f16d597784583c6e551be895ea, type: 3}
+  muzzleFlash: {fileID: 1001685232538943781, guid: 0cc5aa36dc61baa4ab6a4e0c94cc1044, type: 3}
   entryFrom: 140
   holdZ: 26
   entryTime: 4
@@ -3043,37 +2951,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &6561422723978324543
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 229847773545935796}
-  m_Layer: 8
-  m_Name: Muzzle2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &229847773545935796
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6561422723978324543}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.2, z: -1.2}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 361001210699210367}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6798233201773536408
 GameObject:
   m_ObjectHideFlags: 0
