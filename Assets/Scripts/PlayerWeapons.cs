@@ -43,6 +43,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
     float nextShot, nextBomb, traceUntil, emptyUntil;
     Vector3 beamDirection;
     float leftLength, rightLength;
+    bool waitForRelease;
     readonly Collider[] muzzleOverlap = new Collider[1];
 
     void Awake()
@@ -81,6 +82,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
     {
         health.Died += ClearLaser;
         attack.Enable();
+        waitForRelease = attack.IsPressed() || Mouse.current?.leftButton.isPressed == true;
     }
 
     void OnDisable()
@@ -100,6 +102,11 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
 
         if (emptyUntil > 0f && Time.time >= emptyUntil) UpdateCounter();
         if (health.Destroyed || !aim.isActiveAndEnabled || Time.timeScale == 0f) return;
+        if (waitForRelease)
+        {
+            if (attack.IsPressed() || Mouse.current?.leftButton.isPressed == true) return;
+            waitForRelease = false;
+        }
 
         if (Time.time >= nextShot && (attack.IsPressed() || attack.WasPressedThisFrame()))
             FireLaser();

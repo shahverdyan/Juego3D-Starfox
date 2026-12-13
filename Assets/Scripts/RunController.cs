@@ -1,11 +1,12 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 [DisallowMultipleComponent]
 public class RunController : MonoBehaviour
 {
+    public enum State { Menu, Credits, Transition, Flight, Boss, Victory, Defeat }
+
     [Header("Route")]
     [SerializeField] MoveShip ship;
     [SerializeField] RailCamera railCamera;
@@ -14,20 +15,19 @@ public class RunController : MonoBehaviour
     [SerializeField] CheckpointArch arch;
     [SerializeField, Min(1)] int firstCheckpoint = 6;
     [SerializeField, Min(2)] int secondCheckpoint = 12;
+    [SerializeField] BossController warden;
+    [SerializeField] GameUI ui;
 
     [Header("Run")]
     [SerializeField, Min(1)] int startingLives = 3;
     [SerializeField, Min(0)] float explosionTime = 0.85f;
     [SerializeField, Min(0.01f)] float fadeTime = 0.25f;
-    [SerializeField] Image fade;
-    [SerializeField] Image progress;
-    [SerializeField] Text sector;
-    [SerializeField] Text resources;
 
+    public State Current { get; private set; }
     public int Lives { get; private set; }
     public int LastCheckpoint { get; private set; }
-    public bool InArena { get; private set; }
-    public bool Transitioning { get; private set; }
+    public bool InArena => Current == State.Boss;
+    public bool Transitioning => Current == State.Transition;
     public float Distance => ship.RailZ - route.StartZ(0);
 
     PlayerHealth health;
@@ -35,7 +35,7 @@ public class RunController : MonoBehaviour
     FlightFeedback feedback;
     ShipAim aim;
     Collider hull;
-    int shownLives = -1, shownLaser;
+    BossController boss;
 
     void Start()
     {
@@ -47,13 +47,13 @@ public class RunController : MonoBehaviour
         feedback.ManagedRun = true;
         weapons.TempRoot = tempRoot;
         health.Died += OnDeath;
-        Lives = startingLives;
-        Rebuild(0);
+        ShowScreen(State.Menu);
     }
 
     void OnDestroy()
     {
         if (health) health.Died -= OnDeath;
+        if (boss) boss.Defeated -= OnVictory;
     }
 
     void Update()
@@ -61,34 +61,62 @@ public class RunController : MonoBehaviour
         Keyboard keys = Keyboard.current;
         if (keys != null)
         {
+            if (keys.escapeKey.wasPressedThisFrame && Current != State.Menu)
+            {
+                ReturnToMenu();
+                return;
+            }
             if (keys.digit0Key.wasPressedThisFrame || keys.numpad0Key.wasPressedThisFrame ||
-                (Lives == 0 && !Transitioning && keys.rKey.wasPressedThisFrame)) Jump(0);
+                ((Current == State.Defeat || Current == State.Victory) && keys.rKey.wasPressedThisFrame)) Jump(0);
             else if (keys.digit1Key.wasPressedThisFrame || keys.numpad1Key.wasPressedThisFrame) Jump(1);
             else if (keys.digit2Key.wasPressedThisFrame || keys.numpad2Key.wasPressedThisFrame) Jump(2);
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Jump(3);
         }
 
-        if (!Transitioning && !health.Destroyed && !InArena && ship.RailZ >= route.StartZ(route.Count))
+        if (Current == State.Flight && ship.RailZ >= route.StartZ(route.Count))
         {
             ClearRoute();
-            InArena = true;
-            RefreshSector();
+            EnterArena();
         }
     }
 
     void LateUpdate()
     {
-        progress.fillAmount = Distance / (route.Count * LevelBlock.Length);
-        if (shownLives == Lives && shownLaser == weapons.LaserLevel) return;
-        shownLives = Lives;
-        shownLaser = weapons.LaserLevel;
-        resources.text = $"VIDAS  {Lives}   /   LÁSER  x{shownLaser}";
+        if (ship.gameObject.activeSelf)
+            ui.Refresh(Lives, weapons.LaserLevel, Distance / (route.Count * LevelBlock.Length), boss);
+    }
+
+    public void Play() => Jump(0);
+    public void Credits() => ShowScreen(State.Credits);
+    public void ReturnToMenu() => ShowScreen(State.Menu);
+
+    void SetControls(bool active)
+    {
+        ship.enabled = aim.enabled = weapons.enabled = hull.enabled = active;
+        Cursor.visible = !active;
+    }
+
+    void ShowScreen(State state)
+    {
+        StopAllCoroutines();
+        SetControls(false);
+        ClearRoute();
+        ship.gameObject.SetActive(false);
+        Current = state;
+        ui.ShowScreen(state);
     }
 
     void OnDeath()
     {
+        if (Current != State.Flight && Current != State.Boss) return;
         Lives--;
         StartCoroutine(Transition(LastCheckpoint, true));
+    }
+
+    void OnVictory()
+    {
+        // Warden sends this only after its final explosion has finished.
+        if (Current == State.Boss) ShowScreen(State.Victory);
     }
 
     void Jump(int destination)
@@ -101,37 +129,28 @@ public class RunController : MonoBehaviour
 
     IEnumerator Transition(int destination, bool died)
     {
-        Transitioning = true;
-        ship.enabled = aim.enabled = weapons.enabled = hull.enabled = false;
+        Current = State.Transition;
+        SetControls(false);
+        ui.LockButtons();
         if (died) yield return new WaitForSeconds(explosionTime);
-        yield return FadeTo(1f);
+        yield return ui.FadeTo(1f, fadeTime);
         if (Lives == 0)
         {
-            ClearRoute();
-            feedback.ShowDefeat();
+            ShowScreen(State.Defeat);
+            yield break;
         }
-        else
-        {
-            Rebuild(destination);
-        }
-        yield return FadeTo(Lives == 0 ? 0.65f : 0f);
-        if (Lives > 0) ship.enabled = aim.enabled = weapons.enabled = hull.enabled = true;
-        Transitioning = false;
-    }
 
-    IEnumerator FadeTo(float target)
-    {
-        Color color = fade.color;
-        while (color.a != target)
-        {
-            color.a = Mathf.MoveTowards(color.a, target, Time.deltaTime / fadeTime);
-            fade.color = color;
-            yield return null;
-        }
+        Rebuild(destination);
+        yield return ui.FadeTo(0f, fadeTime);
+        if (destination == 3) EnterArena();
+        else Current = State.Flight;
+        SetControls(true);
     }
 
     void ClearRoute()
     {
+        if (boss) boss.Defeated -= OnVictory;
+        boss = null;
         route.Clear();
         TileCreator.ClearChildren(tempRoot);
     }
@@ -140,7 +159,6 @@ public class RunController : MonoBehaviour
     {
         ClearRoute();
         LastCheckpoint = Mathf.Min(destination, 2);
-        InArena = destination == 3;
         int block = destination switch
         {
             1 => firstCheckpoint,
@@ -149,18 +167,30 @@ public class RunController : MonoBehaviour
             _ => 0
         };
 
+        ui.ShowFlight(LastCheckpoint);
+        ship.gameObject.SetActive(true);
         ship.RestartAt(route.StartZ(block), route.StartZ(route.Count));
         health.ResetShield();
         weapons.ResetLoadout();
         ship.GetComponent<ShipVisuals>().ResetPose();
         feedback.ResetFlight();
         railCamera.Snap();
-        RefreshSector();
 
-        if (InArena) return;
+        if (destination == 3) return;
         route.Begin(health, tempRoot, railCamera.transform, block);
         CreateArch(1, firstCheckpoint);
         CreateArch(2, secondCheckpoint);
+    }
+
+    void EnterArena()
+    {
+        Current = State.Boss;
+        LastCheckpoint = 2;
+        var origin = new Vector3(0, 0, route.StartZ(route.Count));
+        boss = Instantiate(warden, origin, Quaternion.identity, tempRoot);
+        boss.Setup(health, tempRoot);
+        boss.Defeated += OnVictory;
+        ui.ShowSector(3);
     }
 
     void CreateArch(int index, int block)
@@ -173,18 +203,8 @@ public class RunController : MonoBehaviour
 
     void SaveCheckpoint(int index)
     {
-        if (index <= LastCheckpoint || Transitioning) return;
+        if (index <= LastCheckpoint || Current != State.Flight) return;
         LastCheckpoint = index;
-        RefreshSector();
-    }
-
-    void RefreshSector()
-    {
-        sector.text = InArena ? "04    ARENA" : LastCheckpoint switch
-        {
-            1 => "02    REFINERÍA",
-            2 => "03    PINZAS",
-            _ => "01    CINTURÓN"
-        };
+        ui.ShowSector(index);
     }
 }
