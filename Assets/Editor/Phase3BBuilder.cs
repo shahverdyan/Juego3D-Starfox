@@ -307,9 +307,19 @@ public static class Phase3BBuilder
             Part(PrimitiveType.Cube, "LightTop", t, new Vector3(0f, 3.35f, -0.2f), new Vector3(10.2f, 0.12f, 0.12f), Vector3.zero, p.arch, DefaultLayer),
         };
 
-        // The arch script scales the Wave node; the ring mesh is its child.
+        // The arch script scales the Wave node. The ring is hollow, built from thin segments,
+        // so the expanding wave frames the corridor instead of covering the screen.
         Transform wave = Node("Wave", t, Vector3.zero, DefaultLayer).transform;
-        Part(PrimitiveType.Cylinder, "Ring", wave, Vector3.zero, new Vector3(4f, 0.02f, 4f), new Vector3(90f, 0f, 0f), p.arch, DefaultLayer);
+        const int segments = 24;
+        const float radius = 2f, band = 0.12f;
+        float chord = 2f * radius * Mathf.Sin(Mathf.PI / segments) * 1.05f;
+        for (int i = 0; i < segments; i++)
+        {
+            float angle = i * 360f / segments;
+            float rad = angle * Mathf.Deg2Rad;
+            Part(PrimitiveType.Cube, $"Ring{i}", wave, new Vector3(radius * Mathf.Cos(rad), radius * Mathf.Sin(rad), 0f),
+                new Vector3(band, chord, 0.04f), new Vector3(0f, 0f, angle), p.arch, DefaultLayer);
+        }
 
         var voice = Get<AudioSource>(root);
         voice.playOnAwake = false;

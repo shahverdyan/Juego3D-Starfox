@@ -136,6 +136,24 @@ public class Phase3BBuilderTests
         Assert.AreEqual(Vector3.one, ((Transform)so.FindProperty("wave").objectReferenceValue).localScale);
     }
 
+    // The crossing wave must be a hollow ring (regression: a solid disc covered the screen when crossing).
+    [Test]
+    public void Arch_WaveIsHollowRing()
+    {
+        GameObject arch = Place(Phase3BBuilder.CheckpointArchPath);
+        var so = new SerializedObject(arch.GetComponent<CheckpointArch>());
+        var wave = (Transform)so.FindProperty("wave").objectReferenceValue;
+        Renderer[] parts = wave.GetComponentsInChildren<Renderer>(true);
+        Assert.GreaterOrEqual(parts.Length, 12, "ring segments");
+        Vector3 centre = wave.position;
+        foreach (Renderer r in parts)
+        {
+            Assert.IsFalse(r.bounds.Contains(centre), $"{r.name} covers the centre of the wave");
+            float inner = Vector2.Distance(new Vector2(r.bounds.center.x, r.bounds.center.y), new Vector2(centre.x, centre.y));
+            Assert.Greater(inner, 1.5f, $"{r.name} too close to the centre");
+        }
+    }
+
     [Test]
     public void Builder_Phase3IsIdempotent()
     {
