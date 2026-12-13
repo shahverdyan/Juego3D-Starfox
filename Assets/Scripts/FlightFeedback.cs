@@ -80,8 +80,6 @@ public class FlightFeedback : MonoBehaviour
         GetComponent<ShipAim>().enabled = false;
     }
 
-    public void ShowDefeat() => retryPanel.SetActive(true);
-
     public void ResetFlight()
     {
         retryPanel.SetActive(false);

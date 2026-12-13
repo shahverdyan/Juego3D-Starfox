@@ -4,6 +4,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 public class RunControllerTests
 {
@@ -45,6 +48,54 @@ public class RunControllerTests
             var prefab = blocks.GetArrayElementAtIndex(i).FindPropertyRelative("block").objectReferenceValue;
             Assert.IsInstanceOf<LevelBlock>(prefab, $"Block {i}");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
+        }
+    }
+
+    [Test]
+    public void MenuUsesOnlyTheMainCamera()
+    {
+        // FBX scenery can also import cameras that draw over the menu after Main Camera.
+        var camera = Find<Camera>();
+        Assert.IsTrue(camera.enabled && camera.CompareTag("MainCamera"));
+        Assert.AreSame(camera.gameObject, Find<AudioListener>().gameObject);
+    }
+
+    [Test]
+    public void MainSceneHasOneListenerAndOneInputSystemWithMouseAndKeyboard()
+    {
+        Assert.IsTrue(Find<AudioListener>().enabled);
+        var music = Find<AudioListener>().GetComponent<AudioSource>();
+        Assert.IsTrue(music.loop && music.playOnAwake && music.clip);
+        var input = Find<EventSystem>().GetComponent<InputSystemUIInputModule>();
+        Assert.IsNotNull(input.point.action);
+        Assert.IsNotNull(input.leftClick.action);
+        Assert.IsNotNull(input.move.action);
+        Assert.IsNotNull(input.submit.action);
+        CollectionAssert.AreEqual(new[] { scene.path },
+            EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path));
+    }
+
+    [Test]
+    public void WardenIsAPrefabAndAllGameScreensAreConnected()
+    {
+        var run = new SerializedObject(Find<RunController>());
+        var warden = run.FindProperty("warden").objectReferenceValue;
+        Assert.IsInstanceOf<BossController>(warden);
+        Assert.AreEqual("Assets/Prefabs/Boss/Warden.prefab", AssetDatabase.GetAssetPath(warden));
+        Assert.IsEmpty(roots.SelectMany(r => r.GetComponentsInChildren<BossController>(true)));
+        var ui = Find<GameUI>();
+        Assert.AreEqual(ui, run.FindProperty("ui").objectReferenceValue);
+        var settings = new SerializedObject(ui);
+        foreach (var field in new[] { "menu", "credits", "victory", "defeat", "hud", "fade",
+            "bossPanel", "bossHealth", "bossStatus", "selectSound", "victorySound", "defeatSound" })
+            Assert.IsNotNull(settings.FindProperty(field).objectReferenceValue, field);
+        var buttons = ui.GetComponentsInChildren<Button>(true);
+        foreach (var button in buttons)
+        {
+            var actions = button.onClick;
+            Assert.Greater(actions.GetPersistentEventCount(), 0, button.name);
+            for (int i = 0; i < actions.GetPersistentEventCount(); i++)
+                Assert.IsTrue(actions.GetPersistentTarget(i), button.name);
         }
     }
 
