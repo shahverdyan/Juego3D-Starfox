@@ -170,4 +170,16 @@ public class LevelPieceTests
         Assert.IsTrue(arch.Cross(Ship(alive: true)));
         CollectionAssert.AreEqual(new[] { 1 }, received);
     }
+
+    [Test]
+    public void Arch_StopsUpdatingAfterTheFlare()
+    {
+        var arch = Add<CheckpointArch>(new GameObject("Arch"));
+        Assert.IsTrue(arch.Cross(Ship(alive: true)));
+        float crossedAt = Time.time;
+        arch.Animate(crossedAt + 0.3f);
+        Assert.IsTrue(arch.enabled, "still flaring half way");
+        arch.Animate(crossedAt + 0.7f);
+        Assert.IsFalse(arch.enabled, "final paint done: nothing left to animate");
+    }
 }

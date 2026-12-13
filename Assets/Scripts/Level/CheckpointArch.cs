@@ -42,17 +42,22 @@ public class CheckpointArch : MonoBehaviour
         Paint(idleEmission);
     }
 
-    void Update()
+    void Update() => Animate(Time.time);
+
+    // One frame of the flare at the given time. After the final paint there is nothing left to do: disabled.
+    public void Animate(float now)
     {
         if (!crossed) return;
-        float k = Mathf.Clamp01((Time.time - crossedAt) / waveTime);
+        float k = Mathf.Clamp01((now - crossedAt) / waveTime);
         Paint(Color.Lerp(litEmission * 1.6f, litEmission, k));
-        if (!wave) return;
-        // Ring grows to three times its size and thins out instead of vanishing.
-        float grow = Mathf.Lerp(1f, 3f, Mathf.SmoothStep(0f, 1f, k));
-        float thin = 1f - k;
-        wave.localScale = new Vector3(grow, grow, Mathf.Max(0.001f, thin));
-        if (k >= 1f) wave.gameObject.SetActive(false);
+        if (wave)
+        {
+            // Ring grows to three times its size and thins out instead of vanishing.
+            float grow = Mathf.Lerp(1f, 3f, Mathf.SmoothStep(0f, 1f, k));
+            wave.localScale = new Vector3(grow, grow, Mathf.Max(0.001f, 1f - k));
+            if (k >= 1f) wave.gameObject.SetActive(false);
+        }
+        if (k >= 1f) enabled = false;
     }
 
     void Paint(Color emission) => Emission.Paint(lights, emission, ref block);
