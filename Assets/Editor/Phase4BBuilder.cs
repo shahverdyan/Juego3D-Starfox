@@ -119,17 +119,18 @@ public static class Phase4BBuilder
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
         Transform crown = Node("Crown", visual, new Vector3(0f, 0f, 0.6f), EnemyLayer).transform;
         var tips = new Renderer[CrownBeams];
+        var trim = new Object[CrownBeams + 1];
         for (int i = 0; i < CrownBeams; i++)
         {
             float angle = i * 360f / CrownBeams;
             Vector3 radial = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
             Vector3 euler = new Vector3(0f, 0f, angle);
             Part(PrimitiveType.Cube, $"Beam{i}", crown, radial * CrownRadius, new Vector3(0.38f, 2.4f, 0.38f), euler, p.graphite);
-            Part(PrimitiveType.Cube, $"Stripe{i}", crown, radial * (CrownRadius + 0.3f), new Vector3(0.42f, 0.22f, 0.42f), euler, p.stripe);
+            trim[i] = Part(PrimitiveType.Cube, $"Stripe{i}", crown, radial * (CrownRadius + 0.3f), new Vector3(0.42f, 0.22f, 0.42f), euler, p.stripe);
             tips[i] = Part(PrimitiveType.Sphere, $"Tip{i}", crown, radial * (CrownRadius + 1.45f), Vector3.one * 0.5f, Vector3.zero, p.tip);
         }
         Part(PrimitiveType.Cylinder, "Shell", visual, new Vector3(0f, 0f, 1.4f), new Vector3(5f, 0.2f, 5f), new Vector3(90f, 0f, 0f), p.graphite);
-        Part(PrimitiveType.Cylinder, "Rim", visual, new Vector3(0f, 0f, 1.55f), new Vector3(5.6f, 0.1f, 5.6f), new Vector3(90f, 0f, 0f), p.ivory);
+        trim[CrownBeams] = Part(PrimitiveType.Cylinder, "Rim", visual, new Vector3(0f, 0f, 1.55f), new Vector3(5.6f, 0.1f, 5.6f), new Vector3(90f, 0f, 0f), p.ivory);
 
         // Core: the only damageable part, its collider is enabled only while the plates are open.
         GameObject core = Node("Core", root.transform, Vector3.zero, EnemyLayer);
@@ -158,6 +159,7 @@ public static class Phase4BBuilder
         Set(Get<BossController>(root),
             ("core", coreHealth), ("coreCollider", coreCollider), ("plates", new Object[] { plateL, plateR }),
             ("holdZ", 26f), // tuned after the first playtest (was 36)
+            ("furyRenderers", trim),
             ("crown", crown), ("visual", visual), ("telegraph", telegraph), ("muzzles", muzzles),
             ("shotPrefab", Asset<GameObject>(Phase2BBuilder.ShotPath).GetComponent<EnemyShot>()),
             ("voice", voice), ("enterClip", Asset<AudioClip>(BossSounds.EnterPath)),

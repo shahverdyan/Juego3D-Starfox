@@ -45,9 +45,15 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] float attackRecovery = 0.3f;
     [SerializeField, Range(0f, 1f)] float furyAt = 0.5f;
     [Tooltip("Fury recolours the core's resting glow and the crown lights.")]
-    [SerializeField, ColorUsage(false, true)] Color furyCoreColor = new Color(1f, 0.16f, 0.1f) * 3.5f;
-    [SerializeField, ColorUsage(false, true)] Color furyTipColor = new Color(1f, 0.12f, 0.08f) * 0.9f;
-    [SerializeField, ColorUsage(false, true)] Color furyWarnColor = new Color(1f, 0.12f, 0.08f) * 7f;
+    // Saturated, moderate intensities: a strong orange and a strong red both bloom to white.
+    [SerializeField, ColorUsage(false, true)] Color furyCoreColor = new Color(1f, 0.05f, 0.03f) * 2.2f;
+    [SerializeField, ColorUsage(false, true)] Color furyTipColor = new Color(1f, 0.05f, 0.03f) * 2f;
+    [SerializeField, ColorUsage(false, true)] Color furyWarnColor = new Color(1f, 0.05f, 0.03f) * 8f;
+    [Tooltip("Trim (crown stripes, rim) repainted red in fury.")]
+    [SerializeField] Renderer[] furyRenderers = new Renderer[0];
+    [SerializeField] Color furyTrimColor = new Color(0.85f, 0.08f, 0.05f);
+    [SerializeField, ColorUsage(false, true)] Color furyTrimGlow = new Color(1f, 0.05f, 0.03f) * 1.2f;
+    [SerializeField, Min(1f)] float furySpin = 1.8f;
 
     [Header("Fan")]
     [SerializeField, Min(0.05f)] float fanGap = 0.45f;
@@ -88,6 +94,9 @@ public class BossController : MonoBehaviour
     float timer, warnDuration;
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
+
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
     bool PlayerDown => !player || player.Destroyed;
 
@@ -190,6 +199,15 @@ public class BossController : MonoBehaviour
         furyShown = true;
         if (core && core.TryGetComponent(out EnemyHitReaction reaction)) reaction.RestColor = furyCoreColor;
         if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
+        var block = new MaterialPropertyBlock();
+        foreach (Renderer trim in furyRenderers)
+        {
+            if (!trim) continue;
+            trim.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, furyTrimColor);
+            block.SetColor(EmissionId, furyTrimGlow);
+            trim.SetPropertyBlock(block);
+        }
         Play(furyClip);
     }
 
@@ -299,7 +317,8 @@ public class BossController : MonoBehaviour
     {
         if (!crown || Current == State.Dying) return;
         bool alert = Current == State.Entering || Current == State.Warning || Current == State.Attacking;
-        crown.Rotate(0f, 0f, (alert ? alertSpin : idleSpin) * dt, Space.Self);
+        float spin = (alert ? alertSpin : idleSpin) * (furyShown ? furySpin : 1f);
+        crown.Rotate(0f, 0f, spin * dt, Space.Self);
     }
 
     void Die(float dt)

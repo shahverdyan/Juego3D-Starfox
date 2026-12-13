@@ -1712,6 +1712,19 @@ MonoBehaviour:
   furyCoreColor: {r: 3.5, g: 0.56, b: 0.35, a: 3.5}
   furyTipColor: {r: 0.9, g: 0.107999995, b: 0.072, a: 0.9}
   furyWarnColor: {r: 7, g: 0.84, b: 0.56, a: 7}
+  furyRenderers:
+  - {fileID: 8629283902640967917}
+  - {fileID: 3650701128452229754}
+  - {fileID: 6933653553431379476}
+  - {fileID: 1284793165914426615}
+  - {fileID: 6493111811884522729}
+  - {fileID: 3071021276064001270}
+  - {fileID: 4355191131607710594}
+  - {fileID: 5142915900402049851}
+  - {fileID: 5894380756259992094}
+  furyTrimColor: {r: 0.85, g: 0.08, b: 0.05, a: 1}
+  furyTrimGlow: {r: 1.2, g: 0.060000002, b: 0.036000002, a: 1.2}
+  furySpin: 1.8
   fanGap: 0.45
   fanSpeed: 22
   fanDamage: 15

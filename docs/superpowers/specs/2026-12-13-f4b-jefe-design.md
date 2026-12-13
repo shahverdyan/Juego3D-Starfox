@@ -29,7 +29,9 @@ lo dejan al descubierto. A construye en paralelo el menú, los paneles, el HUD y
    `Warden` y la escena `Assets/Scenes/LabBoss.unity` (fuera de la compilación). Tests EditMode.
 7. **Contrato con A** en Markdown, legible por Codex, con firmas exactas y un prompt para pegar.
 8. **Reparar la regresión de F3**: el commit `dd27ef3` quitó `_EMISSION` de los cuatro materiales de
-   `Assets/Materials/Enemies/`. Se restauran desde `f426fd6`.
+   `Assets/Materials/Enemies/`. Causa encontrada en la prueba: `BuilderKit.Material` usaba
+   `globalIlluminationFlags = None`, y la validación de URP deriva `_EMISSION` de ese indicador al importar en
+   el editor. Se cambia a `RealtimeEmissive` y se regeneran los materiales de F2, F3 y F4.
 
 ## No objetivos
 
@@ -115,7 +117,8 @@ Entrada (4 s) → [Aviso → Ataque → Abrir → Expuesto → Cerrar → Pausa]
 - Los ataques alternan: abanico, ráfaga, abanico…
 - **Furia** al bajar del 50 % de salud: aviso ×0,75, abanico de 4 descargas, ráfaga de 7 disparos. *Decisión de
   Claude: da un final de combate más intenso a coste casi nulo.* Tras la prueba, el usuario pidió verla: el
-  brillo del núcleo y las luces de la corona pasan a rojo y suena un rugido (`FuryRoar`).
+  brillo del núcleo, las luces de la corona, las franjas de la corona y el aro pasan a rojo saturado, la corona
+  gira 1,8 veces más rápido y suena un rugido (`FuryRoar`).
 - Disparos: abanico a 22 u/s y 15 de daño; ráfaga a 28 u/s y 10 de daño. Todos los disparos cuelgan de
   `tempRoot`.
 

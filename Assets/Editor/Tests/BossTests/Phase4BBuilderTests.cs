@@ -43,6 +43,7 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("explosionEffect").objectReferenceValue);
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
+        Assert.AreEqual(9, so.FindProperty("furyRenderers").arraySize); // 8 crown stripes + rim
         foreach (string clip in new[] { "enterClip", "openClip", "shotClip", "explodeClip", "furyClip" })
             Assert.IsNotNull(so.FindProperty(clip).objectReferenceValue, clip);
 

@@ -20,6 +20,7 @@ public class BossControllerTests
     EnemyHitReaction reaction;
     ImpactFeedback coreFeedback;
     EnemyTelegraph telegraph;
+    Renderer trim;
     Transform plateL, tempRoot;
     PlayerHealth player;
 
@@ -63,6 +64,7 @@ public class BossControllerTests
         telegraph = root.AddComponent<EnemyTelegraph>();
         Transform visual = Child("Visual", root.transform, Vector3.zero).transform;
         Transform crown = Child("Crown", visual, Vector3.zero).transform;
+        trim = Child("Stripe0", crown, Vector3.up).AddComponent<MeshRenderer>();
         GameObject coreGo = Child("Core", root.transform, Vector3.zero);
         core = Health(coreGo, 1100);
         coreCollider = coreGo.AddComponent<SphereCollider>();
@@ -79,6 +81,8 @@ public class BossControllerTests
         so.FindProperty("visual").objectReferenceValue = visual;
         so.FindProperty("telegraph").objectReferenceValue = telegraph;
         so.FindProperty("shotPrefab").objectReferenceValue = shot;
+        so.FindProperty("furyRenderers").arraySize = 1;
+        so.FindProperty("furyRenderers").GetArrayElementAtIndex(0).objectReferenceValue = trim;
         SerializedProperty plates = so.FindProperty("plates");
         plates.arraySize = 2;
         plates.GetArrayElementAtIndex(0).objectReferenceValue = plateL;
@@ -282,7 +286,32 @@ public class BossControllerTests
         Assert.AreEqual(so.FindProperty("furyCoreColor").colorValue, reaction.RestColor);
         Assert.AreEqual(so.FindProperty("furyTipColor").colorValue, telegraph.IdleColor);
         Assert.AreNotEqual(calmTips, telegraph.IdleColor);
-        Assert.Greater(reaction.RestColor.r, reaction.RestColor.g * 4f, "reddish");
+        Assert.Greater(reaction.RestColor.r, reaction.RestColor.g * 10f, "saturated red, not orange");
+        Assert.Greater(telegraph.IdleColor.maxColorComponent, calmTips.maxColorComponent, "tips glow brighter");
+
+        var block = new MaterialPropertyBlock();
+        trim.GetPropertyBlock(block);
+        Color want = so.FindProperty("furyTrimColor").colorValue, got = block.GetColor("_BaseColor");
+        Assert.AreEqual(want.r, got.r, 1e-3f);
+        Assert.AreEqual(want.g, got.g, 1e-3f);
+        Assert.AreEqual(want.b, got.b, 1e-3f);
+    }
+
+    [Test]
+    public void FurySpinsTheCrownFaster()
+    {
+        Setup();
+        Run(4.02f + 0.2f); // in Warning, alert spin
+        Transform crown = boss.transform.Find("Visual/Crown");
+        float before = crown.localEulerAngles.z;
+        boss.Tick(0.1f);
+        float calm = Mathf.DeltaAngle(before, crown.localEulerAngles.z);
+        core.TakeDamage(550, Vector3.zero);
+        boss.Tick(0.01f);
+        before = crown.localEulerAngles.z;
+        boss.Tick(0.1f);
+        float fury = Mathf.DeltaAngle(before, crown.localEulerAngles.z);
+        Assert.Greater(fury, calm * 1.3f);
     }
 
     [Test]
