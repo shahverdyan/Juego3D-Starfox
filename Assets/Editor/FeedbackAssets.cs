@@ -27,7 +27,8 @@ public static class FeedbackAssets
         shape.radius = 0.1f;
     }).GetComponent<ParticleSystem>();
 
-    static void Configure(ParticleSystem ps, float duration, Color color, ParticleSystem.MinMaxCurve life,
+    // Shared one-shot spark burst: no loop, world space, fading billboards on the spark material, no shadows.
+    internal static void Configure(ParticleSystem ps, float duration, Color color, ParticleSystem.MinMaxCurve life,
         ParticleSystem.MinMaxCurve speed, ParticleSystem.MinMaxCurve size, int count)
     {
         var main = ps.main;

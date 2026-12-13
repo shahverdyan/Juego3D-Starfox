@@ -327,4 +327,15 @@ public class Phase3BBuilderTests
         Phase3BBuilder.BuildAll(false);
         foreach (string p in RockHazardPaths) Assert.AreEqual(before[p], Hash(p), p);
     }
+    [TestCase(Phase3BBuilder.ShieldBurstPath)]
+    [TestCase(Phase3BBuilder.LaserBurstPath)]
+    [TestCase(Phase3BBuilder.BombBurstPath)]
+    public void Bursts_AreOneShotSparksWithoutShadows(string path)
+    {
+        var ps = Load(path).GetComponent<ParticleSystem>();
+        Assert.IsFalse(ps.main.loop);
+        Assert.AreEqual(ParticleSystemStopAction.Destroy, ps.main.stopAction);
+        Assert.AreEqual(24, ps.emission.GetBurst(0).count.constant);
+        Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, ps.GetComponent<ParticleSystemRenderer>().shadowCastingMode);
+    }
 }

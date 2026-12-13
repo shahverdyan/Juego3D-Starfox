@@ -37,7 +37,6 @@ public static class Phase3BBuilder
         BlockRocksPath, BlockDronesPath, BlockGatePath, BlockChargePath,
     };
 
-    const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
     const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
     const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
     static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
@@ -132,30 +131,14 @@ public static class Phase3BBuilder
     {
         root.layer = DefaultLayer;
         var ps = Get<ParticleSystem>(root);
+        Get<ParticleSystemRenderer>(root);
+        FeedbackAssets.Configure(ps, 0.7f, Color.white, new ParticleSystem.MinMaxCurve(0.4f, 0.7f),
+            new ParticleSystem.MinMaxCurve(2f, 5f), new ParticleSystem.MinMaxCurve(0.08f, 0.18f), 24);
         var main = ps.main;
-        main.duration = 0.7f;
-        main.loop = false;
-        main.playOnAwake = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.7f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 5f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.stopAction = ParticleSystemStopAction.Destroy;
-        var emission = ps.emission;
-        emission.rateOverTime = 0f;
-        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 24) });
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Sphere;
         shape.radius = 0.3f;
-        var fade = ps.colorOverLifetime;
-        fade.enabled = true;
-        var gradient = new Gradient();
-        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-        fade.color = gradient;
-        var renderer = Get<ParticleSystemRenderer>(root);
-        renderer.sharedMaterial = Asset<Material>(SparkMaterialPath);
-        renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
     static void BuildPickup(GameObject root, Pickup.Kind kind, ParticleSystem burst, Transform visual)
