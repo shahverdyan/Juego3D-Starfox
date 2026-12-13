@@ -20,7 +20,7 @@ Rama `codex/f4-jefe`.
 | Materiales | `Assets/Materials/Boss/` | `BossCore` y `BossCrownTip`. El resto se reutiliza de F2 y F3. |
 | Sonidos propios | `Assets/Audio/Boss/` | Entrada, aviso, apertura, golpe en placa, impacto en núcleo, rugido de furia y explosión (`BossSounds`, que usa `ToneSynth`). |
 | Herramienta | `Assets/Editor/Phase4BBuilder.cs` | *Tools ▸ Brecha ▸ Build Phase-4B*. Genera todo lo anterior y `Assets/Scenes/LabBoss.unity` (fuera de la compilación). Reconstruir deja los archivos idénticos. Los valores ajustados en las pruebas los fija el builder. |
-| Tests | `Assets/Editor/Tests/BossTests/` | Patrón, ciclo completo, furia, fuego de presión, muerte del jugador, victoria única, destrucción desde fuera, placas, cableado del prefab, sonidos y materiales. |
+| Tests | `Assets/Editor/Tests/BossTests/` | Patrón, explosiones, ciclo completo, furia, fuego de presión, muerte del jugador, victoria única, destrucción desde fuera, placas, cableado del prefab, sonidos y materiales. |
 
 ## El combate (valores finales)
 
@@ -59,7 +59,7 @@ Cuatro pruebas del usuario en `LabBoss.unity`, con ajustes entre ellas:
 | 3 | — | Los enemigos ya brillan. Más difícil: fuego con el núcleo expuesto y ventanas más cortas y frecuentes. |
 | 4 | 50 s | Duración en objetivo. Los disparos parecían salir del centro: ahora salen de las luces de la corona con destello. |
 
-Consola sin errores en todas. Suite EditMode: 140/140.
+Consola sin errores en todas. Suite EditMode: 140/140 (147/147 tras los menores).
 
 ## Cómo regenerar y probar
 
@@ -82,10 +82,12 @@ El detalle está en el [contrato](2026-12-13-f4-contrato-a-b.md) §1–§4. En r
 4. Morir contra el jefe devuelve al checkpoint 2 y crea un jefe nuevo al volver. Nunca reutilizar uno ya
    preparado.
 
-## Pendiente (menores, a decidir en F5)
+## Menores de la revisión (corregidos)
 
-- `BlastPoint` reparte las 4 explosiones pequeñas entre hijos de la corona y no llega a las placas.
-- Al terminar la entrada, si la nave ya está destruida, el aviso empieza un fotograma antes de pausarse.
-- El núcleo no brilla más al abrirse las placas (lo pedía el diseño original).
-- `initialHealth` se lee en `Setup`; bajo un padre inactivo sería 1 (el contrato lo descarta).
-- Un parón de ≥ 0,45 s puede lanzar dos descargas del abanico en el mismo fotograma.
+- Las 4 explosiones pequeñas alternan una luz de la corona y una placa (`BossPattern.BlastPoint`).
+- Si la nave muere durante la entrada, el jefe pasa a la pausa sin un fotograma de aviso.
+- El núcleo brilla 1,8 veces más mientras está expuesto (también en rojo durante la furia).
+- La salud inicial del núcleo se vuelve a leer en el primer `Tick` si el núcleo aún no había despertado.
+- Tras un parón, como mucho sale una descarga o un disparo por fotograma.
+
+Suite EditMode tras las correcciones: 147/147.

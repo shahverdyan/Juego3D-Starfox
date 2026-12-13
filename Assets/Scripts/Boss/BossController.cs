@@ -56,6 +56,8 @@ public class BossController : MonoBehaviour
     [SerializeField] Color furyTrimColor = new Color(0.85f, 0.08f, 0.05f);
     [SerializeField, ColorUsage(false, true)] Color furyTrimGlow = new Color(1f, 0.05f, 0.03f) * 1.2f;
     [SerializeField, Min(1f)] float furySpin = 1.8f;
+    [Tooltip("The core's resting glow is multiplied by this while it is exposed.")]
+    [SerializeField, Min(1f)] float exposedGlow = 1.8f;
 
     [Header("Fan")]
     [SerializeField, Min(0.05f)] float fanGap = 0.45f;
@@ -91,7 +93,7 @@ public class BossController : MonoBehaviour
     public bool Fury => !coreDead && HealthFraction <= furyAt;
     public int ShotsFired { get; private set; }
     public float HealthFraction =>
-        coreDead || (initialHealth > 0 && !core) ? 0f : initialHealth <= 0 ? 1f : (float)core.Health / initialHealth;
+        coreDead ? 0f : initialHealth <= 0 ? 1f : !core ? 0f : (float)core.Health / initialHealth;
 
     public event Action Defeated;
     public event Action<State> StateChanged;
@@ -100,6 +102,8 @@ public class BossController : MonoBehaviour
     Transform tempRoot;
     Vector3 spawn;
     Vector3[] plateRest = new Vector3[0];
+    EnemyHitReaction coreReaction;
+    Color calmCore;
     float timer, warnDuration, clock;
     float[] lastFlash = new float[0];
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
@@ -116,7 +120,10 @@ public class BossController : MonoBehaviour
         this.player = player;
         this.tempRoot = tempRoot;
         spawn = transform.position;
-        initialHealth = core ? Mathf.Max(1, core.Health) : 1;
+        // 0 if the core has not woken yet (inactive parent): read again on the first Tick.
+        initialHealth = core ? core.Health : 0;
+        coreReaction = core ? core.GetComponent<EnemyHitReaction>() : null;
+        calmCore = coreReaction ? coreReaction.RestColor : Color.black;
         if (core) core.Died += OnCoreDied;
         if (coreCollider) coreCollider.enabled = false;
 
@@ -140,6 +147,7 @@ public class BossController : MonoBehaviour
     public void Tick(float dt)
     {
         if (Current == State.Waiting || Current == State.Defeated) return;
+        if (initialHealth <= 0 && core) initialHealth = core.Health;
         timer += dt;
         clock += dt;
         Spin(dt);
@@ -150,7 +158,11 @@ public class BossController : MonoBehaviour
             case State.Entering:
                 float k = Mathf.Clamp01(timer / entryTime);
                 transform.position = spawn + Vector3.forward * Mathf.Lerp(entryFrom, holdZ, Mathf.SmoothStep(0f, 1f, k));
-                if (k >= 1f) BeginWarning();
+                if (k >= 1f)
+                {
+                    if (PlayerDown) Enter(State.Resting);
+                    else BeginWarning();
+                }
                 break;
             case State.Warning:
                 if (PlayerDown) Pause();
@@ -166,6 +178,7 @@ public class BossController : MonoBehaviour
                     if (coreCollider) coreCollider.enabled = true;
                     pressureFired = 0;
                     Enter(State.Exposed);
+                    CoreGlow();
                 }
                 break;
             case State.Exposed:
@@ -174,6 +187,7 @@ public class BossController : MonoBehaviour
                 {
                     if (coreCollider) coreCollider.enabled = false;
                     Enter(State.Closing);
+                    CoreGlow();
                 }
                 break;
             case State.Closing:
@@ -212,7 +226,7 @@ public class BossController : MonoBehaviour
     void ShowFury()
     {
         furyShown = true;
-        if (core && core.TryGetComponent(out EnemyHitReaction reaction)) reaction.RestColor = furyCoreColor;
+        CoreGlow();
         if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
         var block = new MaterialPropertyBlock();
         foreach (Renderer trim in furyRenderers)
@@ -224,6 +238,14 @@ public class BossController : MonoBehaviour
             trim.SetPropertyBlock(block);
         }
         Play(furyClip);
+    }
+
+    // Resting glow of the core: calm or fury colour, brighter while exposed.
+    void CoreGlow()
+    {
+        if (!coreReaction) return;
+        Color baseGlow = furyShown ? furyCoreColor : calmCore;
+        coreReaction.RestColor = Current == State.Exposed ? baseGlow * exposedGlow : baseGlow;
     }
 
     void BeginWarning()
@@ -261,7 +283,8 @@ public class BossController : MonoBehaviour
         }
 
         float interval = fan ? fanGap : burstGap;
-        while (fired < total && timer >= fired * interval - 1e-4f)
+        // At most one shot or volley per frame: after a hitch they still arrive spaced.
+        if (fired < total && timer >= fired * interval - 1e-4f)
         {
             if (fan) FireVolley();
             else FireAtPlayer();
@@ -305,7 +328,7 @@ public class BossController : MonoBehaviour
     {
         if (PlayerDown) return;
         float gap = Fury ? furyPressureGap : pressureGap;
-        while (timer >= pressureDelay + pressureFired * gap - 1e-4f && pressureDelay + pressureFired * gap < exposedTime)
+        if (timer >= pressureDelay + pressureFired * gap - 1e-4f && pressureDelay + pressureFired * gap < exposedTime)
         {
             FireAtPlayer(pressureSpeed, pressureDamage);
             pressureFired++;
@@ -394,10 +417,9 @@ public class BossController : MonoBehaviour
 
     Vector3 BlastPoint(int index)
     {
-        if (!crown || crown.childCount == 0) return transform.position;
-        // Alternate sides of the crown: 0, 4, 2, 6, …
-        int child = (index * (crown.childCount / 2 + 1)) % crown.childCount;
-        return crown.GetChild(child).position;
+        (bool onPlate, int i) = BossPattern.BlastPoint(index, muzzles.Length);
+        if (onPlate) return i < plates.Length && plates[i] ? plates[i].position : transform.position;
+        return i < muzzles.Length && muzzles[i] ? muzzles[i].position : transform.position;
     }
 
     void Blast(Vector3 point, float scale, float volume)

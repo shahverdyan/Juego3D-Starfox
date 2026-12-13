@@ -32,6 +32,14 @@ public static class BossPattern
         return Mathf.Clamp(next, MinGapStart, MaxGapStart);
     }
 
+    // Death blasts alternate a crown light and a plate: light 0, left plate, the opposite light, right plate…
+    public static (bool plate, int index) BlastPoint(int blast, int lights)
+    {
+        int round = blast / 2;
+        if (blast % 2 == 1) return (true, round % 2);
+        return (false, lights <= 0 ? 0 : round * Mathf.Max(1, lights / 2) % lights);
+    }
+
     public static bool InGap(int slot, int gapStart) => slot >= gapStart && slot < gapStart + GapWidth;
 
     public static float WarnTime(float baseWarn, bool fury) => fury ? baseWarn * FuryWarnScale : baseWarn;

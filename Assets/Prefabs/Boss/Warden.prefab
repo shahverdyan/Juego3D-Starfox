@@ -1633,6 +1633,7 @@ MonoBehaviour:
   furyTrimColor: {r: 0.85, g: 0.08, b: 0.05, a: 1}
   furyTrimGlow: {r: 1.2, g: 0.060000002, b: 0.036000002, a: 1.2}
   furySpin: 1.8
+  exposedGlow: 1.8
   fanGap: 0.45
   fanSpeed: 22
   fanDamage: 15

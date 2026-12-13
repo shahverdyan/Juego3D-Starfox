@@ -271,6 +271,91 @@ public class BossControllerTests
     }
 
     [Test]
+    public void DeathBlastsLandOnLightsAndPlates()
+    {
+        var effect = Track(new GameObject("Blast")).AddComponent<ParticleSystem>();
+        var so = new SerializedObject(boss);
+        so.FindProperty("explosionEffect").objectReferenceValue = effect;
+        SerializedProperty muzzles = so.FindProperty("muzzles");
+        muzzles.arraySize = 2;
+        muzzles.GetArrayElementAtIndex(1).objectReferenceValue = Child("Muzzle1", boss.transform, new Vector3(0f, 4f, 0f)).transform;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Setup();
+        RunUntil(State.Warning);
+        boss.OnCoreDied();
+        Run(1.9f); // the 4 small blasts, before the final one
+        var points = new List<Vector3>();
+        foreach (Transform child in tempRoot) if (child.GetComponent<ParticleSystem>()) points.Add(child.position);
+        Assert.AreEqual(4, points.Count);
+        for (int i = 0; i < points.Count; i++)
+            for (int j = i + 1; j < points.Count; j++)
+                Assert.Greater(Vector3.Distance(points[i], points[j]), 0.5f, $"blasts {i} and {j} overlap");
+    }
+
+    [Test]
+    public void NoWarningWhenThePlayerDiesDuringEntry()
+    {
+        var states = new List<State>();
+        boss.StateChanged += states.Add;
+        Setup();
+        Run(2f);
+        player.TakeDamage(player.MaxShield, Vector3.zero);
+        Run(3f);
+        CollectionAssert.DoesNotContain(states, State.Warning);
+        Assert.AreEqual(State.Resting, boss.Current);
+    }
+
+    [Test]
+    public void CoreGlowsBrighterWhileExposed()
+    {
+        reaction.RestColor = new Color(3f, 1.4f, 0.3f); // the Warden's orange core
+        Setup();
+        RunUntil(State.Warning);
+        float calm = reaction.RestColor.maxColorComponent;
+        RunUntil(State.Exposed);
+        Assert.Greater(reaction.RestColor.maxColorComponent, calm * 1.5f);
+        RunUntil(State.Closing);
+        Assert.AreEqual(calm, reaction.RestColor.maxColorComponent, 1e-3f);
+    }
+
+    [Test]
+    public void ExposedGlowStaysRedInFury()
+    {
+        Setup();
+        core.TakeDamage(550, Vector3.zero);
+        RunUntil(State.Exposed);
+        Color glow = reaction.RestColor;
+        Assert.Greater(glow.r, glow.g * 10f, "still saturated red");
+        Assert.Greater(glow.maxColorComponent, new SerializedObject(boss).FindProperty("furyCoreColor").colorValue.maxColorComponent * 1.5f);
+    }
+
+    [Test]
+    public void HealthIsReadEvenIfTheCoreWakesAfterSetup()
+    {
+        // As if A instantiated the boss under an inactive parent: the core's Awake has not run yet.
+        typeof(EnemyHealth).GetProperty("Health").SetValue(core, 0);
+        Setup();
+        TestUtil.Awake(core);
+        Run(0.1f);
+        core.TakeDamage(550, Vector3.zero);
+        Assert.AreEqual(0.5f, boss.HealthFraction, 1e-4f);
+        Assert.IsTrue(boss.Fury);
+    }
+
+    [Test]
+    public void AHitchFiresOneVolleyPerFrame()
+    {
+        Setup();
+        core.TakeDamage(550, Vector3.zero); // fury: 3 volleys
+        RunUntil(State.Attacking);
+        Assert.AreEqual(24, boss.ShotsFired);
+        boss.Tick(1f); // a one-second freeze
+        Assert.AreEqual(48, boss.ShotsFired, "the missed volleys do not land together");
+        boss.Tick(Step);
+        Assert.AreEqual(72, boss.ShotsFired);
+    }
+
+    [Test]
     public void NoShotsWhilePlayerDestroyed()
     {
         Setup();
