@@ -39,25 +39,25 @@ Si se retocan los prefabs a mano en Prefab Mode, **no volver a ejecutar el build
 cambios. El diálogo lo recuerda. `LabBlocks` solo se copia la primera vez. Después, el builder solo reconecta el
 `LabBlockRunner`.
 
-## Prueba jugable en LabBlocks (pendiente, la hace una persona)
+## Prueba jugable en LabBlocks (superada el 2026-12-13)
 
 Abrir `Assets/Scenes/LabBlocks.unity` y pulsar Play.
 
-- [ ] Recoger cada premio: se contrae, salen partículas de su color y suena el acorde. `BombCell` sube el
+- [x] Recoger cada premio: se contrae, salen partículas de su color y suena el acorde. `BombCell` sube el
       contador de bombas. `SupplyRing` y `LaserUpgrade` suenan como "sin efecto" hasta que A implemente su parte
       (§1 del contrato).
-- [ ] Abatir el primer Scout de Rocks suelta el `LaserUpgrade` por delante y dentro del alcance. Si un Scout no
+- [x] Abatir el primer Scout de Rocks suelta el `LaserUpgrade` por delante y dentro del alcance. Si un Scout no
       se abate, no suelta nada y se contrae al quedar atrás.
-- [ ] Rocks: las filas obligan a moverse de lado y siempre hay hueco.
-- [ ] Gate: se cruza la compuerta alta por arriba y la baja por abajo sin daño. Rozar una viga quita 25 y el
+- [x] Rocks: las filas obligan a moverse de lado y siempre hay hueco.
+- [x] Gate: se cruza la compuerta alta por arriba y la baja por abajo sin daño. Rozar una viga quita 25 y el
       giro (Shift) lo evita. La Sentry suelta la `BombCell`.
-- [ ] Charge: el Charger suelta el `SupplyRing` y después llega un tramo tranquilo.
-- [ ] Cruzar los arcos: luz, onda, tono y en la consola `LabBlocks: checkpoint 1 crossed` y luego `2`, una sola
+- [x] Charge: el Charger suelta el `SupplyRing` y después llega un tramo tranquilo.
+- [x] Cruzar los arcos: luz, onda, tono y en la consola `LabBlocks: checkpoint 1 crossed` y luego `2`, una sola
       vez cada uno.
-- [ ] El bloque R' (tras el arco 2) tiene las filas en el lado contrario que el primer R.
-- [ ] Las columnas con franjas dañan al rozarlas en el borde. Las balizas de entrada y salida y el decorado
+- [x] El bloque R' (tras el arco 2) tiene las filas en el lado contrario que el primer R.
+- [x] Las columnas con franjas dañan al rozarlas en el borde. Las balizas de entrada y salida y el decorado
       lejano no dañan.
-- [ ] Consola sin errores ni referencias perdidas, también tras morir y reintentar con R.
+- [x] Consola sin errores ni referencias perdidas, también tras morir y reintentar con R.
 
 ## Peticiones a A (integración)
 
