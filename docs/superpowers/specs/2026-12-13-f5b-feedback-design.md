@@ -13,7 +13,7 @@ La revisión del código de B encontró cinco huecos.
 |---|---|
 | Choque con roca, pilar o compuerta | Solo `PlayerHealth.TakeDamage`. Las chispas y el golpe los pone la nave (`FlightFeedback`, A). El obstáculo no muestra pulso en el punto de contacto ni suena. |
 | Impacto en enemigo | Destello y sacudida (`EnemyHitReaction`) y chispa del láser (A), pero ningún sonido. |
-| Muerte de enemigo | `EnemyHealth` instancia `Combat/TargetBreak.prefab` (A, F2). Su `AudioSource` no tiene clip, así que la explosión es muda. |
+| ~~Muerte de enemigo~~ | ~~`TargetBreak` es mudo.~~ Falso: suena `Breakup.wav` (ver la corrección). |
 | Embestida o contacto de un enemigo | Hace daño y el enemigo sigue sin ninguna respuesta propia. |
 | Lógica repetida | Hay un `ImpactFeedback` solo para el jefe y `EnemyHitReaction` anuncia que se unificará en F5. |
 
@@ -78,11 +78,11 @@ public class ImpactFeedback : MonoBehaviour
 
 | Entidad | Disparo | Efecto | Sonido |
 |---|---|---|---|
-| Scout, Charger y Sentry | Automático con `EnemyHealth.Hit` | Ninguno (la chispa del láser es de A) | `EnemyHit.wav`, golpe metálico corto, en el `AudioSource` del enemigo |
+| Scout, Charger y Sentry | Automático con `EnemyHealth.Hit` | `Combat/PulseHit` de A (desde la fase 5A, `PlayerWeapons` deja la chispa a los enemigos con `ImpactFeedback`) | `PulseImpact.wav` (del efecto) y `EnemyHit.wav`, golpe metálico corto, en el `AudioSource` del enemigo |
 | Contacto de cualquier enemigo con la nave | `EnemyBehaviour.OnTriggerEnter` cuando `TakeDamage` devuelve `true` | `HazardSpark` | `HazardHit.wav` |
-| `RockHazard` (rocas 6, 7 y 11) | `OnTriggerEnter` cuando `TakeDamage` devuelve `true` | `HazardSpark` en el punto de contacto | `HazardHit.wav` (golpe grave con ruido) con `PlayClipAtPoint` |
+| `RockHazard` (rocas 6, 7 y 11) | `OnTriggerEnter` cuando `TakeDamage` devuelve `true` | `HazardSpark` en el punto de contacto | `HazardHit.wav` (golpe grave con ruido) en una fuente temporal con `spatialBlend` 0,3 |
 | `SolidHazard` (compuertas y pilares) | `Touch` cuando `TakeDamage` devuelve `true` | `HazardSpark` | `HazardHit.wav` |
-| Muerte de enemigo | `EnemyHealth.destructionEffect` | `EnemyBreak.prefab`, las partículas de `TargetBreak` | `EnemyExplode.wav` con `playOnAwake` en el propio efecto |
+| Muerte de enemigo | Sin cambios | `TargetBreak` de A | `Breakup.wav` de A |
 | Núcleo del jefe | Como ahora | `CoreSpark` | `CoreHit.wav` |
 
 `EnemyBehaviour` llama a un `ImpactFeedback` distinto para el contacto (campo `contactFeedback`, en un hijo
@@ -94,18 +94,15 @@ desvío de la nave se le pide a A (ver Peticiones).
 ### Recursos nuevos (generados y deterministas)
 
 - **Sonidos con `ToneSynth`.** `Assets/Audio/Enemies/EnemyHit.wav` (0,08 s, 700 → 350 Hz con algo de ruido),
-  `EnemyExplode.wav` (0,7 s, 200 → 50 Hz con mucho ruido) y `Assets/Audio/Level/HazardHit.wav` (0,2 s,
+  y `Assets/Audio/Level/HazardHit.wav` (0,2 s,
   180 → 70 Hz con ruido). Se generan en `ToneSynth.WriteAll` y `LevelSounds.WriteAll`.
-- **`Assets/Prefabs/Enemies/EnemyBreak.prefab`.** Lo crea `Phase2BBuilder` copiando las partículas de
-  `TargetBreak` (sin modificarlo) y añadiendo el clip con `playOnAwake`, `spatialBlend` 0,6 y volumen 0,8. El
-  sistema dura 1,3 s y se destruye solo, así que el clip de 0,7 s suena entero.
-- **`Assets/Prefabs/Level/HazardSpark.prefab`.** Lo crea `Phase3BBuilder`. Un destello amarillo que crece y se
-  apaga en 0,15 s (el pulso) y de 12 a 18 chispas cortas con `IonSpark.mat`. Su tamaño en pantalla es pequeño
-  para no tapar la retícula.
+- **`Assets/Prefabs/Level/HazardSpark.prefab`.** Lo crean `FeedbackAssets` y los builders. De 12 a 18 chispas
+  cortas con `IonSpark.mat`, sin destello propio. `IonSpark.mat` es un cuadrado opaco sin textura: con un tamaño
+  mayor que una chispa se veía un cuadrado rojo. El anillo `ContactPulse` de A ya marca el contacto.
 
 ### Builders
 
-- `Phase2BBuilder`: `EnemyBreak`, `ImpactFeedback` en el raíz de los tres enemigos y el hijo
+- `Phase2BBuilder`: `ImpactFeedback` en el raíz de los tres enemigos y el hijo
   `ContactFeedback`.
 - `Phase3BBuilder`: `HazardSpark`, `ImpactFeedback` en compuertas y pilares y, mediante
   `PrefabUtility.LoadPrefabContents` (API del Editor, sin editar YAML), en `RockHazard6/7/11`. Este paso va
@@ -115,8 +112,7 @@ desvío de la nave se le pide a A (ver Peticiones).
 
 ### Mezcla y arte (revisión, sin código nuevo salvo valores)
 
-- Volúmenes de partida: avisos 0,8, disparos enemigos 0,55, impacto en enemigo 0,5, golpe de obstáculo 0,7 y
-  explosión 0,8. Se ajustan por oído en la prueba jugable y el builder fija los valores finales.
+- Volúmenes de partida: avisos 0,8, disparos enemigos 0,55, impacto en enemigo 0,5, golpe de obstáculo 0,7. Se ajustan por oído en la prueba jugable y el builder fija los valores finales.
 - Comprobar en `LabBlocks` y `LabBoss` que las siluetas se distinguen sin color y que cian, naranja y amarillo
   mantienen su significado (cian para el jugador y la ruta, naranja para las amenazas, amarillo para los
   sólidos).
@@ -128,8 +124,8 @@ desvío de la nave se le pide a A (ver Peticiones).
     seguidas; se suscribe solo cuando hay `EnemyHealth`; funciona sin `voice`.
   - Obstáculos: un golpe con daño suma `Hits` y un golpe estando protegido no.
   - Enemigos: el contacto con daño responde una vez.
-  - Builders: cada enemigo tiene su `ImpactFeedback` con clip y el hijo de contacto; `EnemyBreak` tiene clip y
-    `playOnAwake`; compuertas, pilares y las tres rocas tienen `ImpactFeedback` con `HazardSpark`.
+  - Builders: cada enemigo tiene su `ImpactFeedback` con clip y `PulseHit` y el hijo de contacto;
+    compuertas, pilares y las tres rocas tienen `ImpactFeedback` con `HazardSpark`.
 - **EditMode, existentes.** Toda la suite tiene que seguir pasando (147 tests en F4 B).
 - **Jugable (usuario, Editor).** `LabBlocks`: chocar con roca, pilar y compuerta, con y sin giro; destruir los
   tres enemigos; dejarse embestir. `LabBoss`: sin regresiones.
@@ -142,7 +138,8 @@ desvío de la nave se le pide a A (ver Peticiones).
    feel). B puede generar el clip si A lo quiere.
 2. Aviso: B añade a `RockHazard.cs` un campo opcional `feedback` y una llamada tras el daño, y añade el
    componente a los prefabs `RockHazard6/7/11` desde el builder. No cambia el daño ni la interfaz.
-3. `TargetBreak` sigue mudo para lo que A use con él (las dianas de práctica). B ya no lo usa.
+3. ~~`TargetBreak` sigue mudo.~~ Descartado: no era mudo. Las peticiones vigentes están en el
+   [handoff](2026-12-13-f5b-feedback-handoff.md).
 
 ## Lo que queda a criterio del constructor
 
