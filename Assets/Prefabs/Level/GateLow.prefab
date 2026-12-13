@@ -1392,6 +1392,7 @@ MonoBehaviour:
   pitch: {x: 0.95, y: 1.1}
   volume: 0.7
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &6908541262726918384
 GameObject:
   m_ObjectHideFlags: 0
@@ -1488,6 +1489,7 @@ MonoBehaviour:
   pitch: {x: 0.95, y: 1.1}
   volume: 0.7
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &7723511932286148773
 GameObject:
   m_ObjectHideFlags: 0

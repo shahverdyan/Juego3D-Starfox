@@ -175,6 +175,7 @@ MonoBehaviour:
   pitch: {x: 0.95, y: 1.1}
   volume: 0.7
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &3749385899997034625
 GameObject:
   m_ObjectHideFlags: 0
@@ -565,12 +566,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5afaea374a8e2954f805e38d96bfb311, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ImpactFeedback
-  effect: {fileID: 0}
+  effect: {fileID: 1001685232538943781, guid: 5233fa6e3b956054f9bae7e1f420b4fd, type: 3}
   voice: {fileID: 3825221903506994968}
   clip: {fileID: 8300000, guid: 95c2f9fb0a4545d4ebe757d97bf291b2, type: 3}
   pitch: {x: 0.95, y: 1.1}
   volume: 0.5
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &6688258485926535248
 GameObject:
   m_ObjectHideFlags: 0

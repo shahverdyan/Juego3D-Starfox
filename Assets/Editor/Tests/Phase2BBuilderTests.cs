@@ -185,7 +185,8 @@ public class Phase2BBuilderTests
         Assert.IsNotNull(fb, "hit answer on the root");
         Assert.AreSame(p.GetComponent<AudioSource>(), Field(fb, "voice"));
         Assert.AreEqual(ToneSynth.EnemyHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
-        Assert.IsNull(Field(fb, "effect"), "the laser already sparks at the hit");
+        // A's PlayerWeapons leaves the spark to any enemy that owns an ImpactFeedback: it must be A's PulseHit.
+        Assert.AreEqual("Assets/Prefabs/Combat/PulseHit.prefab", AssetDatabase.GetAssetPath(Field(fb, "effect")));
 
         var contact = (ImpactFeedback)Field(p.GetComponent<EnemyBehaviour>(), "contactFeedback");
         Assert.IsNotNull(contact);

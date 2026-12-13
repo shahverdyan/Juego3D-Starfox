@@ -111,8 +111,9 @@ public static class Phase2BBuilder
         Set(Get<EnemyHealth>(root), ("maxHealth", health),
             ("destructionEffect", Asset<GameObject>(DeathEffectPath).GetComponent<ParticleSystem>()));
 
-        // Hit answer: a metallic tick on the enemy's own source (the laser already sparks at the hit).
-        Set(Get<ImpactFeedback>(root), ("effect", null), ("voice", voice),
+        // Hit answer: A's PulseHit spark and sound (PlayerWeapons leaves them to an enemy's own ImpactFeedback),
+        // plus a metallic tick on the enemy's own source.
+        Set(Get<ImpactFeedback>(root), ("effect", Asset<GameObject>(ShotImpactPath).GetComponent<ParticleSystem>()), ("voice", voice),
             ("clip", Asset<AudioClip>(ToneSynth.EnemyHitPath)), ("volume", 0.5f));
         // Contact answer: spark and thud at the contact point, on its own child so it never answers hits.
         var contact = Get<ImpactFeedback>(Node("ContactFeedback", root.transform, Vector3.zero, EnemyLayer));

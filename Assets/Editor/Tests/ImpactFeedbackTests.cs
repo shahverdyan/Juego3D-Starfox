@@ -16,7 +16,8 @@ public class ImpactFeedbackTests
             Object.DestroyImmediate(ps.gameObject);
         foreach (var go in spawned) if (go) Object.DestroyImmediate(go);
         foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
-            if (src.gameObject.name == "One shot audio") Object.DestroyImmediate(src.gameObject);
+            if (src.gameObject.name == "One shot audio" || src.gameObject.name == "ImpactSound")
+                Object.DestroyImmediate(src.gameObject);
         spawned.Clear();
     }
 
@@ -79,5 +80,24 @@ public class ImpactFeedbackTests
         LogAssert.ignoreFailingMessages = true;
         Assert.DoesNotThrow(() => fb.Play(Vector3.zero, 1f));
         Assert.AreEqual(1, fb.Hits);
+    }
+
+    [Test]
+    public void Play_WithoutVoiceUsesMostly2DSoundAtThePoint()
+    {
+        // A fully 3D clip at the contact point loses ~80 % of its gain at the camera, 4.45 u behind the ship.
+        var fb = Feedback(New("Rock"));
+        var clip = AudioClip.Create("Thud", 441, 1, 44100, false);
+        SetField(fb, "clip", clip);
+        LogAssert.ignoreFailingMessages = true; // timed Destroy is reported as an error outside Play mode
+        fb.Play(new Vector3(1f, 2f, 3f), 1f);
+
+        AudioSource source = null;
+        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (src.gameObject.name == "ImpactSound") source = src;
+        Assert.IsNotNull(source, "a temporary source plays the clip");
+        Assert.AreEqual(new Vector3(1f, 2f, 3f), source.transform.position);
+        Assert.AreEqual(0.3f, source.spatialBlend, 1e-4f);
+        Assert.AreSame(clip, source.clip);
     }
 }

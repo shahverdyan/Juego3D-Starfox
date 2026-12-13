@@ -89,6 +89,7 @@ MonoBehaviour:
   pitch: {x: 0.95, y: 1.1}
   volume: 0.7
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1001 &3965925576624011081
 PrefabInstance:
   m_ObjectHideFlags: 0

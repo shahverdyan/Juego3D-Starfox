@@ -12,6 +12,8 @@ public class ImpactFeedback : MonoBehaviour
     [SerializeField] Vector2 pitch = new Vector2(0.95f, 1.1f);
     [SerializeField, Range(0f, 1f)] float volume = 1f;
     [SerializeField, Min(0f)] float minInterval = 0.05f;
+    [Tooltip("Without a voice: 3D share of the sound. Low, because the listener rides 4.45 u behind the ship.")]
+    [SerializeField, Range(0f, 1f)] float spatialBlend = 0.3f;
 
     EnemyHealth health;
     float lastAt;
@@ -44,7 +46,21 @@ public class ImpactFeedback : MonoBehaviour
             voice.pitch = Random.Range(pitch.x, pitch.y);
             voice.PlayOneShot(clip, volume);
         }
-        else AudioSource.PlayClipAtPoint(clip, point, volume);
+        else PlayAt(point);
         return true;
+    }
+
+    // Like PlayClipAtPoint, but mostly 2D so the gain survives the distance to the camera.
+    void PlayAt(Vector3 point)
+    {
+        var go = new GameObject("ImpactSound");
+        go.transform.position = point;
+        var source = go.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.volume = volume;
+        source.spatialBlend = spatialBlend;
+        source.pitch = Random.Range(pitch.x, pitch.y);
+        source.Play();
+        Destroy(go, clip.length / Mathf.Max(0.01f, source.pitch) + 0.1f);
     }
 }

@@ -453,6 +453,7 @@ MonoBehaviour:
   pitch: {x: 0.95, y: 1.1}
   volume: 0.7
   minInterval: 0.05
+  spatialBlend: 0.3
 --- !u!1 &8637104423855566720
 GameObject:
   m_ObjectHideFlags: 0
