@@ -29,6 +29,7 @@ public class FlightFeedback : MonoBehaviour
     AudioSource sounds;
     float deathTime, flash;
     bool wasRolling;
+    public bool ManagedRun { get; set; }
 
     void Awake()
     {
@@ -40,12 +41,14 @@ public class FlightFeedback : MonoBehaviour
     void OnEnable()
     {
         health.Hit += OnHit;
+        health.ShieldChanged += RefreshShield;
         health.Died += OnDeath;
     }
 
     void OnDisable()
     {
         health.Hit -= OnHit;
+        health.ShieldChanged -= RefreshShield;
         health.Died -= OnDeath;
     }
 
@@ -60,7 +63,6 @@ public class FlightFeedback : MonoBehaviour
 
     void OnHit(Vector3 point)
     {
-        RefreshShield();
         flash = 0.32f;
         sparks.transform.position = point;
         sparks.Play();
@@ -78,6 +80,26 @@ public class FlightFeedback : MonoBehaviour
         GetComponent<ShipAim>().enabled = false;
     }
 
+    public void ShowDefeat() => retryPanel.SetActive(true);
+
+    public void ResetFlight()
+    {
+        retryPanel.SetActive(false);
+        modelRoot.SetActive(true);
+        reticle.SetActive(true);
+        wasRolling = false;
+        flash = 0f;
+        damageFlash.color = Color.clear;
+        sparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        explosion.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        sounds.Stop();
+        foreach (var trail in trails)
+        {
+            trail.Clear();
+            trail.time = 0.065f;
+        }
+    }
+
     void LateUpdate()
     {
         if (flash > 0f)
@@ -88,7 +110,8 @@ public class FlightFeedback : MonoBehaviour
 
         if (health.Destroyed)
         {
-            if (Time.time - deathTime < retryDelay) return;
+            // Standalone lab scenes have no RunController.
+            if (ManagedRun || Time.time - deathTime < retryDelay) return;
             retryPanel.SetActive(true);
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
                 SceneManager.LoadScene(gameObject.scene.buildIndex);

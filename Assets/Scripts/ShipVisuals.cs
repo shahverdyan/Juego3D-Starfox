@@ -19,6 +19,13 @@ public class ShipVisuals : MonoBehaviour
 
     void Awake() => ship = GetComponent<MoveShip>();
 
+    public void ResetPose()
+    {
+        nose = noseRate = Vector2.zero;
+        tilt = tiltRate = 0f;
+        flightPivot.localRotation = rollPivot.localRotation = Quaternion.identity;
+    }
+
     void LateUpdate()
     {
         Vector2 steering = ship.Steering;

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 // Read the ray after ShipAim has projected the pointer from the final camera pose.
 [DefaultExecutionOrder(110)]
 [RequireComponent(typeof(ShipAim), typeof(PlayerHealth), typeof(AudioSource))]
-public class PlayerWeapons : MonoBehaviour
+public class PlayerWeapons : MonoBehaviour, ILaserReceiver
 {
     [Header("Targeting")]
     [SerializeField] InputActionAsset controls;
@@ -17,6 +17,8 @@ public class PlayerWeapons : MonoBehaviour
     [SerializeField, Min(1)] int laserDamage = 10;
     [SerializeField, Min(1f)] float laserRange = 65f;
     [SerializeField] LineRenderer trace;
+    [SerializeField] LineRenderer secondTrace;
+    [SerializeField, Min(0.01f)] float muzzleSpacing = 0.36f;
     [SerializeField, Min(0.01f)] float traceDuration = 0.075f;
     [SerializeField] ParticleSystem impactEffect;
     [SerializeField] AudioClip laserSound;
@@ -31,12 +33,16 @@ public class PlayerWeapons : MonoBehaviour
     [SerializeField] AudioClip emptySound;
 
     public int Bombs { get; private set; }
+    public int LaserLevel { get; private set; } = 1;
+    public Transform TempRoot { get; set; }
 
     InputAction attack;
     ShipAim aim;
     PlayerHealth health;
     AudioSource sounds;
     float nextShot, nextBomb, traceUntil, emptyUntil;
+    Vector3 beamDirection;
+    float leftLength, rightLength;
     readonly Collider[] muzzleOverlap = new Collider[1];
 
     void Awake()
@@ -45,16 +51,43 @@ public class PlayerWeapons : MonoBehaviour
         health = GetComponent<PlayerHealth>();
         sounds = GetComponent<AudioSource>();
         attack = controls.FindAction("Player/Attack", true);
+        // The two standalone labs still use the original single-beam scene.
+        if (!secondTrace) secondTrace = Instantiate(trace, trace.transform.parent);
+        ResetLoadout();
+    }
+
+    public void ResetLoadout()
+    {
+        ClearLaser();
+        nextShot = nextBomb = 0f;
         Bombs = Mathf.Clamp(startingBombs, 0, maxBombs);
         UpdateCounter();
     }
 
-    void OnEnable() => attack.Enable();
+    public bool UpgradeLaser()
+    {
+        if (health.Destroyed || LaserLevel == 2) return false;
+        LaserLevel = 2;
+        return true;
+    }
+
+    void ClearLaser()
+    {
+        LaserLevel = 1;
+        trace.enabled = secondTrace.enabled = false;
+    }
+
+    void OnEnable()
+    {
+        health.Died += ClearLaser;
+        attack.Enable();
+    }
 
     void OnDisable()
     {
+        health.Died -= ClearLaser;
         attack.Disable();
-        trace.enabled = false;
+        trace.enabled = secondTrace.enabled = false;
     }
 
     void LateUpdate()
@@ -62,9 +95,7 @@ public class PlayerWeapons : MonoBehaviour
         if (trace.enabled)
         {
             float fade = Mathf.Clamp01((traceUntil - Time.time) / traceDuration);
-            trace.enabled = fade > 0f && !health.Destroyed;
-            trace.widthMultiplier = fade;
-            trace.SetPosition(0, muzzle.position);
+            DrawBeams(fade, secondTrace.enabled);
         }
 
         if (emptyUntil > 0f && Time.time >= emptyUntil) UpdateCounter();
@@ -89,8 +120,34 @@ public class PlayerWeapons : MonoBehaviour
     void FireLaser()
     {
         nextShot = Time.time + 1f / shotsPerSecond;
-        Vector3 origin = muzzle.position;
-        Vector3 direction = ShotDirection(laserRange);
+        // Aim once from the centre. Both emitters share a direction, never a hit result.
+        beamDirection = ShotDirection(laserRange);
+        bool twin = LaserLevel == 2;
+        Vector3 offset = twin ? muzzle.right * (muzzleSpacing * 0.5f) : Vector3.zero;
+        leftLength = CastBeam(muzzle.position - offset, beamDirection);
+        if (twin) rightLength = CastBeam(muzzle.position + offset, beamDirection);
+        DrawBeams(1f, twin);
+        traceUntil = Time.time + traceDuration;
+        sounds.PlayOneShot(laserSound);
+    }
+
+    void DrawBeams(float fade, bool twin)
+    {
+        Vector3 offset = twin ? muzzle.right * (muzzleSpacing * 0.5f) : Vector3.zero;
+        Draw(trace, muzzle.position - offset, leftLength, fade);
+        if (twin) Draw(secondTrace, muzzle.position + offset, rightLength, fade);
+    }
+
+    void Draw(LineRenderer beam, Vector3 start, float length, float fade)
+    {
+        beam.enabled = fade > 0f;
+        beam.widthMultiplier = fade;
+        beam.SetPosition(0, start);
+        beam.SetPosition(1, start + beamDirection * length);
+    }
+
+    float CastBeam(Vector3 origin, Vector3 direction)
+    {
         Vector3 end = origin + direction * laserRange;
         Collider obstacle = null;
         if (Physics.OverlapSphereNonAlloc(origin, 0.015f, muzzleOverlap, hitLayers, QueryTriggerInteraction.Collide) > 0)
@@ -107,14 +164,9 @@ public class PlayerWeapons : MonoBehaviour
         if (obstacle)
         {
             obstacle.GetComponentInParent<EnemyHealth>()?.TakeDamage(laserDamage, end);
-            Instantiate(impactEffect, end, Quaternion.identity);
+            Instantiate(impactEffect, end, Quaternion.identity, TempRoot);
         }
-        trace.SetPosition(0, origin);
-        trace.SetPosition(1, end);
-        trace.widthMultiplier = 1f;
-        trace.enabled = true;
-        traceUntil = Time.time + traceDuration;
-        sounds.PlayOneShot(laserSound);
+        return Vector3.Distance(origin, end);
     }
 
     void TryLaunchBomb()
@@ -133,7 +185,7 @@ public class PlayerWeapons : MonoBehaviour
         Bombs--;
         UpdateCounter();
         Quaternion heading = Quaternion.LookRotation(ShotDirection(bombPrefab.Range));
-        Bomb bomb = Instantiate(bombPrefab, muzzle.position, heading);
+        Bomb bomb = Instantiate(bombPrefab, muzzle.position, heading, TempRoot);
         bomb.Launch(hitLayers);
         sounds.PlayOneShot(launchSound);
     }

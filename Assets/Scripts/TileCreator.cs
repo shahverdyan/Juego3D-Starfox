@@ -1,27 +1,66 @@
 using UnityEngine;
 
+// The children of this object belong to the current run only (blocks and arches).
 public class TileCreator : MonoBehaviour
 {
-    [SerializeField] GameObject[] tiles;
-    [SerializeField] Transform player;
-    [SerializeField, Min(10f)] float previewDistance = 120f;
-
-    const float TileLength = 10f;
-    float nextZ = 15f;
-
-    void Start() => FillAhead();
-    void FixedUpdate() => FillAhead();
-
-    void FillAhead()
+    [System.Serializable]
+    struct Entry
     {
-        while (transform.position.z + nextZ < player.position.z + previewDistance)
+        public LevelBlock block;
+        public bool mirror;
+    }
+
+    [SerializeField] Entry[] blocks;
+    [SerializeField, Min(30)] float previewDistance = 120f;
+
+    PlayerHealth player;
+    Transform tempRoot, view;
+    int next;
+
+    public int Count => blocks.Length;
+    public float StartZ(int index) => transform.position.z + index * LevelBlock.Length;
+
+    public void Begin(PlayerHealth ship, Transform temporary, Transform cameraTransform, int firstBlock)
+    {
+        player = ship;
+        tempRoot = temporary;
+        view = cameraTransform;
+        next = firstBlock;
+        LoadAhead();
+    }
+
+    public void Clear()
+    {
+        player = null;
+        ClearChildren(transform);
+    }
+
+    public static void ClearChildren(Transform root)
+    {
+        // Destroy is deferred. Disable colliders and wave triggers before moving the ship.
+        foreach (Transform child in root)
         {
-            GameObject prefab = tiles[Random.Range(0, tiles.Length)];
-            GameObject tile = Instantiate(prefab, transform.position + Vector3.forward * nextZ,
-                transform.rotation, transform);
-            foreach (var rock in tile.GetComponentsInChildren<RockHazard>())
-                rock.Track(player);
-            nextZ += TileLength;
+            child.gameObject.SetActive(false);
+            Destroy(child.gameObject);
+        }
+    }
+
+    void Update()
+    {
+        if (player && !player.Destroyed) LoadAhead();
+    }
+
+    void LoadAhead()
+    {
+        float limit = player.transform.position.z + previewDistance;
+        while (next < Count && StartZ(next) <= limit)
+        {
+            Entry entry = blocks[next];
+            var position = new Vector3(0, 0, StartZ(next));
+            LevelBlock block = Instantiate(entry.block, position, Quaternion.identity, transform);
+            block.Setup(player, tempRoot, entry.mirror);
+            block.gameObject.AddComponent<TileDestroy>().Track(view);
+            next++;
         }
     }
 }
