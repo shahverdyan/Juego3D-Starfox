@@ -121,4 +121,123 @@ public class Phase3BBuilderTests
         Phase3BBuilder.BuildAll(false);
         foreach (string p in paths) Assert.AreEqual(before[p], Hash(p), p);
     }
+
+    // ---------- Block templates ----------
+
+    static readonly string[] Templates =
+    {
+        Phase3BBuilder.BlockRocksPath, Phase3BBuilder.BlockDronesPath, Phase3BBuilder.BlockGatePath, Phase3BBuilder.BlockChargePath,
+    };
+
+    const float LimitX = 4f, LimitY = 2.5f, Interior = 3.5f;
+
+    // Obstacle volumes (rocks and solid hazards) of a placed template.
+    static Bounds[] Obstacles(GameObject block) => block.GetComponentsInChildren<Collider>()
+        .Where(c => c.GetComponent<RockHazard>() || c.GetComponent<SolidHazard>()).Select(c => c.bounds).ToArray();
+
+    static bool IsInterior(Bounds b) => b.min.x < Interior && b.max.x > -Interior;
+
+    static bool IsMobile(WaveTrigger wave) => wave.Slots.Any(s => s.prefab &&
+        s.prefab.GetComponent<EnemyBehaviour>() is EnemyBehaviour e && e.Kind != EnemyBehaviour.Mode.Sentry);
+
+    [Test]
+    public void Templates_FreeLaneEverywhere([ValueSource(nameof(Templates))] string path)
+    {
+        Bounds[] obstacles = Obstacles(Place(path));
+        for (float z = 0f; z < LevelBlock.Length; z += 1f)
+        {
+            Bounds[] slice = obstacles.Where(b => b.min.z <= z && b.max.z >= z).ToArray();
+            bool free = false;
+            for (float x = -LimitX; x <= LimitX && !free; x += 0.25f)
+            for (float y = -LimitY; y <= LimitY && !free; y += 0.25f)
+                free = slice.All(b => b.min.x >= x + 1f || b.max.x <= x - 1f || b.min.y >= y + 1f || b.max.y <= y - 1f);
+            Assert.IsTrue(free, $"{path}: no 2x2 lane at z={z}");
+        }
+    }
+
+    [Test]
+    public void Templates_SafeStart([ValueSource(nameof(Templates))] string path)
+    {
+        GameObject block = Place(path);
+        foreach (Bounds b in Obstacles(block).Where(IsInterior))
+            Assert.GreaterOrEqual(b.min.z, 20f, $"{path}: obstacle in the safe start");
+        foreach (WaveTrigger wave in block.GetComponentsInChildren<WaveTrigger>())
+            Assert.That(wave.transform.position.z, Is.InRange(49f, 114f), $"{path}: {wave.name}");
+    }
+
+    [Test]
+    public void Templates_MobileWavesInOpenStretch([ValueSource(nameof(Templates))] string path)
+    {
+        GameObject block = Place(path);
+        Bounds[] interior = Obstacles(block).Where(IsInterior).ToArray();
+        foreach (WaveTrigger wave in block.GetComponentsInChildren<WaveTrigger>().Where(IsMobile))
+        {
+            float z = wave.transform.position.z, from = z - 29f, to = z + 56f;
+            foreach (Bounds b in interior)
+                Assert.IsTrue(b.max.z < from || b.min.z > to, $"{path}: obstacle at z={b.center.z} inside {wave.name} window");
+        }
+    }
+
+    [TestCase(Phase3BBuilder.BlockRocksPath, Pickup.Kind.Laser, EnemyBehaviour.Mode.Scout)]
+    [TestCase(Phase3BBuilder.BlockDronesPath, Pickup.Kind.Shield, EnemyBehaviour.Mode.Scout)]
+    [TestCase(Phase3BBuilder.BlockGatePath, Pickup.Kind.Bomb, EnemyBehaviour.Mode.Sentry)]
+    [TestCase(Phase3BBuilder.BlockChargePath, Pickup.Kind.Shield, EnemyBehaviour.Mode.Charger)]
+    public void Templates_PrizesAsSpecified(string path, Pickup.Kind kind, EnemyBehaviour.Mode carrier)
+    {
+        var drops = Load(path).GetComponentsInChildren<WaveTrigger>().SelectMany(w => w.Slots).Where(s => s.drop).ToArray();
+        Assert.AreEqual(1, drops.Length, path);
+        Assert.AreEqual(kind, drops[0].drop.Type);
+        Assert.AreEqual(carrier, drops[0].prefab.GetComponent<EnemyBehaviour>().Kind);
+    }
+
+    [Test]
+    public void Templates_BeaconsHaveNoColliders([ValueSource(nameof(Templates))] string path)
+    {
+        GameObject block = Place(path);
+        Assert.IsNotNull(block.GetComponent<LevelBlock>());
+        foreach (Transform child in block.transform)
+        {
+            if (child.name.StartsWith("Beacon") || child.name.StartsWith("Far"))
+                Assert.IsEmpty(child.GetComponentsInChildren<Collider>(), child.name);
+            if (child.name.StartsWith("Pillar"))
+                Assert.That(child.position.z, Is.InRange(20f, 130f), child.name);
+        }
+    }
+
+    // ---------- LabBlocks ----------
+
+    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+
+    [Test]
+    public void LabBlocks_NotInBuildAndSampleSceneUnchanged()
+    {
+        string before = Hash(SampleScenePath);
+        Phase3BBuilder.BuildAll(false);
+        Assert.AreEqual(before, Hash(SampleScenePath));
+        Assert.IsFalse(EditorBuildSettings.scenes.Any(s => s.path == Phase3BBuilder.LabBlocksPath));
+    }
+
+    [Test]
+    public void LabBlocks_RunnerWired()
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(Phase3BBuilder.LabBlocksPath,
+            UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        try
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            LabBlockRunner runner = roots.Select(r => r.GetComponentInChildren<LabBlockRunner>(true)).First(r => r);
+            var so = new SerializedObject(runner);
+            Assert.IsNotNull(so.FindProperty("player").objectReferenceValue, "player");
+            Assert.IsNotNull(so.FindProperty("arch").objectReferenceValue, "arch");
+            Assert.AreEqual(6, so.FindProperty("entries").arraySize);
+            foreach (TileCreator tiles in roots.SelectMany(r => r.GetComponentsInChildren<TileCreator>(true)))
+                Assert.IsFalse(tiles.enabled, "TileCreator");
+            foreach (CombatWave wave in roots.SelectMany(r => r.GetComponentsInChildren<CombatWave>(true)))
+                Assert.IsFalse(wave.enabled, "CombatWave");
+        }
+        finally
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+        }
+    }
 }

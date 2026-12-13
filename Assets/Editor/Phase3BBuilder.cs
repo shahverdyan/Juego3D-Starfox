@@ -24,14 +24,24 @@ public static class Phase3BBuilder
     public const string GateLowPath = LevelFolder + "/GateLow.prefab";
     public const string HazardPillarPath = LevelFolder + "/HazardPillar.prefab";
     public const string CheckpointArchPath = LevelFolder + "/CheckpointArch.prefab";
+    public const string BlockRocksPath = LevelFolder + "/BlockRocks.prefab";
+    public const string BlockDronesPath = LevelFolder + "/BlockDrones.prefab";
+    public const string BlockGatePath = LevelFolder + "/BlockGate.prefab";
+    public const string BlockChargePath = LevelFolder + "/BlockCharge.prefab";
+    public const string LabBlocksPath = "Assets/Scenes/LabBlocks.unity";
 
     public static readonly string[] GeneratedPrefabs =
     {
         SupplyRingPath, LaserUpgradePath, BombCellPath, ShieldBurstPath, LaserBurstPath, BombBurstPath,
         GateHighPath, GateLowPath, HazardPillarPath, CheckpointArchPath,
+        BlockRocksPath, BlockDronesPath, BlockGatePath, BlockChargePath,
     };
 
     const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
+    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+    const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
+    static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
+    static readonly string[] FarRockPaths = { "Assets/Prefabs/asteroid6.prefab", "Assets/Prefabs/asteroid7.prefab", "Assets/Prefabs/asteroid11.prefab" };
     const int DefaultLayer = 0, HazardLayer = 7, PickupLayer = 10;
 
     struct Palette { public Material graphite, ivory, green, cyan, violet, stripe, arch; }
@@ -79,7 +89,14 @@ public static class Phase3BBuilder
         Save(GateLowPath, root => BuildGate(root, p, -1.2f));
         Save(HazardPillarPath, root => BuildPillar(root, p));
         Save(CheckpointArchPath, root => BuildArch(root, p));
+
+        var blocks = new[]
+        {
+            Save(BlockRocksPath, BuildRocks), Save(BlockDronesPath, BuildDrones),
+            Save(BlockGatePath, BuildGateBlock), Save(BlockChargePath, BuildCharge),
+        };
         AssetDatabase.SaveAssets();
+        BuildLabBlocks(blocks);
     }
 
     // ---------- Materials ----------
@@ -302,5 +319,167 @@ public static class Phase3BBuilder
 
         Set(Get<CheckpointArch>(root), ("lights", lights.Cast<Object>().ToArray()), ("wave", wave), ("voice", voice),
             ("crossClip", Asset<AudioClip>(LevelSounds.CheckpointPath)));
+    }
+
+    // ---------- Block templates (local z: 0 at entry, 150 at exit; x/y 0 on the rail) ----------
+
+    static EnemyHealth Enemy(string path) => Asset<GameObject>(path).GetComponent<EnemyHealth>();
+    static Pickup Prize(string path) => Asset<GameObject>(path).GetComponent<Pickup>();
+
+    // Root setup and what every template shares: harmless entry/exit beacons at x = +-5.5 and far decor.
+    static void BlockFrame(GameObject root)
+    {
+        root.layer = DefaultLayer;
+        foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
+        Get<LevelBlock>(root);
+        GameObject beacon = Asset<GameObject>(BeaconPath);
+        foreach (float z in new[] { 5f, 145f })
+        foreach (int side in new[] { -1, 1 })
+            Instance(beacon, $"Beacon{(z < 75f ? "In" : "Out")}{(side < 0 ? "L" : "R")}", root.transform,
+                new Vector3(side * 5.5f, -1.5f, z), Vector3.zero, Vector3.one);
+        (float x, float y, float z, float s)[] far = { (-12f, -3f, 30f, 4f), (13f, 2f, 70f, 5f), (-14f, 3f, 110f, 3.5f), (11f, -4f, 135f, 4.5f) };
+        for (int i = 0; i < far.Length; i++)
+            Instance(Asset<GameObject>(FarRockPaths[i % FarRockPaths.Length]), $"FarRock{i}", root.transform,
+                new Vector3(far[i].x, far[i].y, far[i].z), new Vector3(0f, i * 70f, i * 25f), Vector3.one * far[i].s);
+        Instance(beacon, "FarBeaconL", root.transform, new Vector3(-10f, -2f, 90f), Vector3.zero, Vector3.one * 3f);
+        Instance(beacon, "FarBeaconR", root.transform, new Vector3(10f, -2f, 20f), Vector3.zero, Vector3.one * 3f);
+    }
+
+    static void Pillars(GameObject root, params float[] zs)
+    {
+        GameObject pillar = Asset<GameObject>(HazardPillarPath);
+        foreach (float z in zs)
+        foreach (int side in new[] { -1, 1 })
+            Instance(pillar, $"Pillar{z:0}{(side < 0 ? "L" : "R")}", root.transform, new Vector3(side * 4.6f, 0f, z), Vector3.zero, Vector3.one);
+    }
+
+    static void Rock(GameObject root, string name, int kind, Vector3 at, float scale) =>
+        Instance(Asset<GameObject>(RockPaths[kind % RockPaths.Length]), name, root.transform, at,
+            new Vector3(at.z * 7f % 360f, at.x * 40f % 360f, 0f), Vector3.one * scale);
+
+    static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
+    {
+        GameObject node = Node($"Wave{z:0}", root.transform, new Vector3(0f, 0f, z), DefaultLayer);
+        var so = new SerializedObject(Get<WaveTrigger>(node));
+        SerializedProperty list = so.FindProperty("slots");
+        list.arraySize = slots.Length;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            SerializedProperty slot = list.GetArrayElementAtIndex(i);
+            slot.FindPropertyRelative("prefab").objectReferenceValue = slots[i].prefab;
+            slot.FindPropertyRelative("position").vector2Value = slots[i].position;
+            slot.FindPropertyRelative("drop").objectReferenceValue = slots[i].drop;
+        }
+        so.FindProperty("spawnDistance").floatValue = 29f;
+        so.FindProperty("minAhead").floatValue = 6f;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Four rows of rocks alternating sides (each leaves the other side open), then a Scout pair whose
+    // first Scout carries the laser upgrade.
+    static void BuildRocks(GameObject root)
+    {
+        BlockFrame(root);
+        float[] rows = { 25f, 40f, 55f, 70f };
+        for (int r = 0; r < rows.Length; r++)
+        {
+            float side = r % 2 == 0 ? -1f : 1f;
+            Rock(root, $"Row{r}A", r, new Vector3(side * 3.1f, 1.3f, rows[r]), 1.6f);
+            Rock(root, $"Row{r}B", r + 1, new Vector3(side * 3.1f, -1.3f, rows[r] + 1.5f), 1.6f);
+            Rock(root, $"Row{r}C", r + 2, new Vector3(side * 1.1f, 0.2f * (r - 1.5f), rows[r] + 0.8f), 1.6f);
+        }
+        Pillars(root, 30f, 62f);
+        Wave(root, 114f, (Enemy(Phase2BBuilder.ScoutPath), new Vector2(-2.5f, 1.2f), Prize(LaserUpgradePath)),
+            (Enemy(Phase2BBuilder.ScoutPath), new Vector2(2.5f, -1.2f), null));
+    }
+
+    // Two Scout crossings at different heights; no rocks in the flight space, the waves cover the stretch.
+    static void BuildDrones(GameObject root)
+    {
+        BlockFrame(root);
+        Pillars(root, 35f, 95f);
+        Wave(root, 49f, (Enemy(Phase2BBuilder.ScoutPath), new Vector2(-2.5f, 1.5f), Prize(SupplyRingPath)),
+            (Enemy(Phase2BBuilder.ScoutPath), new Vector2(2.5f, 1.5f), null));
+        Wave(root, 114f, (Enemy(Phase2BBuilder.ScoutPath), new Vector2(-2.5f, -1.5f), null),
+            (Enemy(Phase2BBuilder.ScoutPath), new Vector2(2.5f, -1.5f), null));
+    }
+
+    // High then low gate with a Sentry between them carrying a bomb cell.
+    static void BuildGateBlock(GameObject root)
+    {
+        BlockFrame(root);
+        Instance(Asset<GameObject>(GateHighPath), "GateHigh", root.transform, new Vector3(0f, 0f, 45f), Vector3.zero, Vector3.one);
+        Instance(Asset<GameObject>(GateLowPath), "GateLow", root.transform, new Vector3(0f, 0f, 100f), Vector3.zero, Vector3.one);
+        Pillars(root, 25f, 72f, 125f);
+        Wave(root, 72f, (Enemy(Phase2BBuilder.SentryPath), new Vector2(2.8f, -1.8f), Prize(BombCellPath)));
+    }
+
+    // A Charger carrying a supply ring, then a calm recovery stretch with one Scout.
+    static void BuildCharge(GameObject root)
+    {
+        BlockFrame(root);
+        Pillars(root, 128f);
+        Wave(root, 49f, (Enemy(Phase2BBuilder.ChargerPath), Vector2.zero, Prize(SupplyRingPath)));
+        Wave(root, 114f, (Enemy(Phase2BBuilder.ScoutPath), new Vector2(-2.5f, 0.5f), null));
+    }
+
+    // ---------- LabBlocks ----------
+
+    // Generated once as a copy of today's SampleScene (before A's F3 work); later builds only rewire the runner.
+    static void BuildLabBlocks(GameObject[] blocks)
+    {
+        if (!File.Exists(LabBlocksPath))
+        {
+            File.Copy(SampleScenePath, LabBlocksPath);
+            AssetDatabase.ImportAsset(LabBlocksPath, ImportAssetOptions.ForceUpdate);
+        }
+
+        SceneSetup[] previous = EditorSceneManager.GetSceneManagerSetup();
+        bool labOpen = previous.Any(s => s.path == LabBlocksPath);
+        if (labOpen) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        var scene = EditorSceneManager.OpenScene(LabBlocksPath, OpenSceneMode.Additive);
+        try
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            foreach (TileCreator tiles in roots.SelectMany(r => r.GetComponentsInChildren<TileCreator>(true))) tiles.enabled = false;
+            foreach (CombatWave wave in roots.SelectMany(r => r.GetComponentsInChildren<CombatWave>(true))) wave.enabled = false;
+            PlayerHealth player = roots.Select(r => r.GetComponentInChildren<PlayerHealth>(true)).FirstOrDefault(h => h)
+                ?? throw new InvalidOperationException("LabBlocks: no PlayerHealth found");
+
+            GameObject runnerGo = roots.FirstOrDefault(r => r.name == "LabBlockRunner");
+            if (!runnerGo)
+            {
+                runnerGo = new GameObject("LabBlockRunner");
+                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(runnerGo, scene);
+            }
+            var runner = Get<LabBlockRunner>(runnerGo);
+            var so = new SerializedObject(runner);
+            so.FindProperty("player").objectReferenceValue = player;
+            so.FindProperty("arch").objectReferenceValue = Asset<GameObject>(CheckpointArchPath).GetComponent<CheckpointArch>();
+            // R, D, (arch 1) G, C, (arch 2) R' and a mirrored D to fly out of the second checkpoint.
+            (GameObject block, bool mirror, int arch)[] entries =
+            {
+                (blocks[0], false, 0), (blocks[1], false, 0), (blocks[2], false, 1),
+                (blocks[3], false, 0), (blocks[0], true, 2), (blocks[1], true, 0),
+            };
+            SerializedProperty list = so.FindProperty("entries");
+            list.arraySize = entries.Length;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                SerializedProperty e = list.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("block").objectReferenceValue = entries[i].block.GetComponent<LevelBlock>();
+                e.FindPropertyRelative("mirror").boolValue = entries[i].mirror;
+                e.FindPropertyRelative("checkpointBefore").intValue = entries[i].arch;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(scene, true);
+        }
+        if (labOpen && !Application.isBatchMode) EditorSceneManager.RestoreSceneManagerSetup(previous);
     }
 }

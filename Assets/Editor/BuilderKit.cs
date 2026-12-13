@@ -36,6 +36,31 @@ internal static class BuilderKit
     // Marks an object (and so its subtree root) as part of the current build.
     public static void Keep(Transform t) => touched.Add(t);
 
+    // Keeps a whole subtree (a nested prefab instance must never lose its own children).
+    public static void KeepTree(Transform t)
+    {
+        foreach (Transform node in t.GetComponentsInChildren<Transform>(true)) touched.Add(node);
+    }
+
+    // Nested prefab instance reused by name, so a rebuild keeps its file ids.
+    public static GameObject Instance(GameObject prefab, string name, Transform parent, Vector3 position, Vector3 euler, Vector3 scale)
+    {
+        Transform existing = parent.Find(name);
+        GameObject go = existing && PrefabUtility.GetCorrespondingObjectFromSource(existing.gameObject) == prefab
+            ? existing.gameObject : null;
+        if (!go)
+        {
+            if (existing) Object.DestroyImmediate(existing.gameObject);
+            go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = name;
+        }
+        go.transform.localPosition = position;
+        go.transform.localEulerAngles = euler;
+        go.transform.localScale = scale;
+        KeepTree(go.transform);
+        return go;
+    }
+
     // Unity objects override ==, so no ?? here: a missing component is a "fake null".
     public static T Get<T>(GameObject go) where T : Component
     {
