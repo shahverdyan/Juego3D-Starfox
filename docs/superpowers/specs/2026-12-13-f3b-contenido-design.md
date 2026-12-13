@@ -177,7 +177,7 @@ son decorado sin collider.
 | Plantilla | Contenido (z local) | Premio garantizado |
 |---|---|---|
 | `BlockRocks` | 3–4 filas de rocas que obligan a moverse en X, alternando lados, y una pareja de Scouts | `LaserUpgrade` en el primer Scout |
-| `BlockDrones` | 2–3 oleadas de Scouts cruzando a alturas distintas y alguna roca aislada | `SupplyRing` |
+| `BlockDrones` | 2 oleadas de Scouts cruzando a alturas distintas, sin rocas en el espacio de vuelo (las ventanas de oleada ocupan todo el tramo) | `SupplyRing` |
 | `BlockGate` | Dos compuertas (abertura alta y baja) y una Sentry sobre roca entre ambas | `BombCell` en la Sentry |
 | `BlockCharge` | Una oleada de Chargers (1–2) y luego 40–50 u de recuperación con una pareja de Scouts | `SupplyRing` |
 
