@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using State = BossController.State;
+
+public class BossControllerTests
+{
+    const float Step = 0.02f;
+    // Default cycle: entry 4, warning 1.1, fan 3 volleys every 0.45 + 0.3 recovery, plates 0.35, exposed 4.
+    const float FanDone = 4f + 1.1f + 0.9f + 0.05f;
+
+    readonly List<Object> spawned = new List<Object>();
+    BossController boss;
+    EnemyHealth core;
+    Collider coreCollider;
+    Transform plateL, tempRoot;
+    PlayerHealth player;
+
+    T Track<T>(T obj) where T : Object { spawned.Add(obj); return obj; }
+
+    GameObject Child(string name, Transform parent, Vector3 local)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = local;
+        return go;
+    }
+
+    static EnemyHealth Health(GameObject go, int max)
+    {
+        var health = go.AddComponent<EnemyHealth>();
+        var so = new SerializedObject(health);
+        so.FindProperty("maxHealth").intValue = max;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return TestUtil.Awake(health);
+    }
+
+    Transform Plate(string name, Transform parent, float x)
+    {
+        GameObject plate = Child(name, parent, new Vector3(x, 0f, -1.2f));
+        Health(plate, 100000);
+        plate.AddComponent<BoxCollider>().isTrigger = true;
+        TestUtil.Awake(plate.AddComponent<ArmorPlate>());
+        return plate.transform;
+    }
+
+    [SetUp]
+    public void Build()
+    {
+        player = Track(TestUtil.AliveShip()).GetComponent<PlayerHealth>();
+        tempRoot = Track(new GameObject("TempRoot")).transform;
+        var shot = Track(new GameObject("Shot")).AddComponent<EnemyShot>();
+
+        GameObject root = Track(new GameObject("Warden"));
+        boss = root.AddComponent<BossController>();
+        var telegraph = root.AddComponent<EnemyTelegraph>();
+        Transform visual = Child("Visual", root.transform, Vector3.zero).transform;
+        Transform crown = Child("Crown", visual, Vector3.zero).transform;
+        GameObject coreGo = Child("Core", root.transform, Vector3.zero);
+        core = Health(coreGo, 1100);
+        coreCollider = coreGo.AddComponent<SphereCollider>();
+        plateL = Plate("PlateL", root.transform, -0.8f);
+        Transform plateR = Plate("PlateR", root.transform, 0.8f);
+        Transform muzzle = Child("Muzzle0", root.transform, new Vector3(0f, 0f, -1.5f)).transform;
+
+        var so = new SerializedObject(boss);
+        so.FindProperty("core").objectReferenceValue = core;
+        so.FindProperty("coreCollider").objectReferenceValue = coreCollider;
+        so.FindProperty("crown").objectReferenceValue = crown;
+        so.FindProperty("visual").objectReferenceValue = visual;
+        so.FindProperty("telegraph").objectReferenceValue = telegraph;
+        so.FindProperty("shotPrefab").objectReferenceValue = shot;
+        SerializedProperty plates = so.FindProperty("plates");
+        plates.arraySize = 2;
+        plates.GetArrayElementAtIndex(0).objectReferenceValue = plateL;
+        plates.GetArrayElementAtIndex(1).objectReferenceValue = plateR;
+        SerializedProperty muzzles = so.FindProperty("muzzles");
+        muzzles.arraySize = 1;
+        muzzles.GetArrayElementAtIndex(0).objectReferenceValue = muzzle;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    [TearDown]
+    public void Clear()
+    {
+        foreach (Object obj in spawned) if (obj) Object.DestroyImmediate(obj);
+        spawned.Clear();
+    }
+
+    void Setup() => boss.Setup(player, tempRoot);
+
+    void Run(float seconds)
+    {
+        for (float t = 0f; t < seconds - 1e-4f; t += Step) boss.Tick(Step);
+    }
+
+    [Test]
+    public void WaitsUntilSetup()
+    {
+        Run(10f);
+        Assert.AreEqual(State.Waiting, boss.Current);
+        Assert.AreEqual(0, tempRoot.childCount);
+    }
+
+    [Test]
+    public void EntryIsInvulnerableAndEndsAt36()
+    {
+        Setup();
+        Run(2f);
+        Assert.AreEqual(State.Entering, boss.Current);
+        Assert.IsFalse(coreCollider.enabled);
+        Assert.IsFalse(boss.Vulnerable);
+        Run(2.1f);
+        Assert.AreEqual(36f, boss.transform.position.z, 0.01f);
+        Assert.AreEqual(State.Warning, boss.Current);
+    }
+
+    [Test]
+    public void SetupTwiceDoesNotRestart()
+    {
+        Setup();
+        Run(2f);
+        Setup();
+        Run(2.1f);
+        Assert.AreEqual(State.Warning, boss.Current);
+    }
+
+    [Test]
+    public void FirstCycleFansThenOpens()
+    {
+        Setup();
+        Run(FanDone);
+        Assert.AreEqual(24, boss.ShotsFired); // 3 volleys × 8 slots outside the gap
+        Assert.AreEqual(24, tempRoot.childCount);
+        Run(0.4f);
+        Assert.AreEqual(State.Opening, boss.Current);
+    }
+
+    [Test]
+    public void CoreColliderOnlyWhileExposed()
+    {
+        Setup();
+        bool sawExposed = false;
+        for (float t = 0f; t < 12f; t += Step)
+        {
+            boss.Tick(Step);
+            Assert.AreEqual(boss.Current == State.Exposed, coreCollider.enabled, $"t={t:F2} {boss.Current}");
+            Assert.AreEqual(boss.Current == State.Exposed, boss.Vulnerable);
+            sawExposed |= boss.Current == State.Exposed;
+        }
+        Assert.IsTrue(sawExposed);
+    }
+
+    [Test]
+    public void SecondAttackIsABurstOfFive()
+    {
+        Setup();
+        Run(FanDone);
+        Assert.AreEqual(24, boss.ShotsFired);
+        Run(14f - FanDone);
+        Assert.AreEqual(29, boss.ShotsFired);
+    }
+
+    [Test]
+    public void FuryShortensWarning()
+    {
+        Setup();
+        core.TakeDamage(550, Vector3.zero);
+        Assert.IsTrue(boss.Fury);
+        Assert.AreEqual(0.5f, boss.HealthFraction, 1e-4f);
+        Run(4.02f);
+        Assert.AreEqual(State.Warning, boss.Current);
+        Run(0.78f);
+        Assert.AreEqual(State.Warning, boss.Current);
+        Run(0.08f);
+        Assert.AreEqual(State.Attacking, boss.Current);
+        Run(0.45f * 3 + 0.05f);
+        Assert.AreEqual(32, boss.ShotsFired); // 4 volleys in fury
+    }
+
+    [Test]
+    public void NoShotsWhilePlayerDestroyed()
+    {
+        Setup();
+        Run(4.5f);
+        Assert.AreEqual(State.Warning, boss.Current);
+        player.TakeDamage(player.MaxShield, Vector3.zero);
+        Run(10f);
+        Assert.AreEqual(0, boss.ShotsFired);
+        Assert.AreEqual(State.Resting, boss.Current);
+    }
+
+    [Test]
+    public void DefeatedFiresOnceAfterTwoSeconds()
+    {
+        Setup();
+        Run(4f);
+        int count = 0;
+        boss.Defeated += () => count++;
+        boss.OnCoreDied();
+        Assert.AreEqual(State.Dying, boss.Current);
+        Assert.IsTrue(player.Protected);
+        Assert.AreEqual(0f, boss.HealthFraction);
+        Run(1.9f);
+        Assert.AreEqual(0, count);
+        Run(0.2f);
+        Assert.AreEqual(1, count);
+        boss.OnCoreDied();
+        Run(5f);
+        Assert.AreEqual(1, count);
+        Assert.AreEqual(State.Defeated, boss.Current);
+    }
+
+    [Test]
+    public void CoreDeathDuringOpeningStillDefeatsOnce()
+    {
+        Setup();
+        Run(FanDone + 0.4f);
+        Assert.AreEqual(State.Opening, boss.Current);
+        int count = 0;
+        boss.Defeated += () => count++;
+        boss.OnCoreDied();
+        Run(2.1f);
+        Assert.AreEqual(1, count);
+        Assert.AreEqual(State.Defeated, boss.Current);
+        Assert.IsFalse(coreCollider.enabled);
+    }
+
+    [Test]
+    public void DestroyMidCycleIsSilent()
+    {
+        Setup();
+        Run(FanDone + 1f);
+        Assert.AreEqual(State.Exposed, boss.Current);
+        Object.DestroyImmediate(boss);
+        var died = (Delegate)typeof(EnemyHealth).GetField("Died", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(core);
+        Assert.DoesNotThrow(() => died?.DynamicInvoke());
+    }
+
+    [Test]
+    public void PlateBlocksWithoutDamagingCore()
+    {
+        var plate = plateL.GetComponent<EnemyHealth>();
+        Assert.IsTrue(plate.TakeDamage(10, Vector3.zero));
+        Assert.AreEqual(1, plateL.GetComponent<ArmorPlate>().Blocks);
+        Assert.AreEqual(1100, core.Health);
+    }
+}
