@@ -8,6 +8,8 @@ public class EnemyHitReaction : MonoBehaviour
     [SerializeField] Renderer[] flashRenderers;
     [SerializeField] Transform visual;
     [SerializeField, ColorUsage(false, true)] Color flashColor = Color.white * 2.5f;
+    [Tooltip("Emission the parts return to after a flash: black for plain hulls, the glow for the boss core.")]
+    [SerializeField, ColorUsage(false, true)] Color restColor = Color.black;
     [SerializeField, Min(0.01f)] float flashTime = 0.08f;
     [SerializeField, Min(0f)] float joltAmplitude = 0.12f;
     [SerializeField, Min(0.01f)] float joltTime = 0.15f;
@@ -18,6 +20,17 @@ public class EnemyHitReaction : MonoBehaviour
     float flashUntil, joltStart = -1f;
     bool flashing;
     Vector3 rest, joltDirection;
+
+    // The boss core changes its resting glow when it enters fury.
+    public Color RestColor
+    {
+        get => restColor;
+        set
+        {
+            restColor = value;
+            if (!flashing) SetFlash(value);
+        }
+    }
 
     void Awake()
     {
@@ -44,7 +57,7 @@ public class EnemyHitReaction : MonoBehaviour
     {
         if (flashing && Time.time >= flashUntil)
         {
-            SetFlash(Color.black);
+            SetFlash(restColor);
             flashing = false;
         }
 
@@ -63,6 +76,7 @@ public class EnemyHitReaction : MonoBehaviour
     void SetFlash(Color color)
     {
         if (flashRenderers == null) return;
+        block ??= new MaterialPropertyBlock();
         foreach (Renderer part in flashRenderers)
         {
             if (!part) continue;

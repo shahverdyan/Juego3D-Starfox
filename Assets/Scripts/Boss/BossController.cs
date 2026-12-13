@@ -1,0 +1,445 @@
+using System;
+using UnityEngine;
+
+// The Warden: enters, then loops warning → attack (fan / burst, alternating) → plates open → core exposed →
+// plates close → rest, until its core dies. Then a chain of explosions and one Defeated event.
+// A instantiates it at the arena and calls Setup once (contract: docs/superpowers/specs/2026-12-13-f4-contrato-a-b.md).
+// The cycle runs on a plain timer in Tick (no coroutines), so destruction or a dead player cut it cleanly
+// and EditMode tests can drive it by hand.
+[DisallowMultipleComponent]
+public class BossController : MonoBehaviour
+{
+    public enum State { Waiting, Entering, Warning, Attacking, Opening, Exposed, Closing, Resting, Dying, Defeated }
+
+    [Header("Parts")]
+    [SerializeField] EnemyHealth core;
+    [SerializeField] Collider coreCollider;
+    [Tooltip("Left plate first. They slide outwards in X to expose the core.")]
+    [SerializeField] Transform[] plates = new Transform[0];
+    [SerializeField] Transform crown;
+    [SerializeField] Transform visual;
+    [SerializeField] EnemyTelegraph telegraph;
+    [SerializeField] Transform[] muzzles = new Transform[0];
+    [SerializeField] EnemyShot shotPrefab;
+
+    [Header("Audio and effects")]
+    [SerializeField] AudioSource voice;
+    [SerializeField] AudioClip enterClip;
+    [SerializeField] AudioClip openClip;
+    [SerializeField] AudioClip shotClip;
+    [SerializeField] AudioClip explodeClip;
+    [SerializeField] AudioClip furyClip;
+    [SerializeField] ParticleSystem explosionEffect;
+    [Tooltip("Spawned at a muzzle when it fires; at most once per muzzle per volley.")]
+    [SerializeField] ParticleSystem muzzleFlash;
+
+    [Header("Entry")]
+    [SerializeField] float entryFrom = 140f;
+    [SerializeField] float holdZ = 26f;
+    [SerializeField, Min(0.1f)] float entryTime = 4f;
+
+    [Header("Cycle")]
+    [SerializeField, Min(0.1f)] float warnTime = 0.9f;
+    [SerializeField, Min(0.05f)] float plateTime = 0.3f;
+    [SerializeField, Min(0f)] float plateTravel = 1.6f;
+    [SerializeField, Min(0.5f)] float exposedTime = 2.5f;
+    [SerializeField, Min(0f)] float restTime = 0.4f;
+    [SerializeField, Min(0f)] float attackRecovery = 0.3f;
+    [SerializeField, Range(0f, 1f)] float furyAt = 0.5f;
+    [Tooltip("Fury recolours the core's resting glow and the crown lights.")]
+    // Saturated, moderate intensities: a strong orange and a strong red both bloom to white.
+    [SerializeField, ColorUsage(false, true)] Color furyCoreColor = new Color(1f, 0.05f, 0.03f) * 2.2f;
+    [SerializeField, ColorUsage(false, true)] Color furyTipColor = new Color(1f, 0.05f, 0.03f) * 2f;
+    [SerializeField, ColorUsage(false, true)] Color furyWarnColor = new Color(1f, 0.05f, 0.03f) * 8f;
+    [Tooltip("Trim (crown stripes, rim) repainted red in fury.")]
+    [SerializeField] Renderer[] furyRenderers = new Renderer[0];
+    [SerializeField] Color furyTrimColor = new Color(0.85f, 0.08f, 0.05f);
+    [SerializeField, ColorUsage(false, true)] Color furyTrimGlow = new Color(1f, 0.05f, 0.03f) * 1.2f;
+    [SerializeField, Min(1f)] float furySpin = 1.8f;
+    [Tooltip("The core's resting glow is multiplied by this while it is exposed.")]
+    [SerializeField, Min(1f)] float exposedGlow = 1.8f;
+
+    [Header("Fan")]
+    [SerializeField, Min(0.05f)] float fanGap = 0.45f;
+    [SerializeField, Min(1f)] float fanSpeed = 22f;
+    [SerializeField, Min(1)] int fanDamage = 15;
+
+    [Header("Burst")]
+    [SerializeField, Min(0.02f)] float burstGap = 0.16f;
+    [SerializeField, Min(1f)] float burstSpeed = 28f;
+    [SerializeField, Min(1)] int burstDamage = 10;
+
+    [Header("Pressure fire (while the core is exposed: keep moving while aiming)")]
+    [SerializeField, Min(0f)] float pressureDelay = 0.3f;
+    [SerializeField, Min(0.05f)] float pressureGap = 0.5f;
+    [SerializeField, Min(0.05f)] float furyPressureGap = 0.35f;
+    [SerializeField, Min(1f)] float pressureSpeed = 24f;
+    [SerializeField, Min(1)] int pressureDamage = 10;
+
+    [Header("Destruction")]
+    [SerializeField, Min(0.1f)] float dyingTime = 2f;
+    [Tooltip("Seconds between the final blast and Defeated, so the blast is seen and heard before A reacts.")]
+    [SerializeField, Min(0f)] float victoryDelay = 1.5f;
+    [SerializeField, Min(1)] int explosions = 4;
+    [SerializeField, Min(0f)] float protectTime = 4f;
+    [SerializeField, Min(1f)] float finalScale = 3f;
+
+    [Header("Crown")]
+    [SerializeField] float idleSpin = 20f;
+    [SerializeField] float alertSpin = 120f;
+
+    public State Current { get; private set; } = State.Waiting;
+    public bool Vulnerable => Current == State.Exposed;
+    public bool Fury => !coreDead && HealthFraction <= furyAt;
+    public int ShotsFired { get; private set; }
+    public float HealthFraction =>
+        coreDead ? 0f : initialHealth <= 0 ? 1f : !core ? 0f : (float)core.Health / initialHealth;
+
+    public event Action Defeated;
+    public event Action<State> StateChanged;
+
+    PlayerHealth player;
+    Transform tempRoot;
+    Vector3 spawn;
+    Vector3[] plateRest = new Vector3[0];
+    EnemyHitReaction coreReaction;
+    Color calmCore;
+    float timer, warnDuration, clock;
+    float[] lastFlash = new float[0];
+    int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
+    bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
+
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+    bool PlayerDown => !player || player.Destroyed;
+
+    public void Setup(PlayerHealth player, Transform tempRoot)
+    {
+        if (Current != State.Waiting) return;
+        this.player = player;
+        this.tempRoot = tempRoot;
+        spawn = transform.position;
+        // 0 if the core has not woken yet (inactive parent): read again on the first Tick.
+        initialHealth = core ? core.Health : 0;
+        coreReaction = core ? core.GetComponent<EnemyHitReaction>() : null;
+        calmCore = coreReaction ? coreReaction.RestColor : Color.black;
+        if (core) core.Died += OnCoreDied;
+        if (coreCollider) coreCollider.enabled = false;
+
+        lastFlash = new float[muzzles.Length];
+        for (int i = 0; i < lastFlash.Length; i++) lastFlash[i] = float.NegativeInfinity;
+        plateRest = new Vector3[plates.Length];
+        for (int i = 0; i < plates.Length; i++) plateRest[i] = plates[i].localPosition;
+
+        transform.position = spawn + Vector3.forward * entryFrom;
+        Play(enterClip);
+        Enter(State.Entering);
+    }
+
+    void Update() => Tick(Time.deltaTime);
+
+    void OnDestroy()
+    {
+        if (core) core.Died -= OnCoreDied;
+    }
+
+    public void Tick(float dt)
+    {
+        if (Current == State.Waiting || Current == State.Defeated) return;
+        if (initialHealth <= 0 && core) initialHealth = core.Health;
+        timer += dt;
+        clock += dt;
+        Spin(dt);
+        if (!furyShown && Fury) ShowFury();
+
+        switch (Current)
+        {
+            case State.Entering:
+                float k = Mathf.Clamp01(timer / entryTime);
+                transform.position = spawn + Vector3.forward * Mathf.Lerp(entryFrom, holdZ, Mathf.SmoothStep(0f, 1f, k));
+                if (k >= 1f)
+                {
+                    if (PlayerDown) Enter(State.Resting);
+                    else BeginWarning();
+                }
+                break;
+            case State.Warning:
+                if (PlayerDown) Pause();
+                else if (timer >= warnDuration) BeginAttack();
+                break;
+            case State.Attacking:
+                Attack();
+                break;
+            case State.Opening:
+                SetPlates(timer / plateTime);
+                if (timer >= plateTime)
+                {
+                    if (coreCollider) coreCollider.enabled = true;
+                    pressureFired = 0;
+                    Enter(State.Exposed);
+                    CoreGlow();
+                }
+                break;
+            case State.Exposed:
+                PressureFire();
+                if (timer >= exposedTime)
+                {
+                    if (coreCollider) coreCollider.enabled = false;
+                    Enter(State.Closing);
+                    CoreGlow();
+                }
+                break;
+            case State.Closing:
+                SetPlates(1f - timer / plateTime);
+                if (timer >= plateTime) Enter(State.Resting);
+                break;
+            case State.Resting:
+                if (!PlayerDown && timer >= restTime) BeginWarning();
+                break;
+            case State.Dying:
+                Die(dt);
+                break;
+        }
+    }
+
+    public void OnCoreDied()
+    {
+        if (!this) return; // destroyed from outside while the core was still alive
+        if (Current == State.Dying || Current == State.Defeated) return;
+        coreDead = true;
+        if (telegraph) telegraph.Stop();
+        if (coreCollider) coreCollider.enabled = false;
+        if (player) player.Protect(protectTime);
+        blasts = 0;
+        finalBlast = false;
+        Enter(State.Dying);
+    }
+
+    void Enter(State next)
+    {
+        Current = next;
+        timer = 0f;
+        StateChanged?.Invoke(next);
+    }
+
+    void ShowFury()
+    {
+        furyShown = true;
+        CoreGlow();
+        if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
+        var block = new MaterialPropertyBlock();
+        foreach (Renderer trim in furyRenderers)
+        {
+            if (!trim) continue;
+            trim.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, furyTrimColor);
+            block.SetColor(EmissionId, furyTrimGlow);
+            trim.SetPropertyBlock(block);
+        }
+        Play(furyClip);
+    }
+
+    // Resting glow of the core: calm or fury colour, brighter while exposed.
+    void CoreGlow()
+    {
+        if (!coreReaction) return;
+        Color baseGlow = furyShown ? furyCoreColor : calmCore;
+        coreReaction.RestColor = Current == State.Exposed ? baseGlow * exposedGlow : baseGlow;
+    }
+
+    void BeginWarning()
+    {
+        warnDuration = BossPattern.WarnTime(warnTime, Fury);
+        if (telegraph) telegraph.Warn(warnDuration);
+        Enter(State.Warning);
+    }
+
+    void Pause()
+    {
+        if (telegraph) telegraph.Stop();
+        Enter(State.Resting);
+    }
+
+    void BeginAttack()
+    {
+        fan = nextIsFan;
+        nextIsFan = !nextIsFan;
+        total = fan ? BossPattern.FanVolleys(Fury) : BossPattern.BurstShots(Fury);
+        fired = 0;
+        float playerX = player.transform.position.x;
+        gapStart = BossPattern.FirstGapStart(playerX);
+        gapDirection = playerX >= 0f ? -1 : 1;
+        Enter(State.Attacking);
+        Attack();
+    }
+
+    void Attack()
+    {
+        if (PlayerDown)
+        {
+            Pause();
+            return;
+        }
+
+        float interval = fan ? fanGap : burstGap;
+        // At most one shot or volley per frame: after a hitch they still arrive spaced.
+        if (fired < total && timer >= fired * interval - 1e-4f)
+        {
+            if (fan) FireVolley();
+            else FireAtPlayer();
+            fired++;
+        }
+        if (fired >= total && timer >= (total - 1) * interval + attackRecovery)
+        {
+            Play(openClip);
+            Enter(State.Opening);
+        }
+    }
+
+    void FireVolley()
+    {
+        Vector3 target = player.transform.position;
+        foreach (float row in BossPattern.RowsY)
+        {
+            target.y = row;
+            for (int slot = 0; slot < BossPattern.Slots; slot++)
+            {
+                if (BossPattern.InGap(slot, gapStart)) continue;
+                target.x = BossPattern.SlotX(slot);
+                Fire(NearestMuzzle(target.x), target, fanSpeed, fanDamage);
+            }
+        }
+        gapStart = BossPattern.NextGapStart(gapStart, ref gapDirection);
+        Play(shotClip);
+    }
+
+    void FireAtPlayer() => FireAtPlayer(burstSpeed, burstDamage);
+
+    void FireAtPlayer(float speed, int damage)
+    {
+        Transform muzzle = muzzles.Length > 0 ? muzzles[nextMuzzle++ % muzzles.Length] : transform;
+        Fire(muzzle, player.transform.position, speed, damage);
+        Play(shotClip);
+    }
+
+    // Single aimed shots while the core is open, so the player cannot stand still and aim.
+    void PressureFire()
+    {
+        if (PlayerDown) return;
+        float gap = Fury ? furyPressureGap : pressureGap;
+        if (timer >= pressureDelay + pressureFired * gap - 1e-4f && pressureDelay + pressureFired * gap < exposedTime)
+        {
+            FireAtPlayer(pressureSpeed, pressureDamage);
+            pressureFired++;
+        }
+    }
+
+    Transform NearestMuzzle(float x)
+    {
+        Transform best = transform;
+        float bestDistance = float.MaxValue;
+        foreach (Transform muzzle in muzzles)
+        {
+            float d = Mathf.Abs(muzzle.position.x - x);
+            if (d < bestDistance) { bestDistance = d; best = muzzle; }
+        }
+        return best;
+    }
+
+    void Fire(Transform muzzle, Vector3 target, float speed, int damage)
+    {
+        EnemyShot shot = Instantiate(shotPrefab, muzzle.position, Quaternion.identity, tempRoot);
+        shot.Launch(target - muzzle.position, speed, damage);
+        ShotsFired++;
+        Flash(muzzle);
+    }
+
+    void Flash(Transform muzzle)
+    {
+        int index = Array.IndexOf(muzzles, muzzle);
+        if (!muzzleFlash || index < 0 || clock - lastFlash[index] < 0.05f) return;
+        lastFlash[index] = clock;
+        Instantiate(muzzleFlash, muzzle.position, Quaternion.identity, tempRoot);
+    }
+
+    void SetPlates(float k)
+    {
+        float open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k));
+        for (int i = 0; i < plates.Length; i++)
+        {
+            if (!plates[i]) continue;
+            float side = plateRest[i].x < 0f ? -1f : 1f;
+            plates[i].localPosition = plateRest[i] + Vector3.right * (side * plateTravel * open);
+        }
+    }
+
+    void Spin(float dt)
+    {
+        if (!crown || Current == State.Dying) return;
+        bool alert = Current == State.Entering || Current == State.Warning || Current == State.Attacking;
+        float spin = (alert ? alertSpin : idleSpin) * (furyShown ? furySpin : 1f);
+        crown.Rotate(0f, 0f, spin * dt, Space.Self);
+    }
+
+    void Die(float dt)
+    {
+        // Plates tumble away while the crown blows up piece by piece.
+        for (int i = 0; i < plates.Length; i++)
+        {
+            if (!plates[i]) continue;
+            float side = plateRest[i].x < 0f ? -1f : 1f;
+            plates[i].localPosition += new Vector3(side * 3f, 1.5f, 1f) * dt;
+            plates[i].Rotate(140f * dt, 0f, side * 220f * dt, Space.Self);
+        }
+
+        float spacing = dyingTime / explosions;
+        while (blasts < explosions && timer >= blasts * spacing)
+        {
+            Blast(BlastPoint(blasts), 1f, 0.5f);
+            blasts++;
+        }
+        if (timer < dyingTime) return;
+
+        if (!finalBlast)
+        {
+            finalBlast = true;
+            Blast(transform.position, finalScale, 1f);
+            if (visual) visual.gameObject.SetActive(false);
+            foreach (Transform plate in plates) if (plate) plate.gameObject.SetActive(false);
+        }
+        if (timer < dyingTime + victoryDelay) return;
+
+        Enter(State.Defeated);
+        Defeated?.Invoke();
+        if (Application.isPlaying) Destroy(gameObject, 1f);
+    }
+
+    Vector3 BlastPoint(int index)
+    {
+        (bool onPlate, int i) = BossPattern.BlastPoint(index, muzzles.Length);
+        if (onPlate) return i < plates.Length && plates[i] ? plates[i].position : transform.position;
+        return i < muzzles.Length && muzzles[i] ? muzzles[i].position : transform.position;
+    }
+
+    void Blast(Vector3 point, float scale, float volume)
+    {
+        if (explosionEffect)
+        {
+            ParticleSystem blast = Instantiate(explosionEffect, point, Quaternion.identity, tempRoot);
+            blast.transform.localScale *= scale;
+        }
+        if (voice && explodeClip)
+        {
+            voice.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
+            voice.PlayOneShot(explodeClip, volume);
+        }
+    }
+
+    void Play(AudioClip clip)
+    {
+        if (!voice || !clip) return;
+        voice.pitch = 1f;
+        voice.PlayOneShot(clip);
+    }
+}
