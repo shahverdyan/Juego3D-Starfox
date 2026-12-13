@@ -68,6 +68,7 @@ Todo está en el [contrato](2026-12-13-f3-contrato-a-b.md). En resumen:
 2. Recorrido fijo con `LevelBlock` (sin `Tile1–4` al azar). Llamar a `Setup` una vez y destruir los bloques
    pasados.
 3. Dos `CheckpointArch` a 900 u y 1800 u, con `Configure` y suscritos a `Crossed`.
-4. Al reconstruir, vaciar `tempRoot`. Retirar o desactivar `CombatWave` en `SampleScene`.
+4. Los bloques son de un solo uso (§2.5). En cada reaparición y salto, destruir los bloques, vaciar `tempRoot`
+   y volver a instanciar los bloques desde el prefab con `Setup`. Retirar o desactivar `CombatWave` en `SampleScene`.
 
 La petición 3 de F2 (`shotParent`) queda cubierta: el bloque llama a `SetShotParent(tempRoot)`.

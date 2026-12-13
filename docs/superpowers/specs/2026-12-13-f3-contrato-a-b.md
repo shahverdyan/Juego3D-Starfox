@@ -96,14 +96,24 @@ Prefabs en `Assets/Prefabs/Level/`: `BlockRocks`, `BlockDrones`, `BlockGate` y `
 4. Todo lo temporal que crea un bloque cuelga de `tempRoot`: enemigos, sus disparos (`shotParent`) y los
    premios que sueltan. Para reconstruir, A destruye los bloques y todos los hijos de `tempRoot`. No queda nada
    más vivo.
-5. Destruir un bloque desde fuera es seguro en cualquier momento. Los enemigos ya lanzados se limpian solos
+5. **Los bloques son de un solo uso.** `Setup` solo actúa la primera vez. Las oleadas disparadas no vuelven a
+   salir. Las rocas y vigas ya pasadas quedan contraídas (sin collider útil). Todo lo que sigue al jugador
+   apunta al jugador que se pasó a `Setup`. Por eso **toda reaparición y todo salto 0–3** tienen que:
+   1. destruir los bloques actuales y vaciar `tempRoot`;
+   2. volver a instanciar los bloques **desde el prefab**, nunca clonando un bloque ya preparado, porque se
+      reflejaría dos veces;
+   3. llamar a `Setup` con el jugador vivo.
+
+   Da igual que A reutilice la nave o la vuelva a crear. Reaparecer sin reconstruir deja un nivel vacío y
+   compuertas invisibles, y no da ningún error.
+6. Destruir un bloque desde fuera es seguro en cualquier momento. Los enemigos ya lanzados se limpian solos
    cuando quedan atrás.
-6. Destruir un bloque cuando su final queda más de 10 u por detrás de la cámara es tarea de A (lo que ahora
+7. Destruir un bloque cuando su final queda más de 10 u por detrás de la cámara es tarea de A (lo que ahora
    hace `TileDestroy`).
-7. El bloque contiene todo el corredor de sus 150 u: rocas, compuertas, balizas y decorado. El recorrido
+8. El bloque contiene todo el corredor de sus 150 u: rocas, compuertas, balizas y decorado. El recorrido
    fijo **no** coloca `Tile1–4` ni otras rocas al azar en los bloques.
-8. Los primeros 20 u de cada bloque son seguros. Reaparecer o saltar a un inicio de bloque da 2 s sin peligro.
-9. Composición sugerida (`'` = `mirror: true`). A decide la definitiva:
+9. Los primeros 20 u de cada bloque son seguros. Reaparecer o saltar a un inicio de bloque da 2 s sin peligro.
+10. Composición sugerida (`'` = `mirror: true`). A decide la definitiva:
 
    | Sector | Bloques (6 / 6 / 4) |
    |---|---|
@@ -134,8 +144,8 @@ Prefab: `Assets/Prefabs/Level/CheckpointArch.prefab`.
    trigger. A se suscribe y guarda ese checkpoint como el último válido.
 3. El arco ya trae su respuesta (luz, onda y tono). Si A quiere un aviso en el HUD, puede usar el mismo evento.
 4. Los arcos no dañan. Sus pilares quedan fuera del espacio de vuelo.
-5. Si el `RunController` reconstruye el nivel, puede destruir y volver a crear los arcos, o conservarlos. Un
-   arco ya cruzado no vuelve a avisar.
+5. Al reconstruir (§2.5), A puede destruir y volver a crear los arcos o conservarlos. Un arco ya cruzado no
+   vuelve a avisar.
 
 ## 4. Enemigos y premios (información)
 
@@ -149,7 +159,7 @@ Prefab: `Assets/Prefabs/Level/CheckpointArch.prefab`.
 ## 5. Checklist de integración (A, en Unity)
 
 - [ ] `PlayerHealth` implementa `IShieldReceiver` y `PlayerWeapons` implementa `ILaserReceiver`, según §1.
-- [ ] El recorrido fijo instancia los bloques de §2.9 y llama a `Setup`.
+- [ ] El recorrido fijo instancia los bloques de §2.10 y llama a `Setup`.
 - [ ] Hay dos `CheckpointArch` configurados y suscritos.
 - [ ] La reconstrucción vacía `tempRoot`.
 - [ ] Recoger `SupplyRing` sube el escudo 30 sin pasar de 100. Recoger `LaserUpgrade` produce dos trazos, y
