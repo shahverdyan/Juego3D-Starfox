@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using static TestUtil;
 
 public class LevelBlockTests
 {
@@ -140,10 +141,7 @@ public class LevelBlockTests
         block.Setup(player, Make("TempRoot").transform, false);
 
         Assert.IsTrue(trigger.Armed);
-        Assert.AreEqual(player.transform, Field(rock, "player"));
-        Assert.AreEqual(player.transform, Field(beam, "player"));
+        Assert.AreEqual(player.transform, GetPrivate(rock, "player"));
+        Assert.AreEqual(player.transform, GetPrivate(beam, "player"));
     }
-
-    static object Field(object target, string name) =>
-        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(target);
 }

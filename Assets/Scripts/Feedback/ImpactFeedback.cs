@@ -41,26 +41,24 @@ public class ImpactFeedback : MonoBehaviour
 
         if (effect) Instantiate(effect, point, Quaternion.identity);
         if (!clip) return true;
-        if (voice)
-        {
-            voice.pitch = Random.Range(pitch.x, pitch.y);
-            voice.PlayOneShot(clip, volume);
-        }
-        else PlayAt(point);
+        if (voice) voice.PlayVaried(clip, pitch.x, pitch.y, volume);
+        else PlayAt(clip, point, volume, spatialBlend, Random.Range(pitch.x, pitch.y));
         return true;
     }
 
-    // Like PlayClipAtPoint, but mostly 2D so the gain survives the distance to the camera.
-    void PlayAt(Vector3 point)
+    // Like AudioSource.PlayClipAtPoint, but mostly 2D: the listener rides on the camera, about 4.45 u behind the
+    // ship, and a fully 3D source loses ~80 % of its gain on the way. Shared by every one-shot played at a point.
+    public static void PlayAt(AudioClip clip, Vector3 point, float volume, float spatialBlend = 0.3f, float pitch = 1f)
     {
+        if (!clip) return;
         var go = new GameObject("ImpactSound");
         go.transform.position = point;
         var source = go.AddComponent<AudioSource>();
         source.clip = clip;
         source.volume = volume;
         source.spatialBlend = spatialBlend;
-        source.pitch = Random.Range(pitch.x, pitch.y);
+        source.pitch = pitch;
         source.Play();
-        Destroy(go, clip.length / Mathf.Max(0.01f, source.pitch) + 0.1f);
+        Destroy(go, clip.length / Mathf.Max(0.01f, pitch) + 0.1f);
     }
 }

@@ -7,10 +7,11 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static TestUtil;
 
 public class Phase4BBuilderTests
 {
-    const int EnemyLayer = 8;
+    const int EnemyLayer = Layers.Enemy;
 
     [OneTimeSetUp]
     public void BuildOnce() => Phase4BBuilder.BuildAll(false);
@@ -21,8 +22,6 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(prefab, Phase4BBuilder.WardenPath);
         return prefab;
     }
-
-    static Object Field(Object target, string name) => new SerializedObject(target).FindProperty(name).objectReferenceValue;
 
     [Test]
     public void WardenIsWired()
@@ -74,22 +73,22 @@ public class Phase4BBuilderTests
             Assert.AreEqual(100000, new SerializedObject(plate.GetComponent<EnemyHealth>()).FindProperty("maxHealth").intValue);
             Assert.AreEqual(EnemyLayer, plate.gameObject.layer);
             Assert.IsTrue(plate.GetComponent<BoxCollider>().isTrigger);
-            Assert.IsNotNull(Field(plate, "blockEffect"));
-            Assert.IsNotNull(Field(plate, "blockClip"));
-            Assert.IsNotNull(Field(plate, "visual"));
-            Assert.AreSame(plate.GetComponent<AudioSource>(), Field(plate, "voice"), "own source: no shared pitch");
+            Assert.IsNotNull(Ref(plate, "blockEffect"));
+            Assert.IsNotNull(Ref(plate, "blockClip"));
+            Assert.IsNotNull(Ref(plate, "visual"));
+            Assert.AreSame(plate.GetComponent<AudioSource>(), Ref(plate, "voice"), "own source: no shared pitch");
         }
     }
 
     [Test]
     public void CoreHitsHaveTheirOwnSparkAndSound()
     {
-        var core = (EnemyHealth)Field(Warden().GetComponent<BossController>(), "core");
+        var core = (EnemyHealth)Ref(Warden().GetComponent<BossController>(), "core");
         var feedback = core.GetComponent<ImpactFeedback>();
         Assert.IsNotNull(feedback);
-        Assert.AreSame(core.GetComponent<AudioSource>(), Field(feedback, "voice"));
-        Assert.AreEqual(BossSounds.CoreHitPath, AssetDatabase.GetAssetPath(Field(feedback, "clip")));
-        Assert.AreEqual(Phase4BBuilder.CoreSparkPath, AssetDatabase.GetAssetPath(Field(feedback, "effect")));
+        Assert.AreSame(core.GetComponent<AudioSource>(), Ref(feedback, "voice"));
+        Assert.AreEqual(BossSounds.CoreHitPath, AssetDatabase.GetAssetPath(Ref(feedback, "clip")));
+        Assert.AreEqual(Phase4BBuilder.CoreSparkPath, AssetDatabase.GetAssetPath(Ref(feedback, "effect")));
     }
 
     [Test]
@@ -104,7 +103,7 @@ public class Phase4BBuilderTests
     [Test]
     public void VisualHoldsOnlyMeshes()
     {
-        var visual = (Transform)Field(Warden().GetComponent<BossController>(), "visual");
+        var visual = (Transform)Ref(Warden().GetComponent<BossController>(), "visual");
         Assert.IsEmpty(visual.GetComponentsInChildren<Collider>(true));
         Assert.IsEmpty(visual.GetComponentsInChildren<MonoBehaviour>(true));
     }
@@ -112,7 +111,7 @@ public class Phase4BBuilderTests
     [Test]
     public void CoreFlashReturnsToItsGlow()
     {
-        var core = (EnemyHealth)Field(Warden().GetComponent<BossController>(), "core");
+        var core = (EnemyHealth)Ref(Warden().GetComponent<BossController>(), "core");
         var reaction = core.GetComponent<EnemyHitReaction>();
         var rest = new SerializedObject(reaction).FindProperty("restColor").colorValue;
         Assert.Greater(rest.maxColorComponent, 1f, "the core glows between hits");

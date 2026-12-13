@@ -118,6 +118,26 @@ public class LevelPieceTests
     }
 
     [Test]
+    public void RockHazard_WithoutVisualDoesNotThrow()
+    {
+        var rock = Rock();
+        PlayerHealth ship = Ship(alive: true);
+        Assert.DoesNotThrow(() => rock.Track(ship.transform));
+    }
+
+    [Test]
+    public void FadePassed_ShrinksThenFinishes()
+    {
+        var visual = new GameObject("Visual").transform;
+        spawned.Add(visual.gameObject);
+        Vector3 scale = Vector3.one * 2f;
+        Assert.IsFalse(HazardRules.FadePassed(visual, scale, HazardRules.FadeDistance * 0.5f));
+        Assert.AreEqual(1f, visual.localScale.x, 1e-4f, "half way: SmoothStep(0.5) = 0.5");
+        Assert.IsTrue(HazardRules.FadePassed(visual, scale, HazardRules.FadeDistance));
+        Assert.AreEqual(0f, visual.localScale.x, 1e-4f);
+    }
+
+    [Test]
     public void Arch_ConfigureSetsIndex()
     {
         var arch = Add<CheckpointArch>(new GameObject("Arch"));
@@ -149,5 +169,17 @@ public class LevelPieceTests
         Assert.IsEmpty(received);
         Assert.IsTrue(arch.Cross(Ship(alive: true)));
         CollectionAssert.AreEqual(new[] { 1 }, received);
+    }
+
+    [Test]
+    public void Arch_StopsUpdatingAfterTheFlare()
+    {
+        var arch = Add<CheckpointArch>(new GameObject("Arch"));
+        Assert.IsTrue(arch.Cross(Ship(alive: true)));
+        float crossedAt = Time.time;
+        arch.Animate(crossedAt + 0.3f);
+        Assert.IsTrue(arch.enabled, "still flaring half way");
+        arch.Animate(crossedAt + 0.7f);
+        Assert.IsFalse(arch.enabled, "final paint done: nothing left to animate");
     }
 }

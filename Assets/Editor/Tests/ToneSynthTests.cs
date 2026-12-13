@@ -67,4 +67,25 @@ public class ToneSynthTests
         }
         finally { System.IO.Directory.Delete(folder, true); }
     }
+    [Test]
+    public void Pips_PlacesEachPipAtItsTimeAndKeepsTheLastInside()
+    {
+        float[] a = { 1f, 1f }, b = { 2f, 2f, 2f };
+        float[] line = ToneSynth.Pips(10f / ToneSynth.Rate, (a, 0f), (a, 4f / ToneSynth.Rate), (b, 9f / ToneSynth.Rate));
+        Assert.AreEqual(10, line.Length);
+        CollectionAssert.AreEqual(new[] { 1f, 1f, 0f, 0f, 1f, 1f, 0f, 2f, 2f, 2f }, line);
+    }
+
+    [Test]
+    public void WriteWav_JoinsThePartsWithGain()
+    {
+        string path = System.IO.Path.GetTempFileName();
+        try
+        {
+            ToneSynth.WriteWav(path, 0.5f, new[] { 1f }, new[] { -1f, 0.5f });
+            byte[] wav = System.IO.File.ReadAllBytes(path);
+            CollectionAssert.AreEqual(ToneSynth.Encode(new[] { 0.5f, -0.5f, 0.25f }, ToneSynth.Rate), wav);
+        }
+        finally { System.IO.File.Delete(path); }
+    }
 }

@@ -12,7 +12,7 @@ public static class ToneSynth
     public const string ShotPath = Folder + "/EnemyShot.wav";
     public const string ShotHitPath = Folder + "/EnemyShotHit.wav";
     public const string EnemyHitPath = Folder + "/EnemyHit.wav";
-    const int Rate = 44100;
+    public const int Rate = 44100;
 
     [MenuItem("Tools/Brecha/Generate Enemy Sounds")]
     public static void Generate() => WriteAll(Folder);
@@ -23,23 +23,38 @@ public static class ToneSynth
         // Warning (Scout, Sentry): target-lock pips, the last one higher.
         float[] pip = Sweep(0.05f, 1320f, 1320f, 0.003f, 0.025f, 0f, Rate);
         float[] lockPip = Sweep(0.08f, 1760f, 1760f, 0.003f, 0.04f, 0f, Rate);
-        var warn = new float[(int)(0.3f * Rate)];
-        Array.Copy(pip, 0, warn, 0, pip.Length);
-        Array.Copy(pip, 0, warn, (int)(0.09f * Rate), pip.Length);
-        Array.Copy(lockPip, 0, warn, (int)(0.18f * Rate), lockPip.Length);
-        Write(Path.Combine(folder, "EnemyWarn.wav"), warn, 0.45f);
-        Write(Path.Combine(folder, "ChargerWarn.wav"), Rev(0.8f, 110f, 520f), 0.55f);
-        Write(Path.Combine(folder, "EnemyShot.wav"), Sweep(0.12f, 900f, 300f, 0.004f, 0.05f, 0.1f, Rate), 0.55f);
-        Write(Path.Combine(folder, "EnemyShotHit.wav"), Sweep(0.18f, 300f, 80f, 0.003f, 0.1f, 0.35f, Rate), 0.6f);
+        WriteWav(Path.Combine(folder, "EnemyWarn.wav"), 0.45f, Pips(0.3f, (pip, 0f), (pip, 0.09f), (lockPip, 0.18f)));
+        WriteWav(Path.Combine(folder, "ChargerWarn.wav"), 0.55f, Rev(0.8f, 110f, 520f));
+        WriteWav(Path.Combine(folder, "EnemyShot.wav"), 0.55f, Sweep(0.12f, 900f, 300f, 0.004f, 0.05f, 0.1f, Rate));
+        WriteWav(Path.Combine(folder, "EnemyShotHit.wav"), 0.6f, Sweep(0.18f, 300f, 80f, 0.003f, 0.1f, 0.35f, Rate));
         // Hit on an enemy hull: a short metallic tick.
-        Write(Path.Combine(folder, "EnemyHit.wav"), Sweep(0.08f, 700f, 350f, 0.002f, 0.05f, 0.25f, Rate), 0.5f);
+        WriteWav(Path.Combine(folder, "EnemyHit.wav"), 0.5f, Sweep(0.08f, 700f, 350f, 0.002f, 0.05f, 0.25f, Rate));
         AssetDatabase.Refresh();
     }
 
-    static void Write(string path, float[] samples, float gain)
+    // Writes the parts one after another, scaled by gain, as a PCM16 mono file. Shared by every sound generator.
+    public static void WriteWav(string path, float gain, params float[][] parts)
     {
-        for (int i = 0; i < samples.Length; i++) samples[i] *= gain;
+        int length = 0;
+        foreach (float[] part in parts) length += part.Length;
+        var samples = new float[length];
+        int at = 0;
+        foreach (float[] part in parts)
+        {
+            for (int i = 0; i < part.Length; i++) samples[at + i] = part[i] * gain;
+            at += part.Length;
+        }
         File.WriteAllBytes(path, Encode(samples, Rate));
+    }
+
+    // A silent line of the given length with each pip copied at its time; a pip that would overrun the end is
+    // pulled back so it ends exactly at the end. The (float) casts round like the compile-time constants did.
+    public static float[] Pips(float seconds, params (float[] pip, float at)[] pips)
+    {
+        var line = new float[(int)(float)(seconds * Rate)];
+        foreach (var (pip, at) in pips)
+            Array.Copy(pip, 0, line, Math.Min((int)(float)(at * Rate), line.Length - pip.Length), pip.Length);
+        return line;
     }
 
     // Frequency sweep with linear attack/release envelope and optional noise mix.

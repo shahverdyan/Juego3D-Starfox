@@ -50,7 +50,17 @@ Rama `codex/f5-feedback`, con la fase 5A de A (PR #7) ya integrada.
 4. **Dependencia de `PlayerWeapons`.** La regla de la fase 5A, que deja la chispa del láser a cualquier enemigo
    con `ImpactFeedback`, ahora afecta a los tres enemigos. B les puso `PulseHit` como efecto para que se vean
    igual que antes. Si A cambia esa regla, hay que avisar a B; si no, la chispa saldría dos veces.
-5. **Build candidata.** B necesita un ejecutable de la versión integrada para la prueba en otra máquina (abajo).
+5. **Aviso: limpieza de duplicados tras la revisión (sin cambios de comportamiento salvo el último punto).**
+   - `RockHazard.cs`: `Touch` y el encogido usan `Level/HazardRules`, igual que `SolidHazard`; ya no falla si
+     `visual` está vacío.
+   - `RunController.cs`: fuera la propiedad `InArena`, que nadie usaba.
+   - `CombatWave.cs`: la interfaz `IEnemyTargetReceiver` pasa a `Enemies/IEnemyTargetReceiver.cs`, y se usa
+     `TryGetComponent`. `CombatWave` sigue en `SampleScene`; quitarla de la escena es cosa de A, si ya no hace falta.
+   - `PlayerWeapons.cs`: implementa la nueva `IBombReceiver` (una palabra); `Pickup` ya no la conoce directamente.
+   - Borrados los prefabs sin referencias `Combat/PracticeDelta|Fork|Tower` y `Asteroid`. `Tile1-4` y
+     `TileCreator.cs` se quedan, porque `LabBlocks` aún los referencia.
+   - Fuera el menú `ConnectSampleScene` del builder 2B: ninguna herramienta de B toca ya `SampleScene`.
+6. **Build candidata.** B necesita un ejecutable de la versión integrada para la prueba en otra máquina (abajo).
 
 ## Prueba en otra máquina (B, sobre la build de A)
 

@@ -37,31 +37,17 @@ public static class Phase3BBuilder
         BlockRocksPath, BlockDronesPath, BlockGatePath, BlockChargePath,
     };
 
-    const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
-    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
     const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
     static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
     static readonly string[] FarRockPaths = { "Assets/Prefabs/asteroid6.prefab", "Assets/Prefabs/asteroid7.prefab", "Assets/Prefabs/asteroid11.prefab" };
-    const int DefaultLayer = 0, HazardLayer = 7, PickupLayer = 10;
+    const int DefaultLayer = Layers.Default, HazardLayer = Layers.Hazard, PickupLayer = Layers.Pickup;
 
     struct Palette { public Material graphite, ivory, green, cyan, violet, stripe, arch; }
 
     [MenuItem("Tools/Brecha/Build Phase-3B")]
     static void BuildFromMenu() => BuildAll(true);
 
-    public static void BuildAllBatch()
-    {
-        try
-        {
-            BuildAll(false);
-            EditorApplication.Exit(0);
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            EditorApplication.Exit(1);
-        }
-    }
+    public static void BuildAllBatch() => RunBatch(() => BuildAll(false));
 
     public static void BuildAll(bool askBeforeOverwrite)
     {
@@ -132,30 +118,14 @@ public static class Phase3BBuilder
     {
         root.layer = DefaultLayer;
         var ps = Get<ParticleSystem>(root);
+        Get<ParticleSystemRenderer>(root);
+        FeedbackAssets.Configure(ps, 0.7f, Color.white, new ParticleSystem.MinMaxCurve(0.4f, 0.7f),
+            new ParticleSystem.MinMaxCurve(2f, 5f), new ParticleSystem.MinMaxCurve(0.08f, 0.18f), 24);
         var main = ps.main;
-        main.duration = 0.7f;
-        main.loop = false;
-        main.playOnAwake = true;
-        main.startLifetime = new ParticleSystem.MinMaxCurve(0.4f, 0.7f);
-        main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 5f);
-        main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
-        main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.stopAction = ParticleSystemStopAction.Destroy;
-        var emission = ps.emission;
-        emission.rateOverTime = 0f;
-        emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 24) });
         var shape = ps.shape;
         shape.shapeType = ParticleSystemShapeType.Sphere;
         shape.radius = 0.3f;
-        var fade = ps.colorOverLifetime;
-        fade.enabled = true;
-        var gradient = new Gradient();
-        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-        fade.color = gradient;
-        var renderer = Get<ParticleSystemRenderer>(root);
-        renderer.sharedMaterial = Asset<Material>(SparkMaterialPath);
-        renderer.renderMode = ParticleSystemRenderMode.Billboard;
     }
 
     static void BuildPickup(GameObject root, Pickup.Kind kind, ParticleSystem burst, Transform visual)
@@ -166,9 +136,7 @@ public static class Phase3BBuilder
         sphere.isTrigger = true;
         sphere.radius = 0.9f;
         sphere.center = Vector3.zero;
-        var body = Get<Rigidbody>(root);
-        body.isKinematic = true;
-        body.useGravity = false;
+        KinematicBody(root);
 
         Set(Get<Pickup>(root), ("kind", kind), ("amount", 30), ("visual", visual), ("burst", burst),
             ("collectClip", Asset<AudioClip>(LevelSounds.CollectPath)),
@@ -348,10 +316,7 @@ public static class Phase3BBuilder
                 new Vector3(band, chord, 0.04f), new Vector3(0f, 0f, angle), p.arch, DefaultLayer);
         }
 
-        var voice = Get<AudioSource>(root);
-        voice.playOnAwake = false;
-        voice.spatialBlend = 0.3f;
-        voice.volume = 0.8f;
+        var voice = Voice(root, 0.3f, 0.8f);
 
         Set(Get<CheckpointArch>(root), ("lights", lights.Cast<Object>().ToArray()), ("wave", wave), ("voice", voice),
             ("crossClip", Asset<AudioClip>(LevelSounds.CheckpointPath)));

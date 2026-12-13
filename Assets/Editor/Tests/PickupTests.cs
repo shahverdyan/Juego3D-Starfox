@@ -54,6 +54,14 @@ public class PickupTests
     }
 
     [Test]
+    public void Apply_BombCallsAddBomb()
+    {
+        var ship = Ship();
+        Assert.IsTrue(Pickup.Apply(Pickup.Kind.Bomb, 0, ship));
+        Assert.AreEqual(1, ship.GetComponent<FakeShipReceiver>().bombCalls);
+    }
+
+    [Test]
     public void Apply_WithoutReceiverReturnsFalse()
     {
         var bare = new GameObject("Bare");
@@ -144,5 +152,31 @@ public class PickupTests
         var pickup = Item(Pickup.Kind.Shield);
         Assert.IsFalse(pickup.Collect(ship));
         Assert.IsTrue(pickup.Collected);
+    }
+
+    static AudioSource ImpactSound()
+    {
+        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (src.gameObject.name == "ImpactSound") return src;
+        return null;
+    }
+
+    [Test]
+    public void Collect_ChordIsAudibleFromTheCamera()
+    {
+        var pickup = Item(Pickup.Kind.Laser);
+        var clip = AudioClip.Create("Chord", 441, 1, 44100, false);
+        var so = new UnityEditor.SerializedObject(pickup);
+        so.FindProperty("collectClip").objectReferenceValue = clip;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // timed Destroy outside Play mode
+
+        pickup.Collect(Ship());
+
+        AudioSource source = ImpactSound();
+        Assert.IsNotNull(source, "a fully 3D PlayClipAtPoint loses ~80 % of its gain at the camera");
+        spawned.Add(source.gameObject);
+        Assert.AreSame(clip, source.clip);
+        Assert.Less(source.spatialBlend, 0.5f);
     }
 }

@@ -26,7 +26,6 @@ public class RunController : MonoBehaviour
     public State Current { get; private set; }
     public int Lives { get; private set; }
     public int LastCheckpoint { get; private set; }
-    public bool InArena => Current == State.Boss;
     public bool Transitioning => Current == State.Transition;
     public float Distance => ship.RailZ - route.StartZ(0);
 

@@ -263,11 +263,7 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
         Vector3 direction = (point - muzzle.position).normalized;
         EnemyShot shot = Instantiate(shotPrefab, muzzle.position, Quaternion.LookRotation(direction), shotParent);
         shot.Launch(direction, speed, damage);
-        if (voice && shotClip)
-        {
-            voice.pitch = Random.Range(0.95f, 1.05f);
-            voice.PlayOneShot(shotClip);
-        }
+        voice.PlayVaried(shotClip, 0.95f, 1.05f);
     }
 
     // One damaging contact per enemy. Returns whether this contact did damage.

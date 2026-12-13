@@ -3,15 +3,10 @@ using System.IO;
 using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEngine;
+using static TestUtil;
 
 public class FeedbackAssetsTests
 {
-    static string Hash(string path)
-    {
-        using var sha = SHA1.Create();
-        return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(path)));
-    }
-
     [Test]
     public void HazardSparkIsOnlySmallSparks()
     {

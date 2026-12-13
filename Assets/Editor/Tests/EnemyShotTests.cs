@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class EnemyShotTests
 {
-    const int PlayerLayer = 6, HazardLayer = 7, EnemyLayer = 8;
+    const int PlayerLayer = Layers.Player, HazardLayer = Layers.Hazard, EnemyLayer = Layers.Enemy;
     readonly List<GameObject> spawned = new List<GameObject>();
 
     [TearDown]
@@ -69,5 +69,33 @@ public class EnemyShotTests
         var shot = Shot(1f);
         for (int i = 0; i < 40 && !shot.Finished; i++) shot.Step(0.1f);
         Assert.IsTrue(shot.Finished);
+    }
+
+    static AudioSource ImpactSound()
+    {
+        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (src.gameObject.name == "ImpactSound") return src;
+        return null;
+    }
+
+    [Test]
+    public void Shot_ImpactSoundIsAudibleFromTheCamera()
+    {
+        Box("Rock", new Vector3(0, 0, 1), Vector3.one, HazardLayer);
+        var shot = Shot(60f);
+        var clip = AudioClip.Create("Thud", 441, 1, 44100, false);
+        var so = new UnityEditor.SerializedObject(shot);
+        so.FindProperty("impactSound").objectReferenceValue = clip;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // timed Destroy outside Play mode
+
+        Assert.IsNotNull(shot.Step(0.1f));
+        typeof(EnemyShot).GetMethod("Resolve", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .Invoke(shot, null);
+
+        AudioSource source = ImpactSound();
+        Assert.IsNotNull(source, "a fully 3D PlayClipAtPoint loses ~80 % of its gain at the camera");
+        spawned.Add(source.gameObject);
+        Assert.Less(source.spatialBlend, 0.5f);
     }
 }

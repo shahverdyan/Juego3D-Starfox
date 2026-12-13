@@ -2,3 +2,4 @@
 // pickups only call through them.
 public interface IShieldReceiver { bool Restore(int amount); }
 public interface ILaserReceiver  { bool UpgradeLaser(); }
+public interface IBombReceiver   { bool AddBomb(); }

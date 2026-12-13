@@ -5,13 +5,12 @@ using static BuilderKit;
 public static class FeedbackAssets
 {
     public const string HazardSparkPath = "Assets/Prefabs/Level/HazardSpark.prefab";
-    const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
 
     // Contact with a solid: a few fast sparks that fade. A's ContactPulse ring marks the contact itself.
     // IonSpark.mat is an untextured opaque quad, so particles stay spark-sized: bigger ones read as squares.
     public static ParticleSystem HazardSpark() => Save(HazardSparkPath, root =>
     {
-        root.layer = 0;
+        root.layer = Layers.Default;
         var sparks = Get<ParticleSystem>(root);
         Configure(sparks, 0.4f, Hex("#FFE9A8"), new ParticleSystem.MinMaxCurve(0.2f, 0.4f), new ParticleSystem.MinMaxCurve(3f, 7f),
             new ParticleSystem.MinMaxCurve(0.04f, 0.09f), 0);
@@ -27,7 +26,8 @@ public static class FeedbackAssets
         shape.radius = 0.1f;
     }).GetComponent<ParticleSystem>();
 
-    static void Configure(ParticleSystem ps, float duration, Color color, ParticleSystem.MinMaxCurve life,
+    // Shared one-shot spark burst: no loop, world space, fading billboards on the spark material, no shadows.
+    internal static void Configure(ParticleSystem ps, float duration, Color color, ParticleSystem.MinMaxCurve life,
         ParticleSystem.MinMaxCurve speed, ParticleSystem.MinMaxCurve size, int count)
     {
         var main = ps.main;

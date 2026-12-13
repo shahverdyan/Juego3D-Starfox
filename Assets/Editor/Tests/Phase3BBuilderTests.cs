@@ -7,10 +7,11 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static TestUtil;
 
 public class Phase3BBuilderTests
 {
-    const int PickupLayer = 10;
+    const int PickupLayer = Layers.Pickup;
     readonly List<GameObject> spawned = new List<GameObject>();
 
     [OneTimeSetUp]
@@ -23,25 +24,12 @@ public class Phase3BBuilderTests
         spawned.Clear();
     }
 
-    static GameObject Load(string path)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        Assert.IsNotNull(prefab, path);
-        return prefab;
-    }
-
     GameObject Place(string path)
     {
-        var go = (GameObject)PrefabUtility.InstantiatePrefab(Load(path));
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(LoadPrefab(path));
         spawned.Add(go);
         Physics.SyncTransforms();
         return go;
-    }
-
-    static string Hash(string path)
-    {
-        using var sha = SHA1.Create();
-        return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(path)));
     }
 
     [TestCase(Phase3BBuilder.SupplyRingPath, Pickup.Kind.Shield)]
@@ -49,7 +37,7 @@ public class Phase3BBuilderTests
     [TestCase(Phase3BBuilder.BombCellPath, Pickup.Kind.Bomb)]
     public void Pickups_HaveTriggerOnPickupLayer(string path, Pickup.Kind kind)
     {
-        GameObject prefab = Load(path);
+        GameObject prefab = LoadPrefab(path);
         Assert.AreEqual(PickupLayer, prefab.layer);
         var sphere = prefab.GetComponent<SphereCollider>();
         Assert.IsTrue(sphere.isTrigger);
@@ -225,7 +213,7 @@ public class Phase3BBuilderTests
     [TestCase(Phase3BBuilder.BlockChargePath, Pickup.Kind.Shield, EnemyBehaviour.Mode.Charger)]
     public void Templates_PrizesAsSpecified(string path, Pickup.Kind kind, EnemyBehaviour.Mode carrier)
     {
-        var drops = Load(path).GetComponentsInChildren<WaveTrigger>().SelectMany(w => w.Slots).Where(s => s.drop).ToArray();
+        var drops = LoadPrefab(path).GetComponentsInChildren<WaveTrigger>().SelectMany(w => w.Slots).Where(s => s.drop).ToArray();
         Assert.AreEqual(1, drops.Length, path);
         Assert.AreEqual(kind, drops[0].drop.Type);
         Assert.AreEqual(carrier, drops[0].prefab.GetComponent<EnemyBehaviour>().Kind);
@@ -287,14 +275,12 @@ public class Phase3BBuilderTests
     static readonly string[] RockHazardPaths =
         { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
 
-    static Object Field(Object target, string name) => new SerializedObject(target).FindProperty(name).objectReferenceValue;
-
     static void AssertHazardFeedback(ImpactFeedback fb)
     {
         Assert.IsNotNull(fb);
-        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Field(fb, "effect")));
-        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
-        Assert.IsNull(Field(fb, "voice"), "plays at the contact point");
+        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Ref(fb, "effect")));
+        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Ref(fb, "clip")));
+        Assert.IsNull(Ref(fb, "voice"), "plays at the contact point");
     }
 
     [TestCase(Phase3BBuilder.GateHighPath)]
@@ -302,8 +288,8 @@ public class Phase3BBuilderTests
     [TestCase(Phase3BBuilder.HazardPillarPath)]
     public void SolidHazardsHaveFeedback(string path)
     {
-        foreach (SolidHazard hazard in Load(path).GetComponentsInChildren<SolidHazard>(true))
-            AssertHazardFeedback((ImpactFeedback)Field(hazard, "feedback"));
+        foreach (SolidHazard hazard in LoadPrefab(path).GetComponentsInChildren<SolidHazard>(true))
+            AssertHazardFeedback((ImpactFeedback)Ref(hazard, "feedback"));
     }
 
     [TestCase("Assets/Prefabs/RockHazard6.prefab")]
@@ -311,12 +297,12 @@ public class Phase3BBuilderTests
     [TestCase("Assets/Prefabs/RockHazard11.prefab")]
     public void RocksHaveFeedback(string path)
     {
-        GameObject rock = Load(path);
+        GameObject rock = LoadPrefab(path);
         var hazard = rock.GetComponent<RockHazard>();
         Assert.IsNotNull(hazard);
-        AssertHazardFeedback((ImpactFeedback)Field(hazard, "feedback"));
+        AssertHazardFeedback((ImpactFeedback)Ref(hazard, "feedback"));
         Assert.IsNotNull(rock.GetComponent<SphereCollider>(), "original volume kept");
-        Assert.IsNotNull(Field(hazard, "visual"), "original visual kept");
+        Assert.IsNotNull(Ref(hazard, "visual"), "original visual kept");
         Assert.IsNotEmpty(rock.GetComponentsInChildren<Renderer>(true));
     }
 
@@ -326,5 +312,16 @@ public class Phase3BBuilderTests
         var before = RockHazardPaths.ToDictionary(p => p, Hash);
         Phase3BBuilder.BuildAll(false);
         foreach (string p in RockHazardPaths) Assert.AreEqual(before[p], Hash(p), p);
+    }
+    [TestCase(Phase3BBuilder.ShieldBurstPath)]
+    [TestCase(Phase3BBuilder.LaserBurstPath)]
+    [TestCase(Phase3BBuilder.BombBurstPath)]
+    public void Bursts_AreOneShotSparksWithoutShadows(string path)
+    {
+        var ps = LoadPrefab(path).GetComponent<ParticleSystem>();
+        Assert.IsFalse(ps.main.loop);
+        Assert.AreEqual(ParticleSystemStopAction.Destroy, ps.main.stopAction);
+        Assert.AreEqual(24, ps.emission.GetBurst(0).count.constant);
+        Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, ps.GetComponent<ParticleSystemRenderer>().shadowCastingMode);
     }
 }

@@ -109,8 +109,6 @@ public class BossController : MonoBehaviour
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
     bool PlayerDown => !player || player.Destroyed;
 
@@ -228,15 +226,8 @@ public class BossController : MonoBehaviour
         furyShown = true;
         CoreGlow();
         if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
-        var block = new MaterialPropertyBlock();
-        foreach (Renderer trim in furyRenderers)
-        {
-            if (!trim) continue;
-            trim.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, furyTrimColor);
-            block.SetColor(EmissionId, furyTrimGlow);
-            trim.SetPropertyBlock(block);
-        }
+        MaterialPropertyBlock block = null;
+        Emission.Paint(furyRenderers, furyTrimGlow, ref block, furyTrimColor);
         Play(furyClip);
     }
 
@@ -429,17 +420,8 @@ public class BossController : MonoBehaviour
             ParticleSystem blast = Instantiate(explosionEffect, point, Quaternion.identity, tempRoot);
             blast.transform.localScale *= scale;
         }
-        if (voice && explodeClip)
-        {
-            voice.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
-            voice.PlayOneShot(explodeClip, volume);
-        }
+        voice.PlayVaried(explodeClip, 0.9f, 1.1f, volume);
     }
 
-    void Play(AudioClip clip)
-    {
-        if (!voice || !clip) return;
-        voice.pitch = 1f;
-        voice.PlayOneShot(clip);
-    }
+    void Play(AudioClip clip) => voice.PlayVaried(clip, 1f, 1f);
 }

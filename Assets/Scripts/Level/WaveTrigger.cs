@@ -54,7 +54,7 @@ public class WaveTrigger : MonoBehaviour
             if (!slot.prefab) continue;
             var at = new Vector3(mirror ? -slot.position.x : slot.position.x, slot.position.y, z);
             EnemyHealth enemy = Instantiate(slot.prefab, at, slot.prefab.transform.rotation, tempRoot);
-            enemy.GetComponent<IEnemyTargetReceiver>()?.SetTarget(player.transform);
+            if (enemy.TryGetComponent(out IEnemyTargetReceiver receiver)) receiver.SetTarget(player.transform);
             if (enemy.TryGetComponent(out EnemyBehaviour behaviour)) behaviour.SetShotParent(tempRoot);
             enemy.gameObject.AddComponent<PassCleanup>().Track(player.transform);
             if (slot.drop) EnemyDrop.Attach(enemy, slot.drop, tempRoot, player.transform);

@@ -3,17 +3,25 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using static TestUtil;
 
 public class ImpactFeedbackTests
 {
     readonly List<GameObject> spawned = new List<GameObject>();
+    HashSet<ParticleSystem> before;
+
+    static ParticleSystem[] AllParticles() =>
+        Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+    [SetUp]
+    public void SetUp() => before = new HashSet<ParticleSystem>(AllParticles());
 
     [TearDown]
     public void TearDown()
     {
-        // Spawned effects are unparented copies: clear every particle system the test left behind.
-        foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            Object.DestroyImmediate(ps.gameObject);
+        // Spawned effects are unparented copies: clear the particle systems this test created, and only those.
+        foreach (var ps in AllParticles())
+            if (ps && !before.Contains(ps)) Object.DestroyImmediate(ps.gameObject);
         foreach (var go in spawned) if (go) Object.DestroyImmediate(go);
         foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (src.gameObject.name == "One shot audio" || src.gameObject.name == "ImpactSound")
@@ -28,9 +36,6 @@ public class ImpactFeedbackTests
         return go;
     }
 
-    static void SetField(Object target, string name, object value) =>
-        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
-
     ImpactFeedback Feedback(GameObject go)
     {
         var fb = go.AddComponent<ImpactFeedback>();
@@ -43,7 +48,7 @@ public class ImpactFeedbackTests
     {
         var effect = New("Effect").AddComponent<ParticleSystem>();
         var fb = Feedback(New("Part"));
-        SetField(fb, "effect", effect);
+        SetPrivate(fb, "effect", effect);
 
         Assert.IsTrue(fb.Play(Vector3.one, 10f));
         Assert.AreEqual(1, fb.Hits);
@@ -75,7 +80,7 @@ public class ImpactFeedbackTests
     public void WorksWithoutEnemyHealthOrVoice()
     {
         var fb = Feedback(New("Rock"));
-        SetField(fb, "clip", AudioClip.Create("Tick", 441, 1, 44100, false));
+        SetPrivate(fb, "clip", AudioClip.Create("Tick", 441, 1, 44100, false));
         // PlayClipAtPoint schedules Destroy, which Unity only reports as an error outside Play mode.
         LogAssert.ignoreFailingMessages = true;
         Assert.DoesNotThrow(() => fb.Play(Vector3.zero, 1f));
@@ -88,7 +93,7 @@ public class ImpactFeedbackTests
         // A fully 3D clip at the contact point loses ~80 % of its gain at the camera, 4.45 u behind the ship.
         var fb = Feedback(New("Rock"));
         var clip = AudioClip.Create("Thud", 441, 1, 44100, false);
-        SetField(fb, "clip", clip);
+        SetPrivate(fb, "clip", clip);
         LogAssert.ignoreFailingMessages = true; // timed Destroy is reported as an error outside Play mode
         fb.Play(new Vector3(1f, 2f, 3f), 1f);
 
@@ -99,5 +104,22 @@ public class ImpactFeedbackTests
         Assert.AreEqual(new Vector3(1f, 2f, 3f), source.transform.position);
         Assert.AreEqual(0.3f, source.spatialBlend, 1e-4f);
         Assert.AreSame(clip, source.clip);
+    }
+
+    [Test]
+    public void PlayAt_IsMostly2DWithGivenVolumeAndPitch()
+    {
+        var clip = AudioClip.Create("Chord", 441, 1, 44100, false);
+        LogAssert.ignoreFailingMessages = true; // timed Destroy is reported as an error outside Play mode
+        ImpactFeedback.PlayAt(clip, new Vector3(0f, 1f, 2f), 0.4f, pitch: 1.2f);
+
+        AudioSource source = null;
+        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            if (src.gameObject.name == "ImpactSound") source = src;
+        Assert.IsNotNull(source);
+        Assert.AreSame(clip, source.clip);
+        Assert.AreEqual(0.3f, source.spatialBlend, 1e-4f);
+        Assert.AreEqual(0.4f, source.volume, 1e-4f);
+        Assert.AreEqual(1.2f, source.pitch, 1e-4f);
     }
 }

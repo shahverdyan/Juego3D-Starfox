@@ -19,13 +19,10 @@ public static class Phase4BBuilder
     public const string MuzzleFlashPath = BossFolder + "/MuzzleFlash.prefab";
     public const string LabBossPath = "Assets/Scenes/LabBoss.unity";
 
-    const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
-    const string ExplosionPath = "Assets/Prefabs/Combat/TargetBreak.prefab";
-    const string SparkSourcePath = "Assets/Prefabs/Combat/PulseHit.prefab";
     const string GraphitePath = "Assets/Materials/Enemies/EnemyGraphite.mat";
     const string IvoryPath = "Assets/Materials/Enemies/EnemyIvory.mat";
     const string StripePath = "Assets/Materials/Level/StripeYellow.mat";
-    const int EnemyLayer = 8, CrownBeams = 8;
+    const int EnemyLayer = Layers.Enemy, CrownBeams = 8;
     const float CrownRadius = 3.2f;
     static readonly Color CoreGlow = Hex("#FF7A1A") * 3f;
 
@@ -34,19 +31,7 @@ public static class Phase4BBuilder
     [MenuItem("Tools/Brecha/Build Phase-4B")]
     static void BuildFromMenu() => BuildAll(true);
 
-    public static void BuildAllBatch()
-    {
-        try
-        {
-            BuildAll(false);
-            EditorApplication.Exit(0);
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            EditorApplication.Exit(1);
-        }
-    }
+    public static void BuildAllBatch() => RunBatch(() => BuildAll(false));
 
     public static void BuildAll(bool askBeforeOverwrite)
     {
@@ -85,7 +70,7 @@ public static class Phase4BBuilder
 
     static ParticleSystem BuildSpark(string path, string hex)
     {
-        if (!File.Exists(path)) AssetDatabase.CopyAsset(SparkSourcePath, path);
+        if (!File.Exists(path)) AssetDatabase.CopyAsset(PulseHitPath, path);
         return Save(path, root =>
         {
             var main = root.GetComponent<ParticleSystem>().main;
@@ -94,14 +79,7 @@ public static class Phase4BBuilder
     }
 
     // Each damageable part has its own source: per-hit pitch changes never bend the boss's other sounds.
-    static AudioSource Voice(GameObject go, float volume)
-    {
-        var voice = Get<AudioSource>(go);
-        voice.playOnAwake = false;
-        voice.spatialBlend = 0.3f;
-        voice.volume = volume;
-        return voice;
-    }
+    static AudioSource Voice(GameObject go, float volume) => BuilderKit.Voice(go, 0.3f, volume);
 
     // ---------- Warden ----------
 
@@ -113,9 +91,7 @@ public static class Phase4BBuilder
     {
         root.layer = EnemyLayer;
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
-        var body = Get<Rigidbody>(root);
-        body.isKinematic = true;
-        body.useGravity = false;
+        KinematicBody(root);
         AudioSource voice = Voice(root, 1f);
 
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
@@ -143,7 +119,7 @@ public static class Phase4BBuilder
         coreCollider.center = Vector3.zero;
         coreCollider.enabled = false;
         var coreHealth = Get<EnemyHealth>(core);
-        Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()));
+        Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", Asset<GameObject>(TargetBreakPath).GetComponent<ParticleSystem>()));
         Set(Get<EnemyHitReaction>(core), ("flashRenderers", new Object[] { coreMesh }), ("visual", coreMesh.transform),
             ("restColor", CoreGlow));
         Set(Get<ImpactFeedback>(core), ("effect", coreSpark), ("voice", Voice(core, 0.7f)),
@@ -169,7 +145,7 @@ public static class Phase4BBuilder
             ("voice", voice), ("enterClip", Asset<AudioClip>(BossSounds.EnterPath)),
             ("openClip", Asset<AudioClip>(BossSounds.OpenPath)), ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)),
             ("explodeClip", Asset<AudioClip>(BossSounds.ExplodePath)), ("furyClip", Asset<AudioClip>(BossSounds.FuryPath)),
-            ("explosionEffect", Asset<GameObject>(ExplosionPath).GetComponent<ParticleSystem>()),
+            ("explosionEffect", Asset<GameObject>(TargetBreakPath).GetComponent<ParticleSystem>()),
             ("muzzleFlash", muzzleFlash));
     }
 

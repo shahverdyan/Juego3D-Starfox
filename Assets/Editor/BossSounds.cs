@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using UnityEditor;
 
@@ -13,7 +12,7 @@ public static class BossSounds
     public const string ExplodePath = Folder + "/BossExplode.wav";
     public const string CoreHitPath = Folder + "/CoreHit.wav";
     public const string FuryPath = Folder + "/FuryRoar.wav";
-    const int Rate = 44100;
+    const int Rate = ToneSynth.Rate;
 
     public static void WriteAll(string folder)
     {
@@ -23,11 +22,7 @@ public static class BossSounds
         // Warn: three low pips, the last one higher, like the drones' warning but heavier.
         float[] pip = ToneSynth.Sweep(0.07f, 330f, 330f, 0.003f, 0.03f, 0f, Rate);
         float[] lockPip = ToneSynth.Sweep(0.07f, 440f, 440f, 0.003f, 0.03f, 0f, Rate);
-        var warn = new float[(int)(0.29f * Rate)];
-        Array.Copy(pip, 0, warn, 0, pip.Length);
-        Array.Copy(pip, 0, warn, (int)(0.11f * Rate), pip.Length);
-        Array.Copy(lockPip, 0, warn, Math.Min((int)(0.22f * Rate), warn.Length - lockPip.Length), lockPip.Length);
-        Write(folder, "BossWarn.wav", 0.5f, warn);
+        Write(folder, "BossWarn.wav", 0.5f, ToneSynth.Pips(0.29f, (pip, 0f), (pip, 0.11f), (lockPip, 0.22f)));
         // Plates opening: a metallic rising slide.
         Write(folder, "PlateOpen.wav", 0.5f, ToneSynth.Sweep(0.35f, 180f, 720f, 0.01f, 0.08f, 0.2f, Rate));
         // Blocked hit: a short dry knock.
@@ -41,9 +36,6 @@ public static class BossSounds
         AssetDatabase.Refresh();
     }
 
-    static void Write(string folder, string name, float gain, float[] samples)
-    {
-        for (int i = 0; i < samples.Length; i++) samples[i] *= gain;
-        File.WriteAllBytes(Path.Combine(folder, name), ToneSynth.Encode(samples, Rate));
-    }
+    static void Write(string folder, string name, float gain, float[] samples) =>
+        ToneSynth.WriteWav(Path.Combine(folder, name), gain, samples);
 }
