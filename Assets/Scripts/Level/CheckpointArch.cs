@@ -7,8 +7,6 @@ using UnityEngine;
 [RequireComponent(typeof(BoxCollider))]
 public class CheckpointArch : MonoBehaviour
 {
-    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
-
     [SerializeField, Range(1, 2)] int index = 1;
     [SerializeField] Renderer[] lights;
     [SerializeField] Transform wave;
@@ -57,18 +55,7 @@ public class CheckpointArch : MonoBehaviour
         if (k >= 1f) wave.gameObject.SetActive(false);
     }
 
-    void Paint(Color emission)
-    {
-        if (lights == null) return;
-        block ??= new MaterialPropertyBlock();
-        foreach (Renderer light in lights)
-        {
-            if (!light) continue;
-            light.GetPropertyBlock(block);
-            block.SetColor(EmissionId, emission);
-            light.SetPropertyBlock(block);
-        }
-    }
+    void Paint(Color emission) => Emission.Paint(lights, emission, ref block);
 
     void OnTriggerEnter(Collider other)
     {

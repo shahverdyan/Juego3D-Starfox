@@ -10,7 +10,6 @@ public class EnemyTelegraph : MonoBehaviour
     [SerializeField] AudioSource voice;
     [SerializeField] AudioClip warnClip;
 
-    static readonly int Emission = Shader.PropertyToID("_EmissionColor");
     MaterialPropertyBlock block;
     float warnStart, warnUntil;
     bool lit;
@@ -64,14 +63,6 @@ public class EnemyTelegraph : MonoBehaviour
     void Apply(Color color)
     {
         lit = false;
-        if (eyes == null) return;
-        block ??= new MaterialPropertyBlock();
-        foreach (Renderer eye in eyes)
-        {
-            if (!eye) continue;
-            eye.GetPropertyBlock(block);
-            block.SetColor(Emission, color);
-            eye.SetPropertyBlock(block);
-        }
+        Emission.Paint(eyes, color, ref block);
     }
 }

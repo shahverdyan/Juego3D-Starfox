@@ -109,8 +109,6 @@ public class BossController : MonoBehaviour
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
     bool PlayerDown => !player || player.Destroyed;
 
@@ -228,15 +226,8 @@ public class BossController : MonoBehaviour
         furyShown = true;
         CoreGlow();
         if (telegraph) telegraph.SetPalette(furyTipColor, furyWarnColor);
-        var block = new MaterialPropertyBlock();
-        foreach (Renderer trim in furyRenderers)
-        {
-            if (!trim) continue;
-            trim.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, furyTrimColor);
-            block.SetColor(EmissionId, furyTrimGlow);
-            trim.SetPropertyBlock(block);
-        }
+        MaterialPropertyBlock block = null;
+        Emission.Paint(furyRenderers, furyTrimGlow, ref block, furyTrimColor);
         Play(furyClip);
     }
 

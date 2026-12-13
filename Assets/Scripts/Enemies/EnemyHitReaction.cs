@@ -14,7 +14,6 @@ public class EnemyHitReaction : MonoBehaviour
     [SerializeField, Min(0f)] float joltAmplitude = 0.12f;
     [SerializeField, Min(0.01f)] float joltTime = 0.15f;
 
-    static readonly int Emission = Shader.PropertyToID("_EmissionColor");
     EnemyHealth health;
     MaterialPropertyBlock block;
     float flashUntil, joltStart = -1f;
@@ -73,16 +72,5 @@ public class EnemyHitReaction : MonoBehaviour
         visual.localPosition = rest + joltDirection * (joltAmplitude * (1f - k) * Mathf.Cos(k * Mathf.PI * 2f));
     }
 
-    void SetFlash(Color color)
-    {
-        if (flashRenderers == null) return;
-        block ??= new MaterialPropertyBlock();
-        foreach (Renderer part in flashRenderers)
-        {
-            if (!part) continue;
-            part.GetPropertyBlock(block);
-            block.SetColor(Emission, color);
-            part.SetPropertyBlock(block);
-        }
-    }
+    void SetFlash(Color color) => Emission.Paint(flashRenderers, color, ref block);
 }
