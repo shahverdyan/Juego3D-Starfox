@@ -5,6 +5,7 @@ public class ShipVisuals : MonoBehaviour
 {
     [SerializeField] Transform flightPivot;
     [SerializeField] Transform rollPivot;
+    [SerializeField] Transform hullModel;
     [Tooltip("Bank held while steering, even at the edge of the rail.")]
     [SerializeField, Range(0, 60)] float bank = 30f;
     [Tooltip("Extra bank as the ship picks up sideways speed.")]
@@ -16,13 +17,24 @@ public class ShipVisuals : MonoBehaviour
     MoveShip ship;
     Vector2 nose, noseRate;
     float tilt, tiltRate;
+    Vector3 hullRest;
+    float recoil;
 
-    void Awake() => ship = GetComponent<MoveShip>();
+    void Awake()
+    {
+        ship = GetComponent<MoveShip>();
+        if (hullModel) hullRest = hullModel.localPosition;
+    }
+
+    // Animate the mesh only. The muzzle, aim ray, camera and hitbox remain stable.
+    public void Kick(float distance) => recoil = Mathf.Max(distance, recoil);
 
     public void ResetPose()
     {
         nose = noseRate = Vector2.zero;
         tilt = tiltRate = 0f;
+        recoil = 0f;
+        if (hullModel) hullModel.localPosition = hullRest;
         flightPivot.localRotation = rollPivot.localRotation = Quaternion.identity;
     }
 
@@ -42,5 +54,11 @@ public class ShipVisuals : MonoBehaviour
         nose = Vector2.SmoothDamp(nose, heading, ref noseRate, smoothTime);
         flightPivot.localRotation = Quaternion.Euler(-pitch * nose.y, yaw * nose.x, tilt);
         rollPivot.localRotation = Quaternion.AngleAxis(ship.RollAngle, Vector3.forward);
+        if (hullModel && recoil > 0f)
+        {
+            hullModel.localPosition = hullRest + Vector3.back * recoil;
+            recoil = Mathf.MoveTowards(recoil, 0f, Time.deltaTime * 0.85f);
+            if (recoil == 0f) hullModel.localPosition = hullRest;
+        }
     }
 }

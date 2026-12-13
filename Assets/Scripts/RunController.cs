@@ -45,6 +45,7 @@ public class RunController : MonoBehaviour
         aim = ship.GetComponent<ShipAim>();
         hull = ship.GetComponent<Collider>();
         feedback.ManagedRun = true;
+        feedback.TempRoot = tempRoot;
         weapons.TempRoot = tempRoot;
         health.Died += OnDeath;
         ShowScreen(State.Menu);
@@ -83,7 +84,8 @@ public class RunController : MonoBehaviour
     void LateUpdate()
     {
         if (ship.gameObject.activeSelf)
-            ui.Refresh(Lives, weapons.LaserLevel, Distance / (route.Count * LevelBlock.Length), boss);
+            ui.Refresh(Lives, weapons.LaserLevel, health.Shield, weapons.Bombs,
+                Distance / (route.Count * LevelBlock.Length), boss, !Transitioning);
     }
 
     public void Play() => Jump(0);
@@ -93,16 +95,16 @@ public class RunController : MonoBehaviour
     void SetControls(bool active)
     {
         ship.enabled = aim.enabled = weapons.enabled = hull.enabled = active;
-        Cursor.visible = !active;
+        Cursor.visible = !active && !Transitioning;
     }
 
     void ShowScreen(State state)
     {
         StopAllCoroutines();
+        Current = state;
         SetControls(false);
         ClearRoute();
         ship.gameObject.SetActive(false);
-        Current = state;
         ui.ShowScreen(state);
     }
 
@@ -143,7 +145,12 @@ public class RunController : MonoBehaviour
         Rebuild(destination);
         yield return ui.FadeTo(0f, fadeTime);
         if (destination == 3) EnterArena();
-        else Current = State.Flight;
+        else
+        {
+            Current = State.Flight;
+            if (died) ui.Announce(Lives == 1 ? "ÚLTIMA VIDA" : $"{Lives} VIDAS", "Escudo y bombas restaurados");
+            else if (destination == 0) ui.Announce("CINTURÓN", "Esquiva las rocas o usa Shift justo antes del impacto");
+        }
         SetControls(true);
     }
 
@@ -191,6 +198,7 @@ public class RunController : MonoBehaviour
         boss.Setup(health, tempRoot);
         boss.Defeated += OnVictory;
         ui.ShowSector(3);
+        ui.Announce("WARDEN", "Dispara al núcleo cuando se abran las placas");
     }
 
     void CreateArch(int index, int block)
@@ -206,5 +214,8 @@ public class RunController : MonoBehaviour
         if (index <= LastCheckpoint || Current != State.Flight) return;
         LastCheckpoint = index;
         ui.ShowSector(index);
+        ui.Announce($"PUNTO DE CONTROL  {index} / 2", index == 1
+            ? "Refinería   /   Busca el hueco entre las vigas"
+            : "Pinzas   /   Esquiva las embestidas");
     }
 }

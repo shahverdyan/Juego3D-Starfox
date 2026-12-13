@@ -20,6 +20,7 @@ public class FlightFeedback : MonoBehaviour
     [SerializeField] TrailRenderer[] trails;
     [SerializeField] ParticleSystem sparks;
     [SerializeField] ParticleSystem explosion;
+    [SerializeField] ContactPulse pulse;
     [SerializeField] AudioClip hitSound;
     [SerializeField] AudioClip rollSound;
     [SerializeField] AudioClip explosionSound;
@@ -30,6 +31,7 @@ public class FlightFeedback : MonoBehaviour
     float deathTime, flash;
     bool wasRolling;
     public bool ManagedRun { get; set; }
+    public Transform TempRoot { get; set; }
 
     void Awake()
     {
@@ -66,6 +68,7 @@ public class FlightFeedback : MonoBehaviour
         flash = 0.32f;
         sparks.transform.position = point;
         sparks.Play();
+        if (pulse) pulse.Emit(point, new Color(1f, 0.39f, 0.12f), 0.68f, TempRoot);
         if (!health.Destroyed) sounds.PlayOneShot(hitSound);
     }
 
@@ -119,7 +122,11 @@ public class FlightFeedback : MonoBehaviour
         rollMeter.fillAmount = ship.RollCharge;
         if (ship.Rolling == wasRolling) return;
         wasRolling = ship.Rolling;
-        if (wasRolling) sounds.PlayOneShot(rollSound);
+        if (wasRolling)
+        {
+            sounds.PlayOneShot(rollSound);
+            if (pulse) pulse.Emit(transform.position, new Color(0.15f, 0.95f, 1f), 1.05f, TempRoot, transform);
+        }
         foreach (var trail in trails)
             trail.time = wasRolling ? 0.23f : 0.065f;
     }

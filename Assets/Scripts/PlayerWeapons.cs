@@ -21,6 +21,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
     [SerializeField, Min(0.01f)] float muzzleSpacing = 0.36f;
     [SerializeField, Min(0.01f)] float traceDuration = 0.075f;
     [SerializeField] ParticleSystem impactEffect;
+    [SerializeField] ContactPulse contactPulse;
     [SerializeField] AudioClip laserSound;
 
     [Header("Bombs")]
@@ -38,17 +39,20 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
 
     InputAction attack;
     ShipAim aim;
+    ShipVisuals visuals;
     PlayerHealth health;
     AudioSource sounds;
     float nextShot, nextBomb, traceUntil, emptyUntil;
     Vector3 beamDirection;
     float leftLength, rightLength;
     bool waitForRelease;
+    bool hitEnemy, hitSurface;
     readonly Collider[] muzzleOverlap = new Collider[1];
 
     void Awake()
     {
         aim = GetComponent<ShipAim>();
+        visuals = GetComponent<ShipVisuals>();
         health = GetComponent<PlayerHealth>();
         sounds = GetComponent<AudioSource>();
         attack = controls.FindAction("Player/Attack", true);
@@ -130,12 +134,15 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
         // Aim once from the centre. Both emitters share a direction, never a hit result.
         beamDirection = ShotDirection(laserRange);
         bool twin = LaserLevel == 2;
+        hitEnemy = hitSurface = false;
         Vector3 offset = twin ? muzzle.right * (muzzleSpacing * 0.5f) : Vector3.zero;
         leftLength = CastBeam(muzzle.position - offset, beamDirection);
         if (twin) rightLength = CastBeam(muzzle.position + offset, beamDirection);
         DrawBeams(1f, twin);
+        aim.ConfirmShot(hitEnemy, hitSurface);
+        if (visuals) visuals.Kick(twin ? 0.06f : 0.04f);
         traceUntil = Time.time + traceDuration;
-        sounds.PlayOneShot(laserSound);
+        sounds.PlayOneShot(laserSound, 0.72f);
     }
 
     void DrawBeams(float fade, bool twin)
@@ -170,8 +177,16 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
 
         if (obstacle)
         {
-            obstacle.GetComponentInParent<EnemyHealth>()?.TakeDamage(laserDamage, end);
-            Instantiate(impactEffect, end, Quaternion.identity, TempRoot);
+            hitSurface = true;
+            EnemyHealth enemy = obstacle.GetComponentInParent<EnemyHealth>();
+            bool plate = enemy && enemy.TryGetComponent<ArmorPlate>(out _);
+            if (enemy && enemy.TakeDamage(laserDamage, end) && !plate) hitEnemy = true;
+
+            // Warden already has its own sound and sparks for both armour and core.
+            if (!enemy || (!plate && !enemy.TryGetComponent<ImpactFeedback>(out _)))
+                Instantiate(impactEffect, end, Quaternion.identity, TempRoot);
+            if (!enemy && contactPulse)
+                contactPulse.Emit(end - direction * 0.04f, new Color(1f, 0.62f, 0.16f), 0.52f, TempRoot);
         }
         return Vector3.Distance(origin, end);
     }
@@ -193,7 +208,9 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver
         UpdateCounter();
         Quaternion heading = Quaternion.LookRotation(ShotDirection(bombPrefab.Range));
         Bomb bomb = Instantiate(bombPrefab, muzzle.position, heading, TempRoot);
-        bomb.Launch(hitLayers);
+        bomb.Launch(hitLayers, contactPulse);
+        aim.ConfirmShot(false, false, true);
+        if (visuals) visuals.Kick(0.13f);
         sounds.PlayOneShot(launchSound);
     }
 
