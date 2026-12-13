@@ -42,6 +42,81 @@ public class LevelPieceTests
         Assert.IsFalse(hazard.Touch(other));
     }
 
+    ImpactFeedback Feedback(Component owner)
+    {
+        var fb = TestUtil.Awake(Add<ImpactFeedback>(new GameObject("Feedback")));
+        owner.GetType().GetField("feedback", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            .SetValue(owner, fb);
+        return fb;
+    }
+
+    RockHazard Rock()
+    {
+        var go = new GameObject("Rock");
+        go.AddComponent<SphereCollider>();
+        return Add<RockHazard>(go);
+    }
+
+    [Test]
+    public void SolidHazard_DamageGivesFeedback()
+    {
+        var hazard = Add<SolidHazard>(new GameObject("Beam"));
+        var fb = Feedback(hazard);
+        Assert.IsTrue(hazard.Touch(Ship(alive: true).GetComponent<Rigidbody>()));
+        Assert.AreEqual(1, fb.Hits);
+    }
+
+    [Test]
+    public void SolidHazard_ProtectedShipGivesNoFeedback()
+    {
+        var hazard = Add<SolidHazard>(new GameObject("Beam"));
+        var fb = Feedback(hazard);
+        PlayerHealth ship = Ship(alive: true);
+        ship.Protect(1f);
+        Assert.IsFalse(hazard.Touch(ship.GetComponent<Rigidbody>()));
+        Assert.AreEqual(0, fb.Hits);
+    }
+
+    [Test]
+    public void SolidHazard_WithoutFeedbackStillDamages()
+    {
+        var hazard = Add<SolidHazard>(new GameObject("Beam"));
+        PlayerHealth ship = Ship(alive: true);
+        Assert.IsTrue(hazard.Touch(ship.GetComponent<Rigidbody>()));
+        Assert.AreEqual(75, ship.Shield);
+    }
+
+    [Test]
+    public void RockHazard_DamageGivesFeedback()
+    {
+        var rock = Rock();
+        var fb = Feedback(rock);
+        PlayerHealth ship = Ship(alive: true);
+        Assert.IsTrue(rock.Touch(ship.GetComponent<Rigidbody>()));
+        Assert.AreEqual(75, ship.Shield);
+        Assert.AreEqual(1, fb.Hits);
+    }
+
+    [Test]
+    public void RockHazard_ProtectedShipGivesNoFeedback()
+    {
+        var rock = Rock();
+        var fb = Feedback(rock);
+        PlayerHealth ship = Ship(alive: true);
+        ship.Protect(1f);
+        Assert.IsFalse(rock.Touch(ship.GetComponent<Rigidbody>()));
+        Assert.AreEqual(0, fb.Hits);
+    }
+
+    [Test]
+    public void RockHazard_WithoutFeedbackStillDamages()
+    {
+        var rock = Rock();
+        PlayerHealth ship = Ship(alive: true);
+        Assert.IsTrue(rock.Touch(ship.GetComponent<Rigidbody>()));
+        Assert.AreEqual(75, ship.Shield);
+    }
+
     [Test]
     public void Arch_ConfigureSetsIndex()
     {
