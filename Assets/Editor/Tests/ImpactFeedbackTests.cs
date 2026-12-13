@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using static TestUtil;
 
 public class ImpactFeedbackTests
 {
@@ -28,9 +29,6 @@ public class ImpactFeedbackTests
         return go;
     }
 
-    static void SetField(Object target, string name, object value) =>
-        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
-
     ImpactFeedback Feedback(GameObject go)
     {
         var fb = go.AddComponent<ImpactFeedback>();
@@ -43,7 +41,7 @@ public class ImpactFeedbackTests
     {
         var effect = New("Effect").AddComponent<ParticleSystem>();
         var fb = Feedback(New("Part"));
-        SetField(fb, "effect", effect);
+        SetPrivate(fb, "effect", effect);
 
         Assert.IsTrue(fb.Play(Vector3.one, 10f));
         Assert.AreEqual(1, fb.Hits);
@@ -75,7 +73,7 @@ public class ImpactFeedbackTests
     public void WorksWithoutEnemyHealthOrVoice()
     {
         var fb = Feedback(New("Rock"));
-        SetField(fb, "clip", AudioClip.Create("Tick", 441, 1, 44100, false));
+        SetPrivate(fb, "clip", AudioClip.Create("Tick", 441, 1, 44100, false));
         // PlayClipAtPoint schedules Destroy, which Unity only reports as an error outside Play mode.
         LogAssert.ignoreFailingMessages = true;
         Assert.DoesNotThrow(() => fb.Play(Vector3.zero, 1f));
@@ -88,7 +86,7 @@ public class ImpactFeedbackTests
         // A fully 3D clip at the contact point loses ~80 % of its gain at the camera, 4.45 u behind the ship.
         var fb = Feedback(New("Rock"));
         var clip = AudioClip.Create("Thud", 441, 1, 44100, false);
-        SetField(fb, "clip", clip);
+        SetPrivate(fb, "clip", clip);
         LogAssert.ignoreFailingMessages = true; // timed Destroy is reported as an error outside Play mode
         fb.Play(new Vector3(1f, 2f, 3f), 1f);
 

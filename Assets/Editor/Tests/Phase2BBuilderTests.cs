@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using static TestUtil;
 
 public class Phase2BBuilderTests
 {
@@ -14,25 +15,12 @@ public class Phase2BBuilderTests
     [OneTimeSetUp]
     public void BuildOnce() => Phase2BBuilder.BuildAll(false);
 
-    static GameObject Load(string path)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        Assert.IsNotNull(prefab, path);
-        return prefab;
-    }
-
-    static string Hash(string path)
-    {
-        using var sha = SHA1.Create();
-        return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(path)));
-    }
-
     [TestCase(Phase2BBuilder.ScoutPath, EnemyBehaviour.Mode.Scout, true)]
     [TestCase(Phase2BBuilder.ChargerPath, EnemyBehaviour.Mode.Charger, false)]
     [TestCase(Phase2BBuilder.SentryPath, EnemyBehaviour.Mode.Sentry, true)]
     public void Prefabs_HaveRequiredSetup(string path, EnemyBehaviour.Mode mode, bool shoots)
     {
-        GameObject prefab = Load(path);
+        GameObject prefab = LoadPrefab(path);
         var behaviour = prefab.GetComponent<EnemyBehaviour>();
         Assert.IsNotNull(behaviour);
         Assert.AreEqual(mode, behaviour.Kind);
@@ -60,7 +48,7 @@ public class Phase2BBuilderTests
     [TestCase(Phase2BBuilder.ChargerPath, ToneSynth.ChargerWarnPath)]
     public void Prefabs_UseTheirWarningSound(string path, string clipPath)
     {
-        var telegraph = new SerializedObject(Load(path).GetComponent<EnemyTelegraph>());
+        var telegraph = new SerializedObject(LoadPrefab(path).GetComponent<EnemyTelegraph>());
         Assert.AreEqual(clipPath, AssetDatabase.GetAssetPath(telegraph.FindProperty("warnClip").objectReferenceValue));
     }
 
@@ -68,7 +56,7 @@ public class Phase2BBuilderTests
     public void Sentry_FirstWaveBurstIsDodgeable()
     {
         // CombatWave spawns its first row 19 u ahead of a ship flying at 10 u/s.
-        var data = new SerializedObject(Load(Phase2BBuilder.SentryPath).GetComponent<EnemyBehaviour>());
+        var data = new SerializedObject(LoadPrefab(Phase2BBuilder.SentryPath).GetComponent<EnemyBehaviour>());
         float F(string n) => data.FindProperty(n).floatValue;
         float gapAtFirstCheck = 19f - 10f * F("firstDelay");
         Assert.IsTrue(EnemyBehaviour.SentryCanStartBurst(gapAtFirstCheck, 10f, F("sentryWarn"),
@@ -79,7 +67,7 @@ public class Phase2BBuilderTests
     [Test]
     public void Sentry_HitboxCoversRock()
     {
-        GameObject prefab = Load(Phase2BBuilder.SentryPath);
+        GameObject prefab = LoadPrefab(Phase2BBuilder.SentryPath);
         var box = prefab.GetComponent<BoxCollider>();
         Transform rock = prefab.transform.Find("Visual/Rock");
         Bounds local = rock.GetComponent<MeshFilter>().sharedMesh.bounds;
@@ -96,7 +84,7 @@ public class Phase2BBuilderTests
     [Test]
     public void Shot_PrefabSetup()
     {
-        GameObject shot = Load(Phase2BBuilder.ShotPath);
+        GameObject shot = LoadPrefab(Phase2BBuilder.ShotPath);
         Assert.AreEqual(9, shot.layer);
         Assert.AreEqual(0, shot.GetComponentsInChildren<Collider>(true).Length);
         Assert.IsNotNull(shot.GetComponent<EnemyShot>());
@@ -106,9 +94,9 @@ public class Phase2BBuilderTests
     public void Builder_IsIdempotent()
     {
         string[] paths = { Phase2BBuilder.ScoutPath, Phase2BBuilder.ChargerPath, Phase2BBuilder.SentryPath, Phase2BBuilder.ShotPath };
-        int[] before = paths.Select(p => Load(p).GetComponentsInChildren<Transform>(true).Length).ToArray();
+        int[] before = paths.Select(p => LoadPrefab(p).GetComponentsInChildren<Transform>(true).Length).ToArray();
         Phase2BBuilder.BuildAll(false);
-        int[] after = paths.Select(p => Load(p).GetComponentsInChildren<Transform>(true).Length).ToArray();
+        int[] after = paths.Select(p => LoadPrefab(p).GetComponentsInChildren<Transform>(true).Length).ToArray();
         CollectionAssert.AreEqual(before, after);
     }
 
@@ -118,7 +106,7 @@ public class Phase2BBuilderTests
     {
         long Id(string path)
         {
-            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(Load(path).GetComponent<EnemyHealth>(), out _, out long id);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(LoadPrefab(path).GetComponent<EnemyHealth>(), out _, out long id);
             return id;
         }
         long[] before = { Id(Phase2BBuilder.ScoutPath), Id(Phase2BBuilder.ChargerPath), Id(Phase2BBuilder.SentryPath) };
@@ -182,35 +170,32 @@ public class Phase2BBuilderTests
 
     // ---------- F5: shared ImpactFeedback ----------
 
-    static UnityEngine.Object Field(UnityEngine.Object target, string name) =>
-        new SerializedObject(target).FindProperty(name).objectReferenceValue;
-
     [TestCase(Phase2BBuilder.ScoutPath)]
     [TestCase(Phase2BBuilder.ChargerPath)]
     [TestCase(Phase2BBuilder.SentryPath)]
     public void Enemies_HitSoundAndContactSpark(string path)
     {
-        GameObject p = Load(path);
+        GameObject p = LoadPrefab(path);
         var fb = p.GetComponent<ImpactFeedback>();
         Assert.IsNotNull(fb, "hit answer on the root");
         // Detached: the root source also carries the warning and the shots, and a pitch change on it bends those;
         // it is also destroyed with the enemy, which cut the killing blow's tick.
-        Assert.IsNull(Field(fb, "voice"));
-        Assert.AreEqual(ToneSynth.EnemyHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
+        Assert.IsNull(Ref(fb, "voice"));
+        Assert.AreEqual(ToneSynth.EnemyHitPath, AssetDatabase.GetAssetPath(Ref(fb, "clip")));
         // A's PlayerWeapons leaves the spark to any enemy that owns an ImpactFeedback: it must be A's PulseHit.
-        Assert.AreEqual("Assets/Prefabs/Combat/PulseHit.prefab", AssetDatabase.GetAssetPath(Field(fb, "effect")));
+        Assert.AreEqual("Assets/Prefabs/Combat/PulseHit.prefab", AssetDatabase.GetAssetPath(Ref(fb, "effect")));
 
-        var contact = (ImpactFeedback)Field(p.GetComponent<EnemyBehaviour>(), "contactFeedback");
+        var contact = (ImpactFeedback)Ref(p.GetComponent<EnemyBehaviour>(), "contactFeedback");
         Assert.IsNotNull(contact);
         Assert.AreEqual("ContactFeedback", contact.name);
         Assert.AreSame(p.transform, contact.transform.parent);
-        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Field(contact, "effect")));
-        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Field(contact, "clip")));
-        Assert.IsNull(Field(contact, "voice"));
+        Assert.AreEqual(FeedbackAssets.HazardSparkPath, AssetDatabase.GetAssetPath(Ref(contact, "effect")));
+        Assert.AreEqual(LevelSounds.HazardHitPath, AssetDatabase.GetAssetPath(Ref(contact, "clip")));
+        Assert.IsNull(Ref(contact, "voice"));
 
         // Deaths keep A's TargetBreak, which already plays its own break sound.
         Assert.AreEqual("Assets/Prefabs/Combat/TargetBreak.prefab",
-            AssetDatabase.GetAssetPath(Field(p.GetComponent<EnemyHealth>(), "destructionEffect")));
+            AssetDatabase.GetAssetPath(Ref(p.GetComponent<EnemyHealth>(), "destructionEffect")));
     }
 
     [Test]
