@@ -16,6 +16,9 @@ public class GameUI : MonoBehaviour
     [SerializeField] Canvas hud;
     [SerializeField] Image progress;
     [SerializeField] Text sector, resources;
+    [SerializeField] CanvasGroup notice;
+    [SerializeField] Text noticeTitle, noticeHint;
+    [SerializeField, Min(0.5f)] float noticeDuration = 2.2f;
     [SerializeField] GameObject bossPanel;
     [SerializeField] Image bossHealth;
     [SerializeField] Text bossStatus;
@@ -29,9 +32,19 @@ public class GameUI : MonoBehaviour
     int shownLives = -1, shownLaser;
     BossController.State shownState;
     bool shownFury;
+    float noticeStart;
+    int lastShield, lastBombs;
+    bool trackPickups;
 
     void LateUpdate()
     {
+        if (hud.enabled && notice.gameObject.activeSelf)
+        {
+            float elapsed = Time.time - noticeStart;
+            notice.alpha = Mathf.Clamp01(Mathf.Min(elapsed / 0.12f, (noticeDuration - elapsed) / 0.35f));
+            notice.transform.localScale = Vector3.one * Mathf.Lerp(0.91f, 1f, Mathf.SmoothStep(0f, 1f, elapsed / 0.16f));
+            if (elapsed >= noticeDuration) notice.gameObject.SetActive(false);
+        }
         if (!showcase.gameObject.activeSelf) return;
         // Match the menu's 1280x720 Expand canvas even in a 4:3 window.
         float scale = Mathf.Min(1f, 9f * Screen.width / (16f * Screen.height));
@@ -72,6 +85,8 @@ public class GameUI : MonoBehaviour
 
     public void LockButtons()
     {
+        notice.gameObject.SetActive(false);
+        trackPickups = false;
         screens.interactable = false;
         EventSystem.current.SetSelectedGameObject(null);
     }
@@ -96,9 +111,27 @@ public class GameUI : MonoBehaviour
         };
     }
 
-    public void Refresh(int lives, int laser, float distance, BossController boss)
+    public void Announce(string title, string hint)
+    {
+        noticeTitle.text = title;
+        noticeHint.text = hint;
+        noticeStart = Time.time;
+        notice.alpha = 0f;
+        notice.gameObject.SetActive(true);
+    }
+
+    public void Refresh(int lives, int laser, int shield, int bombs, float distance, BossController boss, bool playing)
     {
         progress.fillAmount = distance;
+        if (playing && trackPickups)
+        {
+            if (laser > shownLaser) Announce("LÁSER DOBLE", "Dos haces por disparo");
+            else if (bombs > lastBombs) Announce("BOMBA  +1", "Clic derecho para lanzar");
+            else if (shield > lastShield) Announce($"ESCUDO  +{shield - lastShield}", "Suministro recogido");
+        }
+        lastBombs = bombs;
+        lastShield = shield;
+        trackPickups = playing;
         if (shownLives != lives || shownLaser != laser)
         {
             shownLives = lives;

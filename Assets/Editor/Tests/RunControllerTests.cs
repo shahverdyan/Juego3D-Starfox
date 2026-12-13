@@ -87,7 +87,8 @@ public class RunControllerTests
         Assert.AreEqual(ui, run.FindProperty("ui").objectReferenceValue);
         var settings = new SerializedObject(ui);
         foreach (var field in new[] { "menu", "credits", "victory", "defeat", "hud", "fade",
-            "bossPanel", "bossHealth", "bossStatus", "selectSound", "victorySound", "defeatSound" })
+            "bossPanel", "bossHealth", "bossStatus", "selectSound", "victorySound", "defeatSound",
+            "notice", "noticeTitle", "noticeHint" })
             Assert.IsNotNull(settings.FindProperty(field).objectReferenceValue, field);
         var buttons = ui.GetComponentsInChildren<Button>(true);
         foreach (var button in buttons)
@@ -97,6 +98,73 @@ public class RunControllerTests
             for (int i = 0; i < actions.GetPersistentEventCount(); i++)
                 Assert.IsTrue(actions.GetPersistentTarget(i), button.name);
         }
+    }
+
+    [Test]
+    public void OnlyPassedHazardsLoseTheirColliders()
+    {
+        var block = new GameObject("Test block");
+        try
+        {
+            var tracker = block.AddComponent<TileDestroy>();
+            var rock = new GameObject("Rock");
+            rock.transform.SetParent(block.transform);
+            rock.transform.position = Vector3.back;
+            var sphere = rock.AddComponent<RockHazard>().GetComponent<Collider>();
+            var gate = new GameObject("Gate");
+            gate.transform.SetParent(block.transform);
+            gate.transform.position = Vector3.forward;
+            var beam = gate.AddComponent<SolidHazard>().GetComponent<Collider>();
+            var trigger = block.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            tracker.Track(null, null);
+            tracker.RetirePassedHazards(0f);
+            Assert.IsFalse(sphere.enabled);
+            Assert.IsTrue(beam.enabled);
+            tracker.RetirePassedHazards(2f);
+            Assert.IsFalse(beam.enabled);
+            Assert.IsTrue(trigger.enabled);
+        }
+        finally
+        {
+            Object.DestroyImmediate(block);
+        }
+    }
+
+    [Test]
+    public void SightConfirmsOnlyDamagingShots()
+    {
+        var aim = Find<ShipAim>();
+        var settings = new SerializedObject(aim);
+        var marker = (RectTransform)settings.FindProperty("hitMarker").objectReferenceValue;
+        var brackets = settings.FindProperty("brackets");
+        Assert.Greater(brackets.arraySize, 0);
+        for (int i = 0; i < brackets.arraySize; i++)
+            Assert.IsInstanceOf<Graphic>(brackets.GetArrayElementAtIndex(i).objectReferenceValue);
+
+        aim.ConfirmShot(true, false);
+        Assert.IsTrue(marker.gameObject.activeSelf);
+        aim.ConfirmShot(false, true);
+        Assert.IsFalse(marker.gameObject.activeSelf);
+        aim.ConfirmShot(false, false, true);
+        Assert.IsFalse(marker.gameObject.activeSelf);
+    }
+
+    [Test]
+    public void RecoilMovesOnlyTheHullAndContactEffectsShareOneRing()
+    {
+        var weapons = new SerializedObject(Find<PlayerWeapons>());
+        var visuals = new SerializedObject(Find<ShipVisuals>());
+        var hull = (Transform)visuals.FindProperty("hullModel").objectReferenceValue;
+        var muzzle = (Transform)weapons.FindProperty("muzzle").objectReferenceValue;
+        Assert.IsNotNull(hull);
+        Assert.IsFalse(muzzle.IsChildOf(hull));
+        Assert.IsFalse(Find<MoveShip>().transform.IsChildOf(hull));
+        var pulse = (ContactPulse)weapons.FindProperty("contactPulse").objectReferenceValue;
+        var feedback = new SerializedObject(Find<FlightFeedback>());
+        Assert.AreEqual(pulse, feedback.FindProperty("pulse").objectReferenceValue);
+        var ring = pulse.GetComponent<LineRenderer>();
+        Assert.IsTrue(ring.loop && !ring.useWorldSpace && ring.sharedMaterial);
     }
 
     [Test]
