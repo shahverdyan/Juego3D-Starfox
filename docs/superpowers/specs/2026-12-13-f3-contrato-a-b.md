@@ -51,6 +51,8 @@ Reglas que el código de A ha de cumplir:
    - suma `amount` a `Shield` sin pasar de `MaxShield` y devuelve `true` si el escudo subió;
    - devuelve `false` y no cambia nada si `amount <= 0`, si `Destroyed` o si el escudo ya está lleno;
    - no activa `Protected` ni lanza `Hit`.
+   - la barra de escudo del HUD (`FlightFeedback`) refleja el nuevo valor. Hoy solo se refresca al recibir
+     `Hit`, así que A añade un evento o una llamada para que se actualice también al curar.
 2. `UpgradeLaser()`:
    - pasa `LaserLevel` de 1 a 2 y devuelve `true`;
    - con nivel 2 o con la nave destruida, devuelve `false` y no cambia nada.
