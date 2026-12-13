@@ -112,8 +112,9 @@ public static class Phase2BBuilder
             ("destructionEffect", Asset<GameObject>(DeathEffectPath).GetComponent<ParticleSystem>()));
 
         // Hit answer: A's PulseHit spark and sound (PlayerWeapons leaves them to an enemy's own ImpactFeedback),
-        // plus a metallic tick on the enemy's own source.
-        Set(Get<ImpactFeedback>(root), ("effect", Asset<GameObject>(ShotImpactPath).GetComponent<ParticleSystem>()), ("voice", voice),
+        // plus a metallic tick played detached from the enemy: its root source also carries the warning and the
+        // shots (a pitch change would bend them) and dies with the enemy (it would cut the killing blow's tick).
+        Set(Get<ImpactFeedback>(root), ("effect", Asset<GameObject>(ShotImpactPath).GetComponent<ParticleSystem>()), ("voice", null),
             ("clip", Asset<AudioClip>(ToneSynth.EnemyHitPath)), ("volume", 0.5f));
         // Contact answer: spark and thud at the contact point, on its own child so it never answers hits.
         var contact = Get<ImpactFeedback>(Node("ContactFeedback", root.transform, Vector3.zero, EnemyLayer));

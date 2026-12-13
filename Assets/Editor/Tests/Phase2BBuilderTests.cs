@@ -193,7 +193,9 @@ public class Phase2BBuilderTests
         GameObject p = Load(path);
         var fb = p.GetComponent<ImpactFeedback>();
         Assert.IsNotNull(fb, "hit answer on the root");
-        Assert.AreSame(p.GetComponent<AudioSource>(), Field(fb, "voice"));
+        // Detached: the root source also carries the warning and the shots, and a pitch change on it bends those;
+        // it is also destroyed with the enemy, which cut the killing blow's tick.
+        Assert.IsNull(Field(fb, "voice"));
         Assert.AreEqual(ToneSynth.EnemyHitPath, AssetDatabase.GetAssetPath(Field(fb, "clip")));
         // A's PlayerWeapons leaves the spark to any enemy that owns an ImpactFeedback: it must be A's PulseHit.
         Assert.AreEqual("Assets/Prefabs/Combat/PulseHit.prefab", AssetDatabase.GetAssetPath(Field(fb, "effect")));
