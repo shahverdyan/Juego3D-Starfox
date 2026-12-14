@@ -8,6 +8,7 @@ public class TileCreator : MonoBehaviour
     {
         public LevelBlock block;
         public bool mirror;
+        public OrbitalSection scenery;
     }
 
     [SerializeField] Entry[] blocks;
@@ -19,6 +20,7 @@ public class TileCreator : MonoBehaviour
 
     public int Count => blocks.Length;
     public float StartZ(int index) => transform.position.z + index * LevelBlock.Length;
+    public OrbitalSection SceneryAt(int index) => index >= 0 && index < Count ? blocks[index].scenery : null;
 
     public void Begin(PlayerHealth ship, Transform temporary, Transform cameraTransform, int firstBlock)
     {
@@ -60,6 +62,8 @@ public class TileCreator : MonoBehaviour
             LevelBlock block = Instantiate(entry.block, position, Quaternion.identity, transform);
             block.Setup(player, tempRoot, entry.mirror);
             block.gameObject.AddComponent<TileDestroy>().Track(view, player.transform);
+            // Art has its own orientation and lifetime follows the encounter, even on a checkpoint jump.
+            if (entry.scenery) Instantiate(entry.scenery, block.transform, false);
             next++;
         }
     }
