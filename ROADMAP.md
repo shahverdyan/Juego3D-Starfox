@@ -1,5 +1,7 @@
 # Brecha de Cobalto · Plan de desarrollo
 
+**15 de diciembre · Plan vigente.** Fases 1–5 completadas. La prueba Dique Orbital ya está en `main`. Continuamos con las [fases 6–9 y el reparto A/B](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
 Alcance de los 8 puntos de juego del [enunciado, pp. 1–3](docs/Exercici3D-2026_27-Q1.pdf). La parte básica y la interactividad con arte pesan 4 puntos cada una. Sin objetivos, reglas y posibilidad de recomenzar tras ganar o perder se arriesga un cero. Los fallos descuentan y se penalizan las desapariciones y reinicios bruscos. Implementar código propio a partir de la base de laboratorio. No incorporar código de Internet ni scripts de paquetes de arte.
@@ -175,6 +177,76 @@ La fase 1 la completa **una sola persona** en una rama, incluida la escena de pr
 **Prueba de salida.** Dos recorridos completos, uno por persona, y una derrota reproducible. Sin bloqueos, referencias rotas, daños invisibles, rutas imposibles ni reinicios súbitos. Si falta tiempo, recortar variaciones de fondo y patrones extra del jefe. Conservar todos los requisitos y las respuestas audiovisuales.
 
 > Ejecuta solo la fase 5 de ROADMAP.md. Audita la partida frente a los 8 puntos, corrige fallos y completa el feedback pendiente. Distingue las pruebas ejecutadas de las que requieren el Editor o la segunda máquina. No edites YAML de escenas ni prefabs.
+
+## Rediseño orbital
+
+### Punto de partida y reparto
+
+La [prueba de 30 segundos](Assets/OrbitalPreview/Generated/DiqueOrbital.unity) es la referencia visual aprobada. El destino es [SampleScene](Assets/Scenes/SampleScene.unity), única escena de compilación. A y B integran en `main`, con una copia de la versión anterior en una rama de respaldo. Antes de trabajar, sincronizar con el remoto. Subir entregas pequeñas y probadas con sus `.meta`. Conservar los cambios del compañero y evitar los pushes forzados.
+
+| Responsable | Archivos propios | Resultado |
+|---|---|---|
+| A · entorno e integración | `Assets/OrbitalWorld/`, `ArtSource/World/`, `TileCreator.cs`, `SampleScene.unity`, pruebas de integración y, si hace falta, `RunController.cs` | Nave y menú, cielo dinámico, arquitectura, iluminación por tramo, reactor, asociación de encuentros y ejecutable |
+| B · encuentros | `Assets/OrbitalEncounters/`, `ArtSource/Encounters/`, pruebas propias y generadores B si hacen falta | Mallas y comportamiento de enemigos, jefe, obstáculos con daño, oleadas, premios y equilibrio |
+
+Solo A guarda la escena principal. B prueba en laboratorio. Ambos pueden reutilizar los FBX, los materiales y el código de [Dique Orbital](Assets/OrbitalPreview/Editor/OrbitalPreviewBuilder.cs). Mantener intactos el prototipo y [su fuente Blender](ArtSource/Orbital/dock.py). El modelado usa color de vértice, emisión en la componente Y de UV y un giro local de 180° en Y al montar la malla. Generar los cambios con el Editor de Unity, sin editar YAML a mano. Los tests regeneran contenido de B, así que cualquier variante debe sobrevivir a una reconstrucción.
+
+### Fase 6 · Identidad y sistemas
+
+- **6A.** Llevar Swift, menú, planeta, luz y los dos tramos aprobados a SampleScene. Cargar el decorado por bloque y mantener el cielo en toda la ruta. Eliminar la dependencia del corte de la prueba en Z 312 y de una única galería en Z fija. Preparar 03 y 07 para probar la conexión con B. Conservar los encuentros existentes hasta que llegue su sustituto.
+- **6B.** Reutilizar Manta como Scout. Preparar Sentry y Charger y un generador reproducible de encuentros. Entregar primero `Assets/OrbitalEncounters/Blocks/B03.prefab` y `B07.prefab`, cada uno con `LevelBlock` en la raíz y sin decorado de A. Conservar avisos, puntos de disparo, colisiones y reacciones al impacto. Revisar la [guía de assets](docs/asset-guide.md).
+- **Primera integración.** Probar los segundos 25–40, la tecla 1 y Esc. A conecta por número las entregas disponibles. A crea la arquitectura sin colliders. B coloca la compuerta completa con sus soportes y los obstáculos que hacen daño. `RunController` ya crea los arcos de checkpoint.
+
+**Fondo y velocidad de 6A.** Estrellas lejanas casi fijas con centelleo, nebulosas lentas, planeta con nubes y cambio aparente de escala, estrellas próximas con expansión radial desde el punto de fuga y partículas 3D con estelas cortas al pasar. El desplazamiento real de la nave debe producir paralaje al girar, subir y bajar. Acentuar brevemente el giro con Shift, atenuar en túneles y ciudad, recuperar la intensidad al salir al espacio y parar el avance en el jefe. Evitar confundir partículas con proyectiles. Reiniciar sin ráfagas al saltar, morir o volver del menú.
+
+### Fase 7 · Construcción del mundo
+
+- **7A.** Modelar variantes de edificios, puentes, conductos y galerías. Priorizar luces secuenciales, mineral giratorio y maquinaria en movimiento. Añadir radares, tráfico lejano, vapor, fragmentos o descargas donde ayuden a leer el lugar. Mantener libre el volumen de vuelo y de cámara.
+- **7B.** Terminar compuertas, obstáculos, premios y mallas de Warden. Conservar las placas móviles, el núcleo y las señales de ataque. Contrastar las amenazas con los fondos azul y ámbar.
+
+### Fase 8 · Recorrido completo y densidad
+
+**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. La prueba conserva 38 enemigos comunes, 32 Scouts (6 con malla Manta), 4 Sentry y 2 Charger. El objetivo inicial son **64 por recorrido sin muertes, más Warden**. Son apariciones programadas, ajustables tras jugar.
+
+| Sector | Bloques | Scouts | Sentry | Charger | Total |
+|---|---|---:|---:|---:|---:|
+| Cinturón minero | 01–06 | 16 | 3 | 1 | 20 |
+| Ciudad orbital y refinería | 07–12 | 17 | 5 | 3 | 25 |
+| Reactor | 13–16 | 11 | 4 | 4 | 19 |
+| Total | 01–16 | 44 | 12 | 8 | 64 |
+
+Probar 2–5 enemigos simultáneos durante el combate, intercalando respiros. Alternar formaciones triangulares, entradas laterales, cruces diagonales, torretas en edificios, emboscadas tras túneles y embestidas escalonadas. Reservar los pasos estrechos para maniobrar. Evitar ataques inevitables, huecos que exijan Shift y daño inmediato al reaparecer. El tráfico de fondo queda fuera del recuento. Ofrecer láser recuperable tras ambos checkpoints y verificar el recorrido con láser básico.
+
+**Contrato.** 150 unidades por tramo, avance de 10 u/s, X ±4 e Y ±2,5. El bloque NN empieza en Z = 150 × (NN − 1). Encuentros en Z local de 0 a menos de 150, sin espejo en los bloques nuevos. Los dos primeros conservan Launch y Collector. B entrega B03–B16 en la misma carpeta, con dos cifras. Una oleada con alcance 29 se activa 2,9 s antes de su Z. Comprobar también las uniones. La arena en Z 2400 necesita entorno independiente porque se descarga el último bloque.
+
+| Bloque | Inicio | A · Lugar | B · Encuentro |
+|---|---|---|---|
+| 01 | 0:00 | Pista y salida al mineral | Conservar el primer bloque aprobado |
+| 02 | 0:15 | Anillos suspendidos y galería azul | Conservar el segundo bloque aprobado |
+| 03 | 0:30 | Cañón abierto hacia el planeta | Zigzag entre rocas y dos Scouts |
+| 04 | 0:45 | Muelles de extracción | Presentar Sentry y ofrecer bomba |
+| 05 | 1:00 | Maquinaria minera | Elegir ruta segura o premio y patrulla |
+| 06 | 1:15 | Puente a la ciudad | Roca, puerta y escudo antes del arco |
+| 07 | 1:30 | Checkpoint 1 en Z 900 y avenida | Margen de entrada y patrulla con láser |
+| 08 | 1:45 | Conductos y puentes | Cambios de altura y pausa para apuntar |
+| 09 | 2:00 | Plaza de carga con tráfico | Combinar Sentry y Scouts dejando una salida |
+| 10 | 2:15 | Túnel con luces secuenciales | Paso bajo y alto, premio intermedio |
+| 11 | 2:30 | Panorámica de la ciudad | Charger seguido de Scouts |
+| 12 | 2:45 | Torres de refrigeración | Combate corto y escudo antes del arco |
+| 13 | 3:00 | Checkpoint 2 en Z 1800 y colector ámbar | Margen de entrada, láser y embestida |
+| 14 | 3:15 | Instalación averiada | Mineral y Sentry sin amenazas ocultas |
+| 15 | 3:30 | Luces de emergencia | Pico de dificultad con ataques escalonados |
+| 16 | 3:45 | Vista anticipada del reactor | Última maniobra y suministro, despejar la entrada |
+| Arena | 4:00 | Cámara del reactor y anillos | Warden, apertura de placas y destrucción |
+
+### Fase 9 · Integración y verificación
+
+El martes 15 se empieza por 6A y 6B y se solapa el modelado de 7. El miércoles 16 se completa el recorrido por sectores. Si hay que recortar, conservar las mecánicas y simplificar variantes de edificios o el cuerpo del jefe. El jueves 17, **9A** verifica cámara, rendimiento y build limpia. **9B** ajusta audio, efectos y equilibrio en otro PC. El viernes 18 queda para grabación y entrega.
+
+- [ ] Cada persona completa una partida sin atajos. Anotar tiempos muertos, peligros ilegibles y daños inesperados. Recontar las oleadas reales.
+- [ ] Comprobar 0–3, Esc, R, muerte tras cada checkpoint, victoria, derrota y dos partidas seguidas. Sin acumulación de decorado ni estelas al teletransportarse.
+- [ ] Verificar el reactor desde el bloque 16 y desde 3. Revisar 16:9 y 16:10, el Profiler en la avenida y Warden, y el arranque en Windows fuera del Editor.
+- [ ] Pasar Edit Mode tras regenerar. Confirmar que los 14 encuentros nuevos están enlazados, sin referencias perdidas, colliders invisibles ni shaders magenta.
 
 ## Margen y entrega
 
