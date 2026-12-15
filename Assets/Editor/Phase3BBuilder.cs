@@ -234,7 +234,7 @@ public static class Phase3BBuilder
         }
     }
 
-    static void Hazard(GameObject go, Transform visual, Vector3 size)
+    internal static void Hazard(GameObject go, Transform visual, Vector3 size)
     {
         go.layer = HazardLayer;
         var box = Get<BoxCollider>(go);
@@ -245,7 +245,7 @@ public static class Phase3BBuilder
     }
 
     // Spark and thud at the contact point, played from the point itself so it survives the piece.
-    static ImpactFeedback HazardFeedback(GameObject go)
+    internal static ImpactFeedback HazardFeedback(GameObject go)
     {
         var fb = Get<ImpactFeedback>(go);
         Set(fb, ("effect", Asset<GameObject>(FeedbackAssets.HazardSparkPath).GetComponent<ParticleSystem>()),
@@ -324,8 +324,8 @@ public static class Phase3BBuilder
 
     // ---------- Block templates (local z: 0 at entry, 150 at exit; x/y 0 on the rail) ----------
 
-    static EnemyHealth Enemy(string path) => Asset<GameObject>(path).GetComponent<EnemyHealth>();
-    static Pickup Prize(string path) => Asset<GameObject>(path).GetComponent<Pickup>();
+    internal static EnemyHealth Enemy(string path) => Asset<GameObject>(path).GetComponent<EnemyHealth>();
+    internal static Pickup Prize(string path) => Asset<GameObject>(path).GetComponent<Pickup>();
 
     // Root setup and what every template shares: harmless entry/exit beacons at x = +-5.5 and far decor.
     static void BlockFrame(GameObject root)
@@ -358,7 +358,7 @@ public static class Phase3BBuilder
         Instance(Asset<GameObject>(RockPaths[kind % RockPaths.Length]), name, root.transform, at,
             new Vector3(at.z * 7f % 360f, at.x * 40f % 360f, 0f), Vector3.one * scale);
 
-    static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
+    internal static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
     {
         GameObject node = Node($"Wave{z:0}", root.transform, new Vector3(0f, 0f, z), DefaultLayer);
         var so = new SerializedObject(Get<WaveTrigger>(node));
