@@ -175,7 +175,8 @@ muzzles and warning lights are set in `Phase2BBuilder.cs`, `Phase3BBuilder.cs` a
 The eyes and crown lights stay separate spheres because the code makes them pulse before an attack.
 
 Blocks `B03` to `B16` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
-Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: it puts a floor pad under every Sentry.
+Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: a Sentry stands on the road if the
+scenery has one there, and otherwise brings a floor pad that appears with it.
 
 ## After any swap
 

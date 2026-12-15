@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// The Warden: enters, then loops warning → attack (fan / burst, alternating) → plates open → core exposed →
+// The Warden: enters, then loops warning → attack (fan / burst, alternating; both in fury) → plates open → core exposed →
 // plates close → rest, until its core dies. Then the meltdown: blasts tear the crown off arm by arm, everything is
 // drawn into the core, one final blast, and one Defeated event.
 // A instantiates it at the arena and calls Setup once (contract: docs/superpowers/specs/2026-12-13-f4-contrato-a-b.md).
@@ -52,6 +52,8 @@ public class BossController : MonoBehaviour
     [SerializeField, Min(0f)] float restTime = 0.4f;
     [SerializeField, Min(0f)] float attackRecovery = 0.3f;
     [SerializeField, Range(0f, 1f)] float furyAt = 0.5f;
+    [Tooltip("Attacks, each with its warning, before the core opens in fury. One when calm.")]
+    [SerializeField, Min(1)] int furyAttacks = 2;
     [Tooltip("Fury recolours the core's resting glow and the crown lights.")]
     // Saturated, moderate intensities: a strong orange and a strong red both bloom to white.
     [SerializeField, ColorUsage(false, true)] Color furyCoreColor = new Color(1f, 0.05f, 0.03f) * 2.2f;
@@ -114,7 +116,7 @@ public class BossController : MonoBehaviour
     float timer, warnDuration, clock;
     float[] lastFlash = new float[0];
     GameObject overload;
-    int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
+    int initialHealth, attacksDone, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
 
@@ -258,6 +260,7 @@ public class BossController : MonoBehaviour
     void Pause()
     {
         if (telegraph) telegraph.Stop();
+        attacksDone = 0;
         Enter(State.Resting);
     }
 
@@ -292,6 +295,12 @@ public class BossController : MonoBehaviour
         }
         if (fired >= total && timer >= (total - 1) * interval + attackRecovery)
         {
+            if (++attacksDone < (Fury ? furyAttacks : 1))
+            {
+                BeginWarning();
+                return;
+            }
+            attacksDone = 0;
             Play(openClip);
             Enter(State.Opening);
         }

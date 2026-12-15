@@ -15,6 +15,7 @@ public class RouteRulesTests
     static readonly Vector2 HalfShip = new Vector2(0.37f, 0.16f); // half of the ship's box
     const float Spawn = 29f;       // a wave appears this far ahead of the ship
     const float ScoutTravel = 20f; // how far a Scout advances while it flies its path
+    const float ScoutDip = 2.5f;   // it first drifts back about 1.6 u, plus half of its body
 
     const string SampleScene = "Assets/Scenes/SampleScene.unity";
     static int[] Numbers => EncounterBuilder.Numbers;
@@ -138,11 +139,11 @@ public class RouteRulesTests
     {
         foreach (var (z, slots) in Waves(number).Where(w => w.slots.Any(IsScout)))
         {
-            float end = z + ScoutTravel;
+            float from = z - ScoutDip, end = z + ScoutTravel;
             string wave = $"B{number:D2}, wave {z - Start(number)}: ";
             foreach (int n in WithNext(number))
             {
-                Assert.IsFalse(Ore(n).Any(o => o >= z && o <= end), wave + "ore in the way");
+                Assert.IsFalse(Ore(n).Any(o => o >= from && o <= end), wave + "ore in the way");
                 Assert.IsFalse(Gates(n).Any(g => g >= z - ScoutTravel && g <= end), wave + "gate in the way");
                 foreach (WaveTrigger.Slot s in slots.Where(IsScout))
                 {
@@ -150,8 +151,8 @@ public class RouteRulesTests
                     else if (number != 7)
                     {
                         Vector2 tunnel = Tunnel(n);
-                        Assert.IsFalse(tunnel.x < end && tunnel.y > z, wave + $"tunnel in B{n:D2}");
-                        Assert.IsFalse(Rings(n).Any(r => r >= z && r <= end), wave + $"ring in B{n:D2}");
+                        Assert.IsFalse(tunnel.x < end && tunnel.y > from, wave + $"tunnel in B{n:D2}");
+                        Assert.IsFalse(Rings(n).Any(r => r >= from && r <= end), wave + $"ring in B{n:D2}");
                     }
                 }
             }
@@ -173,7 +174,9 @@ public class RouteRulesTests
             {
                 Vector2 at = EnemyBehaviour.ScoutPosition(scout.position, scout.climb, scout.holdSide, 6f, t / crossTime);
                 Bounds a = Box(scout.prefab, new Vector3(at.x, at.y, shipSpeed * t + ahead - Spawn));
-                Assert.IsFalse(a.Intersects(Box(sentry.prefab, sentry.position)), $"B{number:D2}, wave {z - Start(number)}: overlap at {t:0.00} s");
+                // Its planned height, and the lower one it takes when there is a road.
+                Assert.IsFalse(a.Intersects(Box(sentry.prefab, sentry.position)) ||
+                    a.Intersects(Box(sentry.prefab, new Vector3(sentry.position.x, -4.65f - WaveTrigger.SentrySole, 0f))), $"B{number:D2}, wave {z - Start(number)}: overlap at {t:0.00} s");
                 ahead = Mathf.SmoothDamp(ahead, 18f, ref rate, 0.5f, Mathf.Infinity, dt);
             }
         }
@@ -183,6 +186,44 @@ public class RouteRulesTests
     {
         var box = prefab.GetComponent<BoxCollider>();
         return new Bounds(at + box.center, box.size);
+    }
+
+    // Rings are found by the name of their model. If it changes, ScoutsFlyInTheOpen would stop checking them in silence.
+    [Test]
+    public void FoundryRingsAreStillFound()
+    {
+        int[] foundries = Enumerable.Range(1, scenery.Length).Where(n => scenery[n - 1] && scenery[n - 1].name == "Foundry").ToArray();
+        Assert.IsNotEmpty(foundries, "no Foundry in the route: update this test and Rings()");
+        foreach (int n in foundries) Assert.AreEqual(2, Rings(n).Count(), $"rings in B{n:D2}: was the Clutch model renamed? Update Rings()");
+    }
+
+    // With the real scenery, every Sentry stands on the road or on the pad that its wave brings.
+    [Test]
+    public void EverySentryHasAFloor([ValueSource(nameof(Numbers))] int number)
+    {
+        GameObject block = Object.Instantiate(route[number - 1], Vector3.forward * Start(number), Quaternion.identity);
+        GameObject ship = AliveShip(), temporary = new GameObject("Temporary");
+        try
+        {
+            if (scenery[number - 1]) Object.Instantiate(scenery[number - 1], block.transform, false);
+            block.GetComponent<LevelBlock>().Setup(ship.GetComponent<PlayerHealth>(), temporary.transform, false);
+            foreach (WaveTrigger wave in block.GetComponentsInChildren<WaveTrigger>())
+            foreach (EnemyHealth enemy in wave.Spawn().Where(e => e.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry))
+            {
+                Vector3 sole = enemy.transform.position + Vector3.up * WaveTrigger.SentrySole;
+                bool pad = wave.transform.Cast<Transform>().Any(p => Vector3.Distance(p.position, sole) < 0.01f);
+                bool road = block.GetComponentsInChildren<Transform>().Any(t => t.name.StartsWith("Deck") &&
+                    Mathf.Abs(t.position.z - sole.z) <= 5f && Mathf.Abs(t.position.y - sole.y) < 0.01f);
+                Assert.IsTrue(pad ^ road, $"B{number:D2}, {wave.name}: pad {pad}, road {road}");
+                TestContext.WriteLine($"B{number:D2} {wave.name}: {(pad ? "pad" : "road")}");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(block);
+            Object.DestroyImmediate(ship);
+            Object.DestroyImmediate(temporary);
+        }
     }
 
     [Test]

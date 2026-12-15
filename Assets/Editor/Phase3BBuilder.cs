@@ -331,10 +331,7 @@ public static class Phase3BBuilder
         Instance(Asset<GameObject>(OrePaths[variant % OrePaths.Length]), name, root.transform, at,
             new Vector3(at.x * 13f, at.y * 41f, at.z * 27f % 360f), Vector3.one * radius);
 
-    const float SentryFoot = -1.82f; // sole of the turret below its own origin
-
-    // Enemies of one wave. Every Sentry also gets a floor: the pad belongs to the block, so it is visible from afar
-    // and stays after the turret is destroyed.
+    // Enemies of one wave. With a Sentry, the wave also carries the pad that it brings if there is no road below.
     internal static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots) =>
         Wave(root, z, slots.Select(s => new WaveTrigger.Slot { prefab = s.prefab, position = s.position, drop = s.drop }).ToArray());
 
@@ -352,10 +349,9 @@ public static class Phase3BBuilder
             slot.FindPropertyRelative("drop").objectReferenceValue = slots[i].drop;
             slot.FindPropertyRelative("climb").floatValue = slots[i].climb;
             slot.FindPropertyRelative("holdSide").boolValue = slots[i].holdSide;
-            if (slots[i].prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry)
-                Instance(Asset<GameObject>(SentryPadPath), $"SentryPad{z:0}_{i}", root.transform,
-                    new Vector3(slots[i].position.x, slots[i].position.y + SentryFoot, z), Vector3.zero, Vector3.one);
         }
+        bool sentry = slots.Any(s => s.prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry);
+        so.FindProperty("sentryPad").objectReferenceValue = sentry ? Asset<GameObject>(SentryPadPath) : null;
         so.FindProperty("spawnDistance").floatValue = 29f;
         so.FindProperty("minAhead").floatValue = 6f;
         so.ApplyModifiedPropertiesWithoutUndo();

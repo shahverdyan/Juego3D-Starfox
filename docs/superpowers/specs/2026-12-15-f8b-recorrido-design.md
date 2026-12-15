@@ -136,6 +136,16 @@ Las Z son un punto de partida. Se pueden ajustar tras jugar si se cumplen las re
 Primero las trayectorias de los Scouts y `B07`. Después los sectores 1, 2 y 3, cada uno con sus tests y su prueba jugable.
 La entrega a A explica cómo enlazar los bloques con *Link available orbital encounters* y qué reglas dependen de su decorado.
 
+## Ampliación tras la primera prueba (2026-12-15)
+
+El usuario completó una partida en 4:30. A petición suya:
+
+- **Bomba.** Rompe todas las rocas de su radio (4,5 u), con los mismos fragmentos que el láser. No afecta a compuertas.
+- **Plataforma de Sentry.** Aparece a la vez que la torreta, porque antes la delataba. Si el decorado tiene carretera
+  (`Deck`) en ese punto, la torreta se apoya en ella y no hay plataforma.
+- **Warden.** Vida de 1100 a 1800. En furia hace dos ataques seguidos, abanico y ráfaga, cada uno con su aviso, antes de
+  abrir las placas. El núcleo sigue expuesto 2,5 s.
+
 ## Queda a criterio de quien implementa
 
 Las X e Y de cada enemigo y roca, el valor de cada `climb`, el tipo de compuerta donde la tabla no lo indica y los nombres

@@ -50,6 +50,7 @@ MonoBehaviour:
     drop: {fileID: 2277930796039437806, guid: e0b250cea8ef51a4fbcd801f365063ca, type: 3}
     climb: 0
     holdSide: 0
+  sentryPad: {fileID: 0}
   spawnDistance: 29
   minAhead: 6
 --- !u!1 &3829705099773185546
@@ -107,6 +108,7 @@ MonoBehaviour:
     drop: {fileID: 0}
     climb: 0
     holdSide: 0
+  sentryPad: {fileID: 0}
   spawnDistance: 29
   minAhead: 6
 --- !u!1 &8592593599341284778

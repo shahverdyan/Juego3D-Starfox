@@ -66,6 +66,36 @@ public class MeteorFragmentTests
         }
     }
 
+    RockHazard Rock(string name, Vector3 at)
+    {
+        var rock = Child(name, Layers.Hazard, 0).AddComponent<RockHazard>();
+        rock.transform.localPosition = at;
+        rock.GetComponent<SphereCollider>().radius = 1f;
+        var model = Child("Crust", Layers.Hazard, 0);
+        model.transform.SetParent(rock.transform, false);
+        model.AddComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/OrbitalWorld/Alloy.mat");
+        rock.ReplaceVisual(model.transform, TestUtil.LoadPrefab("Assets/OrbitalWorld/Models/BasaltChip.fbx").GetComponentInChildren<MeshFilter>().sharedMesh);
+        return rock;
+    }
+
+    // One bomb clears every rock in its radius, whatever the laser had left to do, and leaves gates alone.
+    [Test]
+    public void BombShattersTheRocksInItsRadius()
+    {
+        RockHazard near = Rock("Near", new Vector3(-2, 0, 0)), edge = Rock("Edge", new Vector3(0, 5, 0)), far = Rock("Far", new Vector3(0, 0, 8));
+        near.LaserHit(root.transform);
+        var gate = Child("Gate", Layers.Hazard, 1).AddComponent<BoxCollider>();
+        var bomb = Child("Bomb", 0, 0).AddComponent<Bomb>(); // radius 4.5
+        Physics.SyncTransforms();
+        bomb.DamageArea(root.transform.position, root.transform);
+        Assert.IsFalse(near.gameObject.activeSelf);
+        Assert.IsFalse(edge.gameObject.activeSelf, "touched by the blast");
+        Assert.IsTrue(far.gameObject.activeSelf);
+        Assert.IsTrue(gate.enabled && gate.gameObject.activeSelf);
+        Assert.AreEqual(16, root.GetComponentsInChildren<MeteorFragment>().Length);
+        Assert.IsFalse(near.Shatter(root.transform), "only once");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void InitialContactRespectsPlayerProtection(bool protectedShip)

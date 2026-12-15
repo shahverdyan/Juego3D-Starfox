@@ -18,6 +18,12 @@ Rama `codex/f8b-recorrido`, desde `main` @ `e0a757a`. No toca `SampleScene`, `Or
   una oleada nunca se acercan a menos de 1,5 u. `Launch` y `Collector` se comportan igual que antes.
 - **`B07`:** mismos enemigos y mismo premio, pero los dos Scouts inferiores ya no se cruzan a la misma altura.
 
+- **Bomba y rocas.** `Bomb` y `RockHazard` son tuyos: ahora la bomba rompe las rocas de su radio con `RockHazard.Shatter`,
+  que también usa el último impacto del láser.
+- **Sentry.** La plataforma aparece con la torreta. Si hay una pieza `Deck` debajo, la torreta baja a la carretera y no
+  hay plataforma. Se decide al aparecer, así que se adapta a tus cambios.
+- **Warden.** 1800 de vida y, en furia, dos ataques seguidos antes de abrir el núcleo.
+
 ## Qué depende de tu decorado
 
 | Regla | Bloques afectados hoy |
@@ -35,6 +41,10 @@ Todos los enemigos de `B16` quedan atrás antes de Z 2400, donde `RunController`
 
 - **Comprobado.** Tests de Edit Mode, reconstrucción sin cambios de contenido e imágenes de todas las oleadas desde `B03`
   con el decorado actual.
-- **Pendiente.** Jugarlo. La dificultad, el ritmo y el recorrido con láser básico están sin probar.
+- **Jugado.** Una partida completa del usuario en 4:30, antes de los cambios de bomba, Sentry y Warden.
+- **Pendiente.** Jugar esos tres cambios y el recorrido con láser básico.
 
 `Assets/Scenes/LabOrbital.unity` ya tiene los 14 bloques enlazados para probarlos sin tocar la escena principal.
+Es una copia: si cambias decorados en `SampleScene`, bórrala y ejecuta *Build Phase-6B Encounters*.
+
+Los tests buscan los anillos y la carretera por el nombre de sus modelos, `Clutch` y `Deck`. Si los renombras, avisa.

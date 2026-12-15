@@ -22,6 +22,11 @@ public class WaveTrigger : MonoBehaviour
     public enum State { Waiting, Fired, Discarded }
 
     [SerializeField] Slot[] slots = new Slot[0];
+    public const float SentrySole = -1.82f; // sole of the turret below its own origin
+    const float DeckHalfLength = 5f, DeckHalfWidth = 4.5f, SentryHalfLength = 0.85f;
+
+    [Tooltip("Floor for a Sentry with no road below. It appears with the turret: seen earlier, it would give it away.")]
+    [SerializeField] GameObject sentryPad;
     [SerializeField, Min(1f)] float spawnDistance = 29f;
     [SerializeField, Min(0f)] float minAhead = 6f;
 
@@ -57,6 +62,8 @@ public class WaveTrigger : MonoBehaviour
         {
             if (!slot.prefab) continue;
             var at = new Vector3(mirror ? -slot.position.x : slot.position.x, slot.position.y, z);
+            if (sentryPad && slot.prefab.TryGetComponent(out EnemyBehaviour kind) && kind.Kind == EnemyBehaviour.Mode.Sentry)
+                at = Ground(at);
             EnemyHealth enemy = Instantiate(slot.prefab, at, slot.prefab.transform.rotation, tempRoot);
             if (enemy.TryGetComponent(out EnemyBehaviour behaviour))
             {
@@ -69,6 +76,31 @@ public class WaveTrigger : MonoBehaviour
             enemies.Add(enemy);
         }
         return enemies;
+    }
+
+    // A Sentry goes down to the road if the scenery has one there. Otherwise it keeps its height and brings its pad,
+    // which belongs to the block and so outlives the turret.
+    Vector3 Ground(Vector3 at)
+    {
+        var block = GetComponentInParent<LevelBlock>();
+        bool front = false, back = false;
+        float surface = 0f;
+        if (block)
+            foreach (Transform piece in block.GetComponentsInChildren<Transform>())
+            {
+                // A's road is made of pieces 10 u long named "Deck NNN", with the surface at their pivot.
+                if (!piece.name.StartsWith("Deck")) continue;
+                Vector3 deck = piece.position;
+                if (Mathf.Abs(at.x - deck.x) > DeckHalfWidth) continue;
+                bool underFront = Mathf.Abs(at.z - SentryHalfLength - deck.z) <= DeckHalfLength;
+                bool underBack = Mathf.Abs(at.z + SentryHalfLength - deck.z) <= DeckHalfLength;
+                if (underFront || underBack) surface = deck.y;
+                front |= underFront;
+                back |= underBack;
+            }
+        if (front && back) return new Vector3(at.x, surface - SentrySole, at.z);
+        Instantiate(sentryPad, at + Vector3.up * SentrySole, Quaternion.identity, transform);
+        return at;
     }
 
     void Update()

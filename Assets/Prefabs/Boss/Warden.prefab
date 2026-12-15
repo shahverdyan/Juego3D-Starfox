@@ -385,7 +385,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc2ae624256ec34e96164bef90774f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 1100
+  maxHealth: 1800
   destructionEffect: {fileID: 0}
 --- !u!114 &3999697954225465199
 MonoBehaviour:
@@ -1582,6 +1582,7 @@ MonoBehaviour:
   restTime: 0.4
   attackRecovery: 0.3
   furyAt: 0.5
+  furyAttacks: 2
   furyCoreColor: {r: 3.5, g: 0.56, b: 0.35, a: 3.5}
   furyTipColor: {r: 0.9, g: 0.107999995, b: 0.072, a: 0.9}
   furyWarnColor: {r: 7, g: 0.84, b: 0.56, a: 7}

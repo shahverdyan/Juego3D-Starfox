@@ -106,6 +106,7 @@ MonoBehaviour:
     drop: {fileID: 0}
     climb: -1.8
     holdSide: 0
+  sentryPad: {fileID: 0}
   spawnDistance: 29
   minAhead: 6
 --- !u!1001 &3651440007936466367
