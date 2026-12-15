@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -255,6 +256,27 @@ public class BossControllerTests
         Assert.AreEqual(before, boss.ShotsFired);
     }
 
+    // The wall must be seen leaving the crown: every light that pulsed in the warning fires its share,
+    // and no shot appears anywhere else.
+    [Test]
+    public void FanLeavesFromEveryCrownLight()
+    {
+        Transform crown = boss.transform.Find("Visual/Crown");
+        var so = new SerializedObject(boss);
+        SerializedProperty muzzles = so.FindProperty("muzzles");
+        muzzles.arraySize = 8;
+        for (int i = 0; i < 8; i++)
+            muzzles.GetArrayElementAtIndex(i).objectReferenceValue =
+                Child($"Light{i}", crown, Quaternion.Euler(0f, 0f, 45f * i) * Vector3.up * 4.65f).transform;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Setup();
+        for (int i = 0; i < 500 && boss.ShotsFired == 0; i++) boss.Tick(Step);
+        Vector3[] shots = tempRoot.GetComponentsInChildren<EnemyShot>().Select(s => s.transform.position).ToArray();
+        Assert.AreEqual(24, shots.Length);
+        foreach (Transform light in crown.Cast<Transform>().Where(t => t.name.StartsWith("Light")))
+            Assert.AreEqual(3, shots.Count(s => Vector3.Distance(s, light.position) < 1e-3f), light.name);
+    }
+
     [Test]
     public void EachFiringMuzzleFlashesOncePerVolley()
     {
@@ -270,27 +292,50 @@ public class BossControllerTests
         Assert.AreEqual(1, flashes, "one muzzle in the fixture: one flash, not one per shot");
     }
 
+    // Eight arms, one blast each; then the final blast throws the plates too. Nothing thrown may stay in the boss,
+    // which is destroyed while the pieces are still flying.
     [Test]
-    public void DeathBlastsLandOnLightsAndPlates()
+    public void MeltdownTearsOffEveryArmThenThePlates()
     {
         var effect = Track(new GameObject("Blast")).AddComponent<ParticleSystem>();
+        var final = Track(new GameObject("Final")).AddComponent<ParticleSystem>();
+        Transform crown = boss.transform.Find("Visual/Crown");
         var so = new SerializedObject(boss);
         so.FindProperty("explosionEffect").objectReferenceValue = effect;
-        SerializedProperty muzzles = so.FindProperty("muzzles");
-        muzzles.arraySize = 2;
-        muzzles.GetArrayElementAtIndex(1).objectReferenceValue = Child("Muzzle1", boss.transform, new Vector3(0f, 4f, 0f)).transform;
+        so.FindProperty("finalEffect").objectReferenceValue = final;
+        so.FindProperty("explosions").intValue = 8;
+        SerializedProperty muzzles = so.FindProperty("muzzles"), arms = so.FindProperty("arms");
+        muzzles.arraySize = arms.arraySize = 8;
+        for (int i = 0; i < 8; i++)
+        {
+            Transform arm = Child($"Arm{i}", crown, Quaternion.Euler(0f, 0f, 45f * i) * Vector3.up * 3f).transform;
+            arm.gameObject.AddComponent<SphereCollider>();
+            arms.GetArrayElementAtIndex(i).objectReferenceValue = muzzles.GetArrayElementAtIndex(i).objectReferenceValue = arm;
+        }
         so.ApplyModifiedPropertiesWithoutUndo();
         Setup();
         RunUntil(State.Warning);
         boss.OnCoreDied();
-        Run(1.9f); // the 4 small blasts, before the final one
-        var points = new List<Vector3>();
-        foreach (Transform child in tempRoot) if (child.GetComponent<ParticleSystem>()) points.Add(child.position);
-        Assert.AreEqual(4, points.Count);
-        for (int i = 0; i < points.Count; i++)
-            for (int j = i + 1; j < points.Count; j++)
-                Assert.Greater(Vector3.Distance(points[i], points[j]), 0.5f, $"blasts {i} and {j} overlap");
+
+        Run(0.1f);
+        Assert.AreEqual(1, Wrecks().Length, "one arm at a time");
+        Run(1.6f);
+        Assert.AreEqual(8, Wrecks().Length, "all arms gone before the collapse");
+        Assert.AreEqual(8, Effects("Blast"));
+        Assert.AreEqual(0, Effects("Final"));
+        Run(0.4f);
+        Assert.AreEqual(1, Effects("Final"));
+        Assert.IsTrue(Wrecks().Any(w => w.transform == plateL), "plates fly off in the final blast");
+        foreach (Wreckage piece in Wrecks())
+        {
+            Assert.IsFalse(piece.transform.IsChildOf(boss.transform), piece.name);
+            Assert.IsTrue(piece.GetComponentsInChildren<Collider>(true).All(c => !c.enabled), "debris must not stop lasers");
+        }
     }
+
+    Wreckage[] Wrecks() => tempRoot.GetComponentsInChildren<Wreckage>(true);
+
+    int Effects(string name) => tempRoot.Cast<Transform>().Count(t => t.name.StartsWith(name) && t.GetComponent<ParticleSystem>());
 
     [Test]
     public void NoWarningWhenThePlayerDiesDuringEntry()

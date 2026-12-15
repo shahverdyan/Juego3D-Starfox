@@ -7,7 +7,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using static BuilderKit;
 
-// Builds the phase 2B enemy prefabs from primitives and the LabB test scene, through the Editor API
+// Builds the phase 2B enemy prefabs from the orbital meshes and the LabB test scene, through the Editor API
 // (no hand-edited YAML). Re-running keeps each prefab's root components, so scene references survive.
 public static class Phase2BBuilder
 {
@@ -18,10 +18,9 @@ public static class Phase2BBuilder
     public const string SentryPath = PrefabFolder + "/Sentry.prefab";
     public const string ShotPath = PrefabFolder + "/EnemyShot.prefab";
     public const string LabBPath = "Assets/Scenes/LabB.unity";
-    const string RockPath = "Assets/Prefabs/asteroid6.prefab";
     const int EnemyLayer = Layers.Enemy, EnemyShotLayer = Layers.EnemyShot;
 
-    struct Palette { public Material graphite, ivory, threat, shot; }
+    struct Palette { public Material hull, threat, shot; }
 
     [MenuItem("Tools/Brecha/Build Phase-2B Prefabs")]
     static void BuildFromMenu() => BuildAll(true);
@@ -63,13 +62,18 @@ public static class Phase2BBuilder
 
     // ---------- Materials ----------
 
-    static Palette BuildMaterials() => new Palette
+    static Palette BuildMaterials()
     {
-        graphite = Material("EnemyGraphite", Hex("#2B2F36"), 0.6f, 0.55f, Color.black),
-        ivory = Material("EnemyIvory", Hex("#E8E2D0"), 0.1f, 0.4f, Color.black),
-        threat = Material("EnemyThreat", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 3f),
-        shot = Material("EnemyShotGlow", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 4f),
-    };
+        // Ivory still dresses the boss's rim, which fury repaints.
+        Material("EnemyIvory", Hex("#E8E2D0"), 0.1f, 0.4f, Color.black);
+        return new Palette
+        {
+            hull = Asset<Material>(HullMaterialPath),
+            threat = Material("EnemyThreat", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 3f),
+            // Red, and given as a linear colour: the scenery owns amber and white, and a washed-out shot reads as a lamp.
+            shot = Material("EnemyShotGlow", Color.black, 0f, 0f, Hex("#FF1428").linear * 2.2f),
+        };
+    }
 
     static Material Material(string name, Color baseColor, float metallic, float smoothness, Color emission) =>
         BuilderKit.Material(MaterialFolder, name, baseColor, metallic, smoothness, emission);
@@ -124,15 +128,15 @@ public static class Phase2BBuilder
     static void BuildShot(GameObject root, Palette palette)
     {
         root.layer = EnemyShotLayer;
-        root.transform.localScale = Vector3.one * 0.35f;
+        root.transform.localScale = Vector3.one * 0.45f; // still inside the 0.25 radius that hurts
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
         if (!root.GetComponent<MeshFilter>())
             root.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
         Get<MeshRenderer>(root).sharedMaterial = palette.shot;
 
         var trail = Get<TrailRenderer>(root);
-        trail.time = 0.12f;
-        trail.widthMultiplier = 0.3f;
+        trail.time = 0.18f;
+        trail.widthMultiplier = 0.38f;
         trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
         trail.sharedMaterial = palette.shot;
         trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -145,10 +149,9 @@ public static class Phase2BBuilder
     static void BuildScout(GameObject root, Palette p, EnemyShot shot)
     {
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
-        Renderer hull = Part(PrimitiveType.Cube, "Wedge", visual, Vector3.zero, new Vector3(0.35f, 0.18f, 1.3f), Vector3.zero, p.graphite);
-        Renderer finL = Part(PrimitiveType.Cube, "FinL", visual, new Vector3(-0.45f, 0.05f, 0.15f), new Vector3(0.7f, 0.04f, 0.5f), new Vector3(0, 0, -25f), p.ivory);
-        Renderer finR = Part(PrimitiveType.Cube, "FinR", visual, new Vector3(0.45f, 0.05f, 0.15f), new Vector3(0.7f, 0.04f, 0.5f), new Vector3(0, 0, 25f), p.ivory);
-        Renderer eye = Part(PrimitiveType.Sphere, "Eye", visual, new Vector3(0f, 0.11f, -0.2f), Vector3.one * 0.18f, Vector3.zero, p.threat);
+        Renderer hull = Model(OrbitalModels + "Manta.fbx", "Manta", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
+        Renderer trim = Model(EncounterModels + "ScoutTrim.fbx", "Trim", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
+        Renderer eye = Part(PrimitiveType.Sphere, "Eye", visual, new Vector3(0f, 0f, -0.644f), new Vector3(0.21f, 0.19f, 0.095f), Vector3.zero, p.threat);
         Transform muzzle = Node("Muzzle", root.transform, new Vector3(0f, 0f, -0.75f), EnemyLayer).transform;
 
         OnlyCollider<BoxCollider>(root);
@@ -157,16 +160,15 @@ public static class Phase2BBuilder
         box.center = Vector3.zero;
         box.size = new Vector3(1.4f, 0.4f, 1.3f);
 
-        SetupEnemy(root, 20, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull, finL, finR }, visual, new[] { muzzle }, shot);
+        SetupEnemy(root, 20, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull, trim }, visual, new[] { muzzle }, shot);
     }
 
     static void BuildCharger(GameObject root, Palette p)
     {
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
-        Renderer hull = Part(PrimitiveType.Capsule, "Hull", visual, Vector3.zero, new Vector3(0.9f, 0.8f, 0.9f), new Vector3(90f, 0, 0), p.graphite);
-        // Pincer tips lean inwards.
-        Renderer pincerL = Part(PrimitiveType.Cube, "PincerL", visual, new Vector3(-0.35f, 0f, -0.9f), new Vector3(0.12f, 0.12f, 0.8f), new Vector3(0, -15f, 0), p.ivory);
-        Renderer pincerR = Part(PrimitiveType.Cube, "PincerR", visual, new Vector3(0.35f, 0f, -0.9f), new Vector3(0.12f, 0.12f, 0.8f), new Vector3(0, 15f, 0), p.ivory);
+        Renderer hull = Model(EncounterModels + "ChargerHull.fbx", "Hull", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
+        Renderer pincerL = Model(EncounterModels + "ChargerPincer.fbx", "PincerL", visual, new Vector3(-0.35f, 0f, -0.9f), Vector3.zero, new Vector3(-1f, 1f, 1f), p.hull, EnemyLayer);
+        Renderer pincerR = Model(EncounterModels + "ChargerPincer.fbx", "PincerR", visual, new Vector3(0.35f, 0f, -0.9f), Vector3.zero, Vector3.one, p.hull, EnemyLayer);
         Renderer eye = Part(PrimitiveType.Sphere, "Eye", visual, new Vector3(0f, 0.18f, -0.62f), Vector3.one * 0.3f, Vector3.zero, p.threat);
 
         OnlyCollider<CapsuleCollider>(root);
@@ -185,20 +187,9 @@ public static class Phase2BBuilder
     {
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
 
-        // Decorative rock base reusing the existing asteroid mesh, scaled to ~1.6 u.
-        var source = Asset<GameObject>(RockPath);
-        var rock = Node("Rock", visual, new Vector3(0f, -0.95f, 0f), EnemyLayer);
-        Mesh mesh = source.GetComponentInChildren<MeshFilter>().sharedMesh;
-        Get<MeshFilter>(rock).sharedMesh = mesh;
-        Get<MeshRenderer>(rock).sharedMaterials = source.GetComponentInChildren<MeshRenderer>().sharedMaterials;
-        float size = Mathf.Max(mesh.bounds.size.x, mesh.bounds.size.y, mesh.bounds.size.z);
-        rock.transform.localScale = Vector3.one * (size > 0f ? 1.6f / size : 1f);
-
-        Renderer pedestal = Part(PrimitiveType.Cylinder, "Pedestal", visual, new Vector3(0f, -0.35f, 0f), new Vector3(0.5f, 0.35f, 0.5f), Vector3.zero, p.graphite);
+        Renderer pedestal = Model(EncounterModels + "SentryBase.fbx", "Base", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
         Transform head = Node("Head", visual, new Vector3(0f, 0.2f, 0f), EnemyLayer).transform;
-        Renderer block = Part(PrimitiveType.Cube, "HeadBlock", head, Vector3.zero, new Vector3(0.8f, 0.5f, 0.7f), Vector3.zero, p.ivory);
-        Renderer barrelL = Part(PrimitiveType.Cube, "BarrelL", head, new Vector3(-0.18f, 0f, -0.6f), new Vector3(0.12f, 0.12f, 0.9f), Vector3.zero, p.graphite);
-        Renderer barrelR = Part(PrimitiveType.Cube, "BarrelR", head, new Vector3(0.18f, 0f, -0.6f), new Vector3(0.12f, 0.12f, 0.9f), Vector3.zero, p.graphite);
+        Renderer turret = Model(EncounterModels + "SentryHead.fbx", "HeadModel", head, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
         Renderer eye = Part(PrimitiveType.Sphere, "Eye", head, new Vector3(0f, 0.15f, -0.36f), Vector3.one * 0.2f, Vector3.zero, p.threat);
         Transform muzzleL = Node("MuzzleL", head, new Vector3(-0.18f, 0f, -1.08f), EnemyLayer).transform;
         Transform muzzleR = Node("MuzzleR", head, new Vector3(0.18f, 0f, -1.08f), EnemyLayer).transform;
@@ -206,11 +197,11 @@ public static class Phase2BBuilder
         OnlyCollider<BoxCollider>(root);
         var box = Get<BoxCollider>(root);
         box.isTrigger = true;
-        // Covers the rock base (down to y -1.77), the head and the barrel tips.
+        // Covers the pedestal (down to y -1.82), the head and the barrel tips.
         box.center = new Vector3(0f, -0.65f, -0.3f);
         box.size = new Vector3(1.2f, 2.5f, 1.7f);
 
-        SetupEnemy(root, 50, EnemyBehaviour.Mode.Sentry, 20, eye, new[] { pedestal, block, barrelL, barrelR }, visual,
+        SetupEnemy(root, 50, EnemyBehaviour.Mode.Sentry, 20, eye, new[] { pedestal, turret }, visual,
             new[] { muzzleL, muzzleR }, shot, head);
         // Short first delay: a Sentry spawned 19 u ahead must still have room for a dodgeable burst.
         Set(root.GetComponent<EnemyBehaviour>(), ("firstDelay", 0.15f));

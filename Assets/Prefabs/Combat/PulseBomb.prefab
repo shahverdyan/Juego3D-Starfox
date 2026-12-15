@@ -145,7 +145,7 @@ MonoBehaviour:
   enemyLayers:
     serializedVersion: 2
     m_Bits: 256
-  blastEffect: {fileID: 5566948974986443668, guid: b05e2e4332c09a7488a0f59aef5c426b, type: 3}
+  blastEffect: {fileID: 5566948974986443668, guid: 9be7a56b68b217f4696bb9d8bf17b7d5, type: 3}
 --- !u!96 &3565328115247992648
 TrailRenderer:
   serializedVersion: 4

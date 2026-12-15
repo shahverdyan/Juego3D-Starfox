@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 
 // Pure rules of the Warden's attacks, kept out of the MonoBehaviour so they can be tested without a scene.
@@ -32,13 +34,44 @@ public static class BossPattern
         return Mathf.Clamp(next, MinGapStart, MaxGapStart);
     }
 
-    // Death blasts alternate a crown light and a plate: light 0, left plate, the opposite light, right plate…
-    public static (bool plate, int index) BlastPoint(int blast, int lights)
+    // Which crown light fires each shot of the wall. Every light takes the same share, in order around the crown, so
+    // the whole wall is seen leaving the boss and paths do not cross. Positions are relative to the boss's centre.
+    public static int[] ShareLights(Vector2[] targets, Vector2[] lights)
     {
-        int round = blast / 2;
-        if (blast % 2 == 1) return (true, round % 2);
-        return (false, lights <= 0 ? 0 : round * Mathf.Max(1, lights / 2) % lights);
+        var result = new int[targets.Length];
+        if (targets.Length == 0 || lights.Length == 0) return result;
+        int[] shots = Enumerable.Range(0, targets.Length).OrderBy(i => Mathf.Atan2(targets[i].y, targets[i].x)).ToArray();
+        int[] around = Enumerable.Range(0, lights.Length).OrderBy(i => Mathf.Atan2(lights[i].y, lights[i].x)).ToArray();
+        int share = (targets.Length + lights.Length - 1) / lights.Length;
+        float best = float.PositiveInfinity;
+        var trial = new int[targets.Length];
+        // The crown spins: try every way of turning the shares and keep the one with the shortest paths.
+        for (int turn = 0; turn < share * lights.Length; turn++)
+        {
+            float cost = 0f;
+            for (int k = 0; k < shots.Length; k++)
+            {
+                int light = around[(k + turn) / share % lights.Length];
+                trial[shots[k]] = light;
+                cost += (targets[shots[k]] - lights[light]).sqrMagnitude;
+            }
+            if (cost >= best) continue;
+            best = cost;
+            Array.Copy(trial, result, trial.Length);
+        }
+        return result;
     }
+
+    // ---------- Death ----------
+
+    public const float Collapse = 0.8f; // fraction of the dying time when the blasts are over and the core draws breath
+
+    // Blasts jump around the crown. With 8 lights each one is visited once.
+    public static int BlastLight(int blast, int lights) => lights <= 0 ? 0 : blast * 3 % lights;
+
+    // Moment of each blast as a fraction of the dying time: closer and closer, all before the collapse.
+    public static float BlastTime(int blast, int blasts) =>
+        Collapse * (1f - Mathf.Pow(1f - (float)blast / Mathf.Max(1, blasts), 1.5f));
 
     public static bool InGap(int slot, int gapStart) => slot >= gapStart && slot < gapStart + GapWidth;
 

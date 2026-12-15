@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**15 de diciembre · Plan vigente.** Fases 1–5 completadas. La prueba Dique Orbital ya está en `main`. Continuamos con las [fases 6–9 y el reparto A/B](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+**15 de diciembre · Plan vigente.** Fases 1–6 completadas. La fase 7 está terminada por las dos partes, pendiente de integrar 7B en `main` y de jugarla entera. Siguen las [fases 8 y 9 y el reparto A/B](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 

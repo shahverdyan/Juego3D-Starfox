@@ -13,6 +13,9 @@ El jefe (`Warden`) espera en la arena de Z = 2400, donde el `RunController` de A
 nave. El jugador esquiva en X/Y dentro de su caja de vuelo (±4 × ±2,5) y dispara al núcleo cuando las placas
 lo dejan al descubierto. A construye en paralelo el menú, los paneles, el HUD y el cierre de la partida.
 
+**Inspiración.** El Aullador (*Shrieker*) de Destiny: un cuerpo flotante con una coraza que se abre y un núcleo que
+solo entonces se puede dañar. La corona, el abanico con hueco y la furia son nuestros.
+
 ## Objetivos
 
 1. **`BossController`** con los estados del ROADMAP: entrada, aviso, ataque, núcleo expuesto y destrucción.

@@ -46,7 +46,15 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(so.FindProperty("crown").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("visual").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);
-        Assert.IsNotNull(so.FindProperty("explosionEffect").objectReferenceValue);
+        Assert.AreEqual(BlastBuilder.ArmBlastPath, AssetDatabase.GetAssetPath(so.FindProperty("explosionEffect").objectReferenceValue));
+        Assert.AreEqual(BlastBuilder.OverloadPath, AssetDatabase.GetAssetPath(so.FindProperty("overloadEffect").objectReferenceValue));
+        Assert.AreEqual(BlastBuilder.MeltdownPath, AssetDatabase.GetAssetPath(so.FindProperty("finalEffect").objectReferenceValue));
+        Assert.AreEqual(8, so.FindProperty("explosions").intValue);
+        SerializedProperty arms = so.FindProperty("arms");
+        Assert.AreEqual(8, arms.arraySize);
+        for (int i = 0; i < 8; i++)
+            Assert.AreSame(arms.GetArrayElementAtIndex(i).objectReferenceValue,
+                ((Transform)muzzles.GetArrayElementAtIndex(i).objectReferenceValue).parent, "each light belongs to its arm");
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
         Assert.AreEqual(0.9f, so.FindProperty("warnTime").floatValue, 1e-4f);
         Assert.AreEqual(0.3f, so.FindProperty("plateTime").floatValue, 1e-4f);
@@ -106,6 +114,58 @@ public class Phase4BBuilderTests
         var visual = (Transform)Ref(Warden().GetComponent<BossController>(), "visual");
         Assert.IsEmpty(visual.GetComponentsInChildren<Collider>(true));
         Assert.IsEmpty(visual.GetComponentsInChildren<MonoBehaviour>(true));
+    }
+
+    static string MeshFile(MeshFilter f) => Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(f.sharedMesh));
+
+    // Bounds of a mesh measured in the boss's own space.
+    static Bounds InBoss(MeshFilter filter)
+    {
+        Bounds local = filter.sharedMesh.bounds;
+        Transform boss = Warden().transform;
+        var result = new Bounds(boss.InverseTransformPoint(filter.transform.TransformPoint(local.min)), Vector3.zero);
+        result.Encapsulate(boss.InverseTransformPoint(filter.transform.TransformPoint(local.max)));
+        return result;
+    }
+
+    [Test]
+    public void Warden_UsesOrbitalMeshes()
+    {
+        var filters = Warden().GetComponentsInChildren<MeshFilter>(true).Where(f => !f.name.StartsWith("Tip")).ToArray();
+        Assert.IsTrue(filters.All(f => f.sharedMesh), "missing mesh");
+        var count = filters.GroupBy(MeshFile).ToDictionary(g => g.Key, g => g.Count());
+        CollectionAssert.AreEquivalent(new[] { "WardenBeam", "WardenStripe", "WardenShell", "WardenRim", "WardenPlate", "WardenCore" }, count.Keys);
+        Assert.AreEqual(8, count["WardenBeam"]);
+        Assert.AreEqual(8, count["WardenStripe"]);
+        Assert.AreEqual(2, count["WardenPlate"]);
+    }
+
+    [Test]
+    public void ClosedPlatesCoverTheCore()
+    {
+        var plates = Warden().GetComponentsInChildren<MeshFilter>(true).Where(f => MeshFile(f) == "WardenPlate")
+            .Select(InBoss).OrderBy(b => b.center.x).ToArray();
+        Assert.AreEqual(2, plates.Length);
+        Assert.Less(plates[1].min.x - plates[0].max.x, 0.02f, "centre gap");
+        foreach (Bounds plate in plates)
+        {
+            Assert.GreaterOrEqual(plate.max.y, 1.1f);
+            Assert.LessOrEqual(plate.min.y, -1.1f);
+            Assert.Less(plate.min.z, -1.3f, "detail faces the ship");
+            Assert.Less(plate.max.z, -1f, "in front of the core");
+        }
+        Assert.LessOrEqual(plates[0].min.x, -1.1f);
+        Assert.GreaterOrEqual(plates[1].max.x, 1.1f);
+    }
+
+    // BossController repaints this trim in fury through its base colour, which the shared hull shader lacks.
+    [Test]
+    public void FuryTrimKeepsARecolourableMaterial()
+    {
+        SerializedProperty trim = new SerializedObject(Warden().GetComponent<BossController>()).FindProperty("furyRenderers");
+        Assert.AreEqual(9, trim.arraySize);
+        for (int i = 0; i < trim.arraySize; i++)
+            Assert.IsTrue(((Renderer)trim.GetArrayElementAtIndex(i).objectReferenceValue).sharedMaterial.HasProperty("_BaseColor"));
     }
 
     [Test]

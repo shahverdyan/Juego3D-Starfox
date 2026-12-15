@@ -85,27 +85,100 @@ public class Phase3BBuilderTests
         }
     }
 
-    // Stripes must not skew out of their beam (regression: stripes parented to a non-uniformly scaled cube).
-    [TestCase(Phase3BBuilder.GateHighPath)]
-    [TestCase(Phase3BBuilder.GateLowPath)]
-    public void Gates_StripesStayInsideBeams(string path)
+    // ---------- F6: orbital meshes ----------
+
+    static string MeshFile(MeshFilter f) => Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(f.sharedMesh));
+
+    [TestCase(Phase3BBuilder.GateHighPath, "Shutter", "Gantry")]
+    [TestCase(Phase3BBuilder.GateLowPath, "Shutter", "Gantry")]
+    [TestCase(Phase3BBuilder.HazardPillarPath, "HazardPost")]
+    [TestCase(Phase3BBuilder.RouteBeaconPath, "RouteBeacon")]
+    [TestCase(Phase3BBuilder.SentryPadPath, "SentryPad")]
+    [TestCase(Phase3BBuilder.SupplyRingPath, "SupplyHull", "SupplyGlow")]
+    [TestCase(Phase3BBuilder.LaserUpgradePath, "LaserHull", "LaserGlow")]
+    [TestCase(Phase3BBuilder.BombCellPath, "BombHull", "BombGlow")]
+    public void LevelPieces_UseOrbitalMeshes(string path, params string[] expected)
     {
-        GameObject gate = Place(path);
-        int stripes = 0;
-        foreach (BoxCollider beam in gate.GetComponentsInChildren<BoxCollider>())
+        MeshFilter[] filters = LoadPrefab(path).GetComponentsInChildren<MeshFilter>(true);
+        Assert.IsTrue(filters.All(f => f.sharedMesh), "missing mesh");
+        CollectionAssert.AreEquivalent(expected, filters.Select(MeshFile).Distinct());
+    }
+
+    // Regression: with a bright glowing material the prizes clipped to white and could not be told apart.
+    [TestCase(Phase3BBuilder.SupplyRingPath, 0.40f)]
+    [TestCase(Phase3BBuilder.LaserUpgradePath, 0.52f)]
+    [TestCase(Phase3BBuilder.BombCellPath, 0.73f)]
+    public void Pickups_GlowIsPaintedInASaturatedColour(string path, float hue)
+    {
+        var glow = LoadPrefab(path).transform.Find("Visual/Glow");
+        Assert.AreEqual("OrbitalWorld/Alloy", glow.GetComponent<Renderer>().sharedMaterial.shader.name);
+        Mesh mesh = glow.GetComponent<MeshFilter>().sharedMesh;
+        Color.RGBToHSV(mesh.colors[0], out float h, out float saturation, out _);
+        Assert.AreEqual(hue, h, 0.04f);
+        Assert.Greater(saturation, 0.7f);
+        Assert.IsTrue(mesh.uv.All(uv => uv.y > 0.9f), "luminous");
+    }
+
+    [Test]
+    public void Arch_FrameIsOrbitalAndItsLightsCanFlare()
+    {
+        GameObject arch = LoadPrefab(Phase3BBuilder.CheckpointArchPath);
+        var names = arch.GetComponentsInChildren<MeshFilter>(true).Where(f => !f.name.StartsWith("Ring")).Select(MeshFile);
+        CollectionAssert.AreEquivalent(new[] { "CheckpointFrame", "CheckpointLight" }, names);
+        SerializedProperty lights = new SerializedObject(arch.GetComponent<CheckpointArch>()).FindProperty("lights");
+        for (int i = 0; i < lights.arraySize; i++)
         {
-            Bounds outer = beam.bounds;
-            foreach (Renderer stripe in beam.GetComponentsInChildren<Renderer>().Where(r => r.name.StartsWith("Stripe")))
-            {
-                stripes++;
-                Bounds b = stripe.bounds;
-                Assert.That(b.min.x, Is.GreaterThanOrEqualTo(outer.min.x - 0.01f), $"{beam.name}/{stripe.name} left");
-                Assert.That(b.max.x, Is.LessThanOrEqualTo(outer.max.x + 0.01f), $"{beam.name}/{stripe.name} right");
-                Assert.That(b.min.y, Is.GreaterThanOrEqualTo(outer.min.y - 0.01f), $"{beam.name}/{stripe.name} bottom");
-                Assert.That(b.max.y, Is.LessThanOrEqualTo(outer.max.y + 0.01f), $"{beam.name}/{stripe.name} top");
-            }
+            var light = (Renderer)lights.GetArrayElementAtIndex(i).objectReferenceValue;
+            Assert.IsTrue(light.sharedMaterial.IsKeywordEnabled("_EMISSION"), light.name);
         }
-        Assert.Greater(stripes, 0, "no stripes found");
+    }
+
+    // The gateway never hurts, so no part of it may stand where the ship can fly.
+    [Test]
+    public void Arch_FrameStaysOutOfReach()
+    {
+        foreach (MeshFilter part in Place(Phase3BBuilder.CheckpointArchPath).GetComponentsInChildren<MeshFilter>(true).Where(f => !f.name.StartsWith("Ring")))
+            foreach (Vector3 vertex in part.sharedMesh.vertices)
+            {
+                Vector3 p = part.transform.TransformPoint(vertex);
+                Assert.IsTrue(Mathf.Abs(p.x) > 4.8f || p.y > 3.4f, $"{part.name} at {p}");
+            }
+    }
+
+    static IEnumerable<string> AllBlocks() => Templates.Concat(new[] { EncounterBuilder.B03Path, EncounterBuilder.B07Path });
+
+    // A turret needs a floor: it stands exactly on a pad that belongs to the block and outlives it.
+    [Test]
+    public void EverySentryStandsOnAPad([ValueSource(nameof(AllBlocks))] string path)
+    {
+        GameObject block = LoadPrefab(path);
+        Transform foot = LoadPrefab(Phase2BBuilder.SentryPath).transform.Find("Visual/Base");
+        float sole = -foot.GetComponent<MeshFilter>().sharedMesh.bounds.extents.y * 2f + FootTop(foot);
+        Transform[] pads = block.transform.Cast<Transform>().Where(t => t.name.StartsWith("SentryPad")).ToArray();
+        int sentries = 0;
+        foreach (WaveTrigger wave in block.GetComponentsInChildren<WaveTrigger>(true))
+            foreach (WaveTrigger.Slot slot in wave.Slots.Where(s => s.prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry))
+            {
+                sentries++;
+                var expected = new Vector3(slot.position.x, slot.position.y + sole, wave.transform.position.z);
+                Assert.IsTrue(pads.Any(p => Vector3.Distance(p.position, expected) < 0.03f), $"{wave.name}: no floor at {expected}");
+            }
+        Assert.AreEqual(sentries, pads.Length);
+        Assert.IsTrue(pads.All(p => !p.GetComponentInChildren<Collider>()), "the floor never blocks shots");
+    }
+
+    static float FootTop(Transform foot) => foot.TransformPoint(foot.GetComponent<MeshFilter>().sharedMesh.bounds.max).y;
+
+    [Test]
+    public void GateBlock_HasASentryToStand() => Assert.AreEqual(1,
+        LoadPrefab(Phase3BBuilder.BlockGatePath).transform.Cast<Transform>().Count(t => t.name.StartsWith("SentryPad")));
+
+    // No grey rocks or old beacons left in the route.
+    [Test]
+    public void Blocks_UseNothingFromTheOldSet([ValueSource(nameof(AllBlocks))] string path)
+    {
+        string[] old = { "asteroid6", "asteroid7", "asteroid11", "unity default resources" };
+        CollectionAssert.IsEmpty(LoadPrefab(path).GetComponentsInChildren<MeshFilter>(true).Select(MeshFile).Intersect(old));
     }
 
     [Test]

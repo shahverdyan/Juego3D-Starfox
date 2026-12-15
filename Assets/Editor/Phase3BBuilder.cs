@@ -7,8 +7,8 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using static BuilderKit;
 
-// Builds the phase 3B content from primitives through the Editor API (no hand-edited YAML): pickups, gates,
-// hazard pillars, the checkpoint arch, the four level-block templates and the LabBlocks test scene.
+// Builds the phase 3B content from the orbital meshes through the Editor API (no hand-edited YAML): pickups,
+// gates, hazards, the sentry pad, the checkpoint arch, the four level-block templates and the LabBlocks test scene.
 public static class Phase3BBuilder
 {
     public const string PickupFolder = "Assets/Prefabs/Pickups";
@@ -28,21 +28,24 @@ public static class Phase3BBuilder
     public const string BlockDronesPath = LevelFolder + "/BlockDrones.prefab";
     public const string BlockGatePath = LevelFolder + "/BlockGate.prefab";
     public const string BlockChargePath = LevelFolder + "/BlockCharge.prefab";
+    public const string RouteBeaconPath = LevelFolder + "/RouteBeacon.prefab";
+    public const string SentryPadPath = LevelFolder + "/SentryPad.prefab";
+    public static readonly string[] OrePaths = { LevelFolder + "/OreHazard0.prefab", LevelFolder + "/OreHazard1.prefab" };
     public const string LabBlocksPath = "Assets/Scenes/LabBlocks.unity";
 
     public static readonly string[] GeneratedPrefabs =
     {
         SupplyRingPath, LaserUpgradePath, BombCellPath, ShieldBurstPath, LaserBurstPath, BombBurstPath,
         GateHighPath, GateLowPath, HazardPillarPath, CheckpointArchPath,
+        RouteBeaconPath, SentryPadPath, OrePaths[0], OrePaths[1],
         BlockRocksPath, BlockDronesPath, BlockGatePath, BlockChargePath,
     };
 
-    const string BeaconPath = "Assets/Prefabs/Beacon.prefab";
+    // A's first rocks: still used by his tiles and by the orbital preview.
     static readonly string[] RockPaths = { "Assets/Prefabs/RockHazard6.prefab", "Assets/Prefabs/RockHazard7.prefab", "Assets/Prefabs/RockHazard11.prefab" };
-    static readonly string[] FarRockPaths = { "Assets/Prefabs/asteroid6.prefab", "Assets/Prefabs/asteroid7.prefab", "Assets/Prefabs/asteroid11.prefab" };
     const int DefaultLayer = Layers.Default, HazardLayer = Layers.Hazard, PickupLayer = Layers.Pickup;
 
-    struct Palette { public Material graphite, ivory, green, cyan, violet, stripe, arch; }
+    struct Palette { public Material hull, green, cyan, violet, stripe, arch; }
 
     [MenuItem("Tools/Brecha/Build Phase-3B")]
     static void BuildFromMenu() => BuildAll(true);
@@ -76,6 +79,13 @@ public static class Phase3BBuilder
         Save(GateHighPath, root => BuildGate(root, p, 1.2f));
         Save(GateLowPath, root => BuildGate(root, p, -1.2f));
         Save(HazardPillarPath, root => BuildPillar(root, p));
+        Save(RouteBeaconPath, root => BuildModelOnly(root, "RouteBeacon", p));
+        Save(SentryPadPath, root => BuildModelOnly(root, "SentryPad", p));
+        for (int i = 0; i < OrePaths.Length; i++)
+        {
+            string mesh = $"Ore{i}";
+            Save(OrePaths[i], root => BuildOre(root, mesh, p));
+        }
         Save(CheckpointArchPath, root => BuildArch(root, p));
 
         var blocks = new[]
@@ -95,8 +105,8 @@ public static class Phase3BBuilder
             Material(MaterialFolder, name, Hex(hex), metal, smooth, Hex(hex) * glow);
         return new Palette
         {
-            graphite = Material(MaterialFolder, "LevelGraphite", Hex("#2B2F36"), 0.6f, 0.55f, Color.black),
-            ivory = Material(MaterialFolder, "LevelIvory", Hex("#E8E2D0"), 0.1f, 0.4f, Color.black),
+            hull = Asset<Material>(HullMaterialPath),
+            // Only the bursts use these three: the prizes carry their colour painted on the mesh.
             green = M("PickupGreen", "#3DFF8A", 0f, 0.5f, 3f),
             cyan = M("PickupCyan", "#38E8FF", 0f, 0.5f, 3f),
             violet = M("PickupViolet", "#A86BFF", 0f, 0.5f, 3f),
@@ -145,93 +155,54 @@ public static class Phase3BBuilder
 
     static Transform Visual(GameObject root) => Node("Visual", root.transform, Vector3.zero, PickupLayer).transform;
 
-    static Renderer Piece(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Vector3 euler,
-        Material m, int layer = PickupLayer) => Part(type, name, parent, pos, scale, euler, m, layer);
-
-    // Ring of eight green bars around a "+" sign.
-    static Transform BuildRingVisual(GameObject root, Palette p)
+    // Hull plus a luminous part painted in the prize's own colour, the same one its burst uses. A glowing Lit
+    // material washed out to white and the three prizes looked the same.
+    static Transform PrizeVisual(GameObject root, string name, Vector3 euler, Palette p)
     {
         Transform v = Visual(root);
-        for (int i = 0; i < 8; i++)
-        {
-            float a = i * 45f;
-            Vector3 at = Quaternion.Euler(0f, 0f, a) * new Vector3(0f, 0.6f, 0f);
-            Piece(PrimitiveType.Cube, $"Bar{i}", v, at, new Vector3(0.42f, 0.1f, 0.1f), new Vector3(0f, 0f, a), p.green);
-        }
-        Piece(PrimitiveType.Cube, "PlusH", v, Vector3.zero, new Vector3(0.4f, 0.12f, 0.12f), Vector3.zero, p.ivory);
-        Piece(PrimitiveType.Cube, "PlusV", v, Vector3.zero, new Vector3(0.12f, 0.4f, 0.12f), Vector3.zero, p.ivory);
+        Model(EncounterModels + name + "Hull.fbx", "Hull", v, Vector3.zero, euler, Vector3.one, p.hull, PickupLayer);
+        Model(EncounterModels + name + "Glow.fbx", "Glow", v, Vector3.zero, euler, Vector3.one, p.hull, PickupLayer);
         return v;
     }
 
-    // Ivory rhombus frame with two cyan chevrons inside.
-    static Transform BuildLaserVisual(GameObject root, Palette p)
-    {
-        Transform v = Visual(root);
-        Piece(PrimitiveType.Cube, "Rhombus", v, Vector3.zero, new Vector3(0.75f, 0.75f, 0.08f), new Vector3(0f, 0f, 45f), p.ivory);
-        for (int i = 0; i < 2; i++)
-        {
-            float y = -0.12f + i * 0.24f;
-            Piece(PrimitiveType.Cube, $"Chevron{i}L", v, new Vector3(-0.1f, y, -0.06f), new Vector3(0.28f, 0.07f, 0.06f), new Vector3(0f, 0f, 35f), p.cyan);
-            Piece(PrimitiveType.Cube, $"Chevron{i}R", v, new Vector3(0.1f, y, -0.06f), new Vector3(0.28f, 0.07f, 0.06f), new Vector3(0f, 0f, -35f), p.cyan);
-        }
-        return v;
-    }
+    // Segmented ring around a "+" sign.
+    static Transform BuildRingVisual(GameObject root, Palette p) => PrizeVisual(root, "Supply", Vector3.zero, p);
 
-    // Violet capsule with two light bands.
-    static Transform BuildBombVisual(GameObject root, Palette p)
-    {
-        Transform v = Visual(root);
-        Piece(PrimitiveType.Capsule, "Cell", v, Vector3.zero, new Vector3(0.45f, 0.4f, 0.45f), new Vector3(0f, 0f, 90f), p.violet);
-        Piece(PrimitiveType.Cylinder, "BandL", v, new Vector3(-0.2f, 0f, 0f), new Vector3(0.5f, 0.03f, 0.5f), new Vector3(0f, 0f, 90f), p.ivory);
-        Piece(PrimitiveType.Cylinder, "BandR", v, new Vector3(0.2f, 0f, 0f), new Vector3(0.5f, 0.03f, 0.5f), new Vector3(0f, 0f, 90f), p.ivory);
-        return v;
-    }
+    // Diamond frame with two chevrons inside.
+    static Transform BuildLaserVisual(GameObject root, Palette p) => PrizeVisual(root, "Laser", Vector3.zero, p);
+
+    // Caged cell lying across the flight path, so its glow shows between the bars.
+    static Transform BuildBombVisual(GameObject root, Palette p) => PrizeVisual(root, "Bomb", new Vector3(0f, 90f, 0f), p);
 
     // ---------- Gates and pillars ----------
 
     const float GateHalfWidth = 5f, GateHalfHeight = 3.2f, Opening = 2.2f, BeamDepth = 0.6f;
 
-    // Full-width gantry with a horizontal opening centred at openingY. Each solid band is one hazard beam whose
-    // trigger matches its mesh; side posts sit outside the reachable area and have no collider.
+    // A's gantry with a horizontal opening centred at openingY. Each solid band is one shutter whose trigger matches
+    // its mesh; the gantry legs sit outside the reachable area and have no collider.
     static void BuildGate(GameObject root, Palette p, float openingY)
     {
         root.layer = DefaultLayer;
         float low = openingY - Opening / 2f, high = openingY + Opening / 2f;
         Beam(root.transform, "BeamBottom", -GateHalfHeight, low, p);
         Beam(root.transform, "BeamTop", high, GateHalfHeight, p);
-        Part(PrimitiveType.Cube, "PostL", root.transform, new Vector3(-5.2f, 0f, 0f), new Vector3(0.4f, 2f * GateHalfHeight, BeamDepth + 0.1f), Vector3.zero, p.graphite, DefaultLayer);
-        Part(PrimitiveType.Cube, "PostR", root.transform, new Vector3(5.2f, 0f, 0f), new Vector3(0.4f, 2f * GateHalfHeight, BeamDepth + 0.1f), Vector3.zero, p.graphite, DefaultLayer);
+        Model(OrbitalModels + "Gantry.fbx", "Gantry", root.transform, Vector3.zero, Vector3.zero,
+            new Vector3(0.845f, 1f, 1f), p.hull, DefaultLayer);
     }
 
-    // Each solid band: an unscaled root holding the hazard trigger, a scaled "Body" mesh and the warning stripes
-    // in real units. Stripes must not be children of the scaled mesh: a tilted child of a non-uniformly scaled
-    // parent gets sheared and pokes out of the beam.
     static void Beam(Transform parent, string name, float bottom, float top, Palette p)
     {
-        float height = top - bottom, width = 2f * GateHalfWidth;
+        var size = new Vector3(2f * GateHalfWidth, top - bottom, BeamDepth);
+        bool upper = top >= GateHalfHeight;
         GameObject beam = Node(name, parent, new Vector3(0f, (bottom + top) / 2f, 0f), HazardLayer);
-        // Older builds made the beam itself a cube: drop that mesh so only Body renders.
-        if (beam.TryGetComponent(out MeshRenderer oldRenderer)) Object.DestroyImmediate(oldRenderer);
-        if (beam.TryGetComponent(out MeshFilter oldFilter)) Object.DestroyImmediate(oldFilter);
-
-        var size = new Vector3(width, height, BeamDepth);
-        Renderer body = Part(PrimitiveType.Cube, "Body", beam.transform, Vector3.zero, size, Vector3.zero, p.graphite, HazardLayer);
-        body.transform.SetAsFirstSibling();
-        Hazard(beam, beam.transform, size);
-
-        // Tilted stripes sized so their rotated extent stays inside the beam with a small margin.
-        const float tilt = 30f, stripeWidth = 0.35f, margin = 0.08f, pitch = 1.2f;
-        float sin = Mathf.Sin(tilt * Mathf.Deg2Rad), cos = Mathf.Cos(tilt * Mathf.Deg2Rad);
-        float length = Mathf.Max(0.1f, (height - 2f * margin - stripeWidth * sin) / cos);
-        float halfSpanX = (length * sin + stripeWidth * cos) / 2f;
-        float usable = GateHalfWidth - margin - halfSpanX;
-        int count = Mathf.Max(3, Mathf.FloorToInt(2f * usable / pitch) + 1);
-        for (int i = 0; i < count; i++)
-        {
-            float x = -usable + i * (2f * usable / (count - 1));
-            Part(PrimitiveType.Cube, $"Stripe{i}", beam.transform, new Vector3(x, 0f, -BeamDepth / 2f - 0.01f),
-                new Vector3(stripeWidth, length, 0.02f), new Vector3(0f, 0f, tilt), p.stripe, HazardLayer);
-        }
+        // The shutter is 10 wide and 1 high from its pivot (it hangs from the outer edge to the opening), and goes
+        // from z -0.416 to 0.348: squeezed and centred so the mesh fills the volume that hurts and nothing more.
+        const float depth = 0.764f, centre = -0.034f;
+        float squeeze = size.z / depth;
+        Renderer panel = Model(OrbitalModels + "Shutter.fbx", "Shutter", beam.transform,
+            new Vector3(0f, (upper ? 0.5f : -0.5f) * size.y, -centre * squeeze), new Vector3(0f, 0f, upper ? 180f : 0f),
+            new Vector3(size.x / 10f, size.y, squeeze), p.hull, HazardLayer);
+        Hazard(beam, panel.transform, size);
     }
 
     static void Hazard(GameObject go, Transform visual, Vector3 size)
@@ -271,12 +242,29 @@ public static class Phase3BBuilder
 
     static void BuildPillar(GameObject root, Palette p)
     {
-        var size = new Vector3(0.6f, 7f, 0.6f);
-        Renderer column = Part(PrimitiveType.Cube, "Column", root.transform, Vector3.zero, size, Vector3.zero, p.graphite, HazardLayer);
-        for (int i = 0; i < 4; i++)
-            Part(PrimitiveType.Cube, $"Stripe{i}", column.transform, new Vector3(0f, -0.35f + i * 0.2f, -0.51f),
-                new Vector3(1.02f, 0.04f, 0.02f), Vector3.zero, p.stripe, HazardLayer);
-        Hazard(root, column.transform, size);
+        Renderer post = Model(EncounterModels + "HazardPost.fbx", "Post", root.transform, Vector3.zero, Vector3.zero,
+            Vector3.one, p.hull, HazardLayer);
+        Hazard(root, post.transform, new Vector3(0.6f, 7f, 0.6f));
+    }
+
+    // Unit radius: each instance sets its size through its scale.
+    static void BuildOre(GameObject root, string mesh, Palette p)
+    {
+        root.layer = HazardLayer;
+        var sphere = Get<SphereCollider>(root);
+        sphere.isTrigger = true;
+        sphere.center = Vector3.zero;
+        sphere.radius = 1f;
+        Renderer mineral = Model(OrbitalModels + mesh + ".fbx", "Mineral", root.transform, Vector3.zero, Vector3.zero,
+            Vector3.one * 1.08f, p.hull, HazardLayer);
+        Set(Get<RockHazard>(root), ("damage", 25), ("visual", mineral.transform), ("feedback", HazardFeedback(root)));
+    }
+
+    // Harmless scenery piece: one mesh, no collider.
+    static void BuildModelOnly(GameObject root, string mesh, Palette p)
+    {
+        root.layer = DefaultLayer;
+        Model(EncounterModels + mesh + ".fbx", "Model", root.transform, Vector3.zero, Vector3.zero, Vector3.one, p.hull, DefaultLayer);
     }
 
     // ---------- Checkpoint arch ----------
@@ -291,16 +279,8 @@ public static class Phase3BBuilder
         trigger.size = new Vector3(10f, 6f, 0.5f);
 
         Transform t = root.transform;
-        Part(PrimitiveType.Cube, "PillarL", t, new Vector3(-5.5f, 0.5f, 0f), new Vector3(0.6f, 7f, 0.6f), Vector3.zero, p.graphite, DefaultLayer);
-        Part(PrimitiveType.Cube, "PillarR", t, new Vector3(5.5f, 0.5f, 0f), new Vector3(0.6f, 7f, 0.6f), Vector3.zero, p.graphite, DefaultLayer);
-        Part(PrimitiveType.Cube, "Lintel", t, new Vector3(0f, 3.6f, 0f), new Vector3(11.6f, 0.35f, 0.5f), Vector3.zero, p.ivory, DefaultLayer);
-        Part(PrimitiveType.Cube, "LintelHigh", t, new Vector3(0f, 4.2f, 0f), new Vector3(11.6f, 0.25f, 0.4f), Vector3.zero, p.graphite, DefaultLayer);
-        Renderer[] lights =
-        {
-            Part(PrimitiveType.Cube, "LightL", t, new Vector3(-5.15f, 0.5f, -0.2f), new Vector3(0.12f, 6f, 0.12f), Vector3.zero, p.arch, DefaultLayer),
-            Part(PrimitiveType.Cube, "LightR", t, new Vector3(5.15f, 0.5f, -0.2f), new Vector3(0.12f, 6f, 0.12f), Vector3.zero, p.arch, DefaultLayer),
-            Part(PrimitiveType.Cube, "LightTop", t, new Vector3(0f, 3.35f, -0.2f), new Vector3(10.2f, 0.12f, 0.12f), Vector3.zero, p.arch, DefaultLayer),
-        };
+        Model(EncounterModels + "CheckpointFrame.fbx", "Frame", t, Vector3.zero, Vector3.zero, Vector3.one, p.hull, DefaultLayer);
+        Renderer[] lights = { Model(EncounterModels + "CheckpointLight.fbx", "Light", t, Vector3.zero, Vector3.zero, Vector3.one, p.arch, DefaultLayer) };
 
         // The arch script scales the Wave node. The ring is hollow, built from thin segments,
         // so the expanding wave frames the corridor instead of covering the screen.
@@ -324,26 +304,19 @@ public static class Phase3BBuilder
 
     // ---------- Block templates (local z: 0 at entry, 150 at exit; x/y 0 on the rail) ----------
 
-    static EnemyHealth Enemy(string path) => Asset<GameObject>(path).GetComponent<EnemyHealth>();
-    static Pickup Prize(string path) => Asset<GameObject>(path).GetComponent<Pickup>();
+    internal static EnemyHealth Enemy(string path) => Asset<GameObject>(path).GetComponent<EnemyHealth>();
+    internal static Pickup Prize(string path) => Asset<GameObject>(path).GetComponent<Pickup>();
 
-    // Root setup and what every template shares: harmless entry/exit beacons at x = +-5.5 and far decor.
+    // Root setup and what every template shares: harmless entry/exit beacons. The background is A's scenery.
     static void BlockFrame(GameObject root)
     {
         root.layer = DefaultLayer;
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
         Get<LevelBlock>(root);
-        GameObject beacon = Asset<GameObject>(BeaconPath);
         foreach (float z in new[] { 5f, 145f })
         foreach (int side in new[] { -1, 1 })
-            Instance(beacon, $"Beacon{(z < 75f ? "In" : "Out")}{(side < 0 ? "L" : "R")}", root.transform,
+            Instance(Asset<GameObject>(RouteBeaconPath), $"Beacon{(z < 75f ? "In" : "Out")}{(side < 0 ? "L" : "R")}", root.transform,
                 new Vector3(side * 5.5f, -1.5f, z), Vector3.zero, Vector3.one);
-        (float x, float y, float z, float s)[] far = { (-12f, -3f, 30f, 4f), (13f, 2f, 70f, 5f), (-14f, 3f, 110f, 3.5f), (11f, -4f, 135f, 4.5f) };
-        for (int i = 0; i < far.Length; i++)
-            Instance(Asset<GameObject>(FarRockPaths[i % FarRockPaths.Length]), $"FarRock{i}", root.transform,
-                new Vector3(far[i].x, far[i].y, far[i].z), new Vector3(0f, i * 70f, i * 25f), Vector3.one * far[i].s);
-        Instance(beacon, "FarBeaconL", root.transform, new Vector3(-10f, -2f, 90f), Vector3.zero, Vector3.one * 3f);
-        Instance(beacon, "FarBeaconR", root.transform, new Vector3(10f, -2f, 20f), Vector3.zero, Vector3.one * 3f);
     }
 
     static void Pillars(GameObject root, params float[] zs)
@@ -354,11 +327,15 @@ public static class Phase3BBuilder
             Instance(pillar, $"Pillar{z:0}{(side < 0 ? "L" : "R")}", root.transform, new Vector3(side * 4.6f, 0f, z), Vector3.zero, Vector3.one);
     }
 
-    static void Rock(GameObject root, string name, int kind, Vector3 at, float scale) =>
-        Instance(Asset<GameObject>(RockPaths[kind % RockPaths.Length]), name, root.transform, at,
-            new Vector3(at.z * 7f % 360f, at.x * 40f % 360f, 0f), Vector3.one * scale);
+    internal static void Ore(GameObject root, string name, int variant, Vector3 at, float radius) =>
+        Instance(Asset<GameObject>(OrePaths[variant % OrePaths.Length]), name, root.transform, at,
+            new Vector3(at.x * 13f, at.y * 41f, at.z * 27f % 360f), Vector3.one * radius);
 
-    static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
+    const float SentryFoot = -1.82f; // sole of the turret below its own origin
+
+    // Enemies of one wave. Every Sentry also gets a floor: the pad belongs to the block, so it is visible from afar
+    // and stays after the turret is destroyed.
+    internal static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
     {
         GameObject node = Node($"Wave{z:0}", root.transform, new Vector3(0f, 0f, z), DefaultLayer);
         var so = new SerializedObject(Get<WaveTrigger>(node));
@@ -370,6 +347,9 @@ public static class Phase3BBuilder
             slot.FindPropertyRelative("prefab").objectReferenceValue = slots[i].prefab;
             slot.FindPropertyRelative("position").vector2Value = slots[i].position;
             slot.FindPropertyRelative("drop").objectReferenceValue = slots[i].drop;
+            if (slots[i].prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry)
+                Instance(Asset<GameObject>(SentryPadPath), $"SentryPad{z:0}_{i}", root.transform,
+                    new Vector3(slots[i].position.x, slots[i].position.y + SentryFoot, z), Vector3.zero, Vector3.one);
         }
         so.FindProperty("spawnDistance").floatValue = 29f;
         so.FindProperty("minAhead").floatValue = 6f;
@@ -385,9 +365,9 @@ public static class Phase3BBuilder
         for (int r = 0; r < rows.Length; r++)
         {
             float side = r % 2 == 0 ? -1f : 1f;
-            Rock(root, $"Row{r}A", r, new Vector3(side * 3.1f, 1.3f, rows[r]), 1.6f);
-            Rock(root, $"Row{r}B", r + 1, new Vector3(side * 3.1f, -1.3f, rows[r] + 1.5f), 1.6f);
-            Rock(root, $"Row{r}C", r + 2, new Vector3(side * 1.1f, 0.2f * (r - 1.5f), rows[r] + 0.8f), 1.6f);
+            Ore(root, $"Row{r}A", r, new Vector3(side * 3.1f, 1.3f, rows[r]), 1.1f);
+            Ore(root, $"Row{r}B", r + 1, new Vector3(side * 3.1f, -1.3f, rows[r] + 1.5f), 1.1f);
+            Ore(root, $"Row{r}C", r + 2, new Vector3(side * 1.1f, 0.2f * (r - 1.5f), rows[r] + 0.8f), 1.1f);
         }
         Pillars(root, 30f, 62f);
         Wave(root, 114f, (Enemy(Phase2BBuilder.ScoutPath), new Vector2(-2.5f, 1.2f), Prize(LaserUpgradePath)),

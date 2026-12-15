@@ -599,6 +599,7 @@ MonoBehaviour:
   rollDuration: 0.4
   protection: 0.25
   cooldown: 1
+  rollBuffer: 0.1
 --- !u!114 &99943370
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -624,6 +625,7 @@ MonoBehaviour:
   - {fileID: 1769342553}
   sparks: {fileID: 1554957026}
   explosion: {fileID: 1875005003}
+  pulse: {fileID: 0}
   hitSound: {fileID: 8300000, guid: b7db49aac5357d24faf04f511e655a9c, type: 3}
   rollSound: {fileID: 8300000, guid: cb74514df81fada4cadabce134c868ff, type: 3}
   explosionSound: {fileID: 8300000, guid: 89005c527e18bea43bbd9096bf54ac15, type: 3}
@@ -738,6 +740,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShipVisuals
   flightPivot: {fileID: 973924590}
   rollPivot: {fileID: 278893021}
+  hullModel: {fileID: 0}
   bank: 30
   extraBank: 20
   pitch: 15
@@ -758,6 +761,8 @@ MonoBehaviour:
   view: {fileID: 330585545}
   aimPivot: {fileID: 1670452550}
   reticle: {fileID: 1395782055}
+  hitMarker: {fileID: 0}
+  brackets: []
   aimDistance: 35
   maxVisualAngle: 7
   response: 0.07
@@ -800,6 +805,7 @@ MonoBehaviour:
   muzzleSpacing: 0.36
   traceDuration: 0.075
   impactEffect: {fileID: 1001685232538943781, guid: 5233fa6e3b956054f9bae7e1f420b4fd, type: 3}
+  contactPulse: {fileID: 0}
   laserSound: {fileID: 8300000, guid: 509bc0d74db6a1c4b97092ab45a66879, type: 3}
   bombPrefab: {fileID: 8111361942217319929, guid: 2886528e61a516e4a8253d9d366209b5, type: 3}
   startingBombs: 3
@@ -934,13 +940,11 @@ MonoBehaviour:
   arch: {fileID: 3979804216865264611, guid: d7a99b2ab0c4dde4e86dad2e5d5bc587, type: 3}
   firstCheckpoint: 6
   secondCheckpoint: 12
+  warden: {fileID: 0}
+  ui: {fileID: 0}
   startingLives: 3
   explosionTime: 0.85
   fadeTime: 0.25
-  fade: {fileID: 557193446}
-  progress: {fileID: 2033027843}
-  sector: {fileID: 1201329379}
-  resources: {fileID: 22586391}
 --- !u!4 &194919920
 Transform:
   m_ObjectHideFlags: 0
@@ -1141,37 +1145,61 @@ MonoBehaviour:
   blocks:
   - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 9062854928496588801, guid: 4351ed6491ab6a245859de61e57a930f, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 9062854928496588801, guid: 4351ed6491ab6a245859de61e57a930f, type: 3}
     mirror: 1
+    scenery: {fileID: 0}
   - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
     mirror: 0
+    scenery: {fileID: 0}
   previewDistance: 120
+  obstacles:
+    alloy: {fileID: 0}
+    meteors: []
+    fragments: []
+    shutter: {fileID: 0}
+    drift: 1
+    gateTravel: 1.55
+    gatePeriod: 46
 --- !u!4 &251724481
 Transform:
   m_ObjectHideFlags: 0

@@ -52,14 +52,36 @@ public class BossPatternTests
     }
 
     [Test]
-    public void BlastsAlternateCrownLightsAndPlates()
+    public void DeathBlastsVisitEveryLightOnceFasterAndFaster()
     {
-        // 8 crown lights: light 0, left plate, the opposite light 4, right plate.
-        Assert.AreEqual((false, 0), BossPattern.BlastPoint(0, 8));
-        Assert.AreEqual((true, 0), BossPattern.BlastPoint(1, 8));
-        Assert.AreEqual((false, 4), BossPattern.BlastPoint(2, 8));
-        Assert.AreEqual((true, 1), BossPattern.BlastPoint(3, 8));
-        Assert.AreEqual((false, 0), BossPattern.BlastPoint(2, 1)); // a single light is reused
+        CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, Enumerable.Range(0, 8).Select(i => BossPattern.BlastLight(i, 8)));
+        Assert.AreEqual(0, BossPattern.BlastLight(3, 0));
+        Assert.AreEqual(0f, BossPattern.BlastTime(0, 8));
+        float gap = float.PositiveInfinity;
+        for (int i = 1; i < 8; i++)
+        {
+            float next = BossPattern.BlastTime(i, 8) - BossPattern.BlastTime(i - 1, 8);
+            Assert.Less(next, gap);
+            gap = next;
+        }
+        Assert.Less(BossPattern.BlastTime(7, 8), BossPattern.Collapse, "a still moment before the final blast");
+    }
+
+    // The crown spins, so this must hold at any angle and for any gap. A short sideways path keeps the gap clean.
+    [Test]
+    public void WallIsSharedEvenlyAtAnyCrownAngle()
+    {
+        for (int gap = BossPattern.MinGapStart; gap <= BossPattern.MaxGapStart; gap++)
+            for (float spin = 0f; spin < 45f; spin += 3f)
+            {
+                Vector2[] lights = Enumerable.Range(0, 8).Select(i => (Vector2)(Quaternion.Euler(0f, 0f, spin + 45f * i) * Vector3.up * 4.65f)).ToArray();
+                Vector2[] targets = BossPattern.RowsY.SelectMany(y => Enumerable.Range(0, BossPattern.Slots)
+                    .Where(s => !BossPattern.InGap(s, gap)).Select(s => new Vector2(BossPattern.SlotX(s), y))).ToArray();
+                int[] shared = BossPattern.ShareLights(targets, lights);
+                for (int i = 0; i < 8; i++) Assert.AreEqual(3, shared.Count(l => l == i), $"gap {gap}, spin {spin}");
+                Assert.Less(targets.Select((t, i) => Vector2.Distance(t, lights[shared[i]])).Max(), 6f);
+            }
+        Assert.AreEqual(new[] { 0, 0 }, BossPattern.ShareLights(new[] { Vector2.up, Vector2.down }, new Vector2[0]));
     }
 
     [Test]
