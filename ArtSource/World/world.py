@@ -261,3 +261,88 @@ for r, d, col in [(1.13,1.62,ink),(.83,1.81,ochre),(.43,1.93,navy)]:
     loft([[(r*cos(i*tau/10),r*sin(i*tau/10),z) for i in range(10)]
           for z in (-d/2,d/2)], col)
 export("Mill")
+
+# The lift bridge's splayed pylons frame the first sight of the city.
+for s in (-1, 1):
+    stack([(-17,11*s,4,4),(-5,9*s,3,3),(7,9*s,2.4,2.4),(14,6*s,1.3,1.4)], slate)
+    box(9*s,1,-1.6,.47,12,.24,cold)
+    for y in (-7,6,9):
+        box((8 if y == 9 else 9)*s,y,0,3.8,1.5,4,sea,.5)
+        box((8 if y == 9 else 9)*s,y,-2.05,2,.22,.11,ice)
+    for i in range(4):
+        x = (7.2+i*.45)*s
+        end = 7+4*i
+        loft([[(x+u,y+v,z) for u,v in face(.15,.16,0)]
+              for y,z in [(-5,-end),(11,0),(-5,end)]], trim)
+box(0,-6,0,20,2,3,navy,.6)
+box(0,12,0,13,1.5,2,shell,.4)
+export("LiftPier")
+
+# An orbital observatory. A narrow, dark waist and a cantilevered saucer.
+drum([(-45,6),(-16,4),(-14,3),(3,3),(7,5),(9,2),(22,1)],navy)
+for i in range(12):
+    a = tau*i/12
+    box(3*cos(a),-5,3*sin(a),.28,17,.28,mint if i%3==0 else blue)
+for y,r,c in [(4,7,sea),(5,9,slate),(6,9,mint),(7,9,ink),(8,8,ice),(9,8,sea),(10,7,shell)]:
+    drum([(y-.5,r-.6),(y,r),(y+.5,r)],c)
+for i in range(3):
+    band(12+i*2,5-i,5-i,.68,trim)
+drum([(17,1.6),(21,1),(29,.16)],trim)
+band(27,1,1,1,ice)
+export("Observatory")
+
+# A torn induction coil. Missing sectors expose the rib ends and copper bus bars.
+for i in range(16):
+    if i in (0,1,6,7,8,13):
+        continue
+    a = tau*i/16
+    arc(a,a+.39,8,11,-1.6,3.2,navy)
+    arc(a+.02,a+.365,8.35,10.8,-1.89,.34,rust if i%2 else slate)
+    arc(a+.04,a+.35,8.5,9.8,-2,.15,ink)
+    arc(a+.05,a+.32,8.7,8.95,-2.1,.14,warm)
+    for j in range(3):
+        arc(a-.03,a+.43,9.32+j*.54,9.53+j*.54,-2.14,.32,brass if j!=1 else ochre)
+for start,end in ((-.09,.52),(2.62,3.18),(5.07,5.4)):
+    arc(start,end,8.13,8.32,-1,.29,trim)
+    arc(start,end-.14,9.14,9.39,.33,.41,ember)
+export("Rupture")
+
+# Inset stripes travel along the emergency passage. Keep red for incoming fire.
+for s in (-1,1):
+    box(s*8,0,0,2,13,2.8,ink,.7)
+    box(s*8,0,-1.48,1.45,9,.25,rust,.26)
+    for i in range(5):
+        box(s*8,(i-2)*1.6,-1.66,1.26,.46,.18,warm,.05,s*.46)
+    for h in (-1,1):
+        box(s*6.9,h*5.7,0,5.4,1.44,3.1,ochre,.35,s*h*-.84)
+        box(s*6.9,h*5.7,-1.61,4.7,.34,.18,gold,.1,s*h*-.84)
+    box(0,s*7.4,0,13,1.42,2,navy,.36)
+    box(0,s*7.4,-1.05,8,.35,.23,warm)
+export("WarningRib")
+
+# Turbine blades sweep around a clear axial shaft. Warden enters through this opening.
+for i in range(18):
+    a = tau*i/18
+    arc(a,a+.35,12.4,13.3,-1,2,navy)
+    arc(a+.02,a+.32,12.5,12.8,-1.2,.25,"+52AEB7")
+    arc(a,a+.35,21,23,-.8,2,ink)
+    arc(a+.03,a+.28,21.4,22.7,-1,.32,sea)
+    def blade(r, offset, z):
+        return (r*cos(a+offset),r*sin(a+offset),z)
+    loft([[blade(r,angle,t) for r,angle in [(13,.01),(13,.21),(21.5,.46),(21.5,.39)]]
+          for t in (-.64,.52)],blue if i%3 else trim)
+    arc(a+.035,a+.17,13.7,14.4,-.79,.24,brass)
+export("Turbine")
+
+# Fixed containment wall and cooler fins. The brightest marks stay at the periphery.
+for i in range(12):
+    a = tau*i/12
+    arc(a,a+.524,23.5,27,-6,12,ink,5)
+    arc(a+.012,a+.51,23.35,25.9,-6.44,.55,slate,5)
+    arc(a+.044,a+.48,23.1,23.62,-6.6,.44,"+5FBEC9",5)
+    arc(a-.052,a+.052,22.9,28,-7,14,navy)
+    for j in range(5):
+        arc(a+.09,a+.432,23.23,23.71,-4+2*j,.58,sea if j%2 else blue)
+    for j in range(3):
+        arc(a+.12+j*.101,a+.175+j*.101,24.2,25.45,-6.6,.21,gold,1)
+export("Containment")

@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**15 de diciembre · Plan vigente.** Fases 1–6 completadas. La fase 7 está terminada por las dos partes, pendiente de integrar 7B en `main` y de jugarla entera. Siguen las [fases 8 y 9 y el reparto A/B](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+**15 de diciembre · Plan vigente.** Fases 1–7 integradas en `main` hasta la PR #12. Consulta el [estado del nivel por tramos](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
@@ -206,7 +206,7 @@ Solo A guarda la escena principal. B prueba en laboratorio. Ambos pueden reutili
 
 ### Fase 8 · Recorrido completo y densidad
 
-**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. La prueba conserva 38 enemigos comunes, 32 Scouts (6 con malla Manta), 4 Sentry y 2 Charger. El objetivo inicial son **64 por recorrido sin muertes, más Warden**. Son apariciones programadas, ajustables tras jugar.
+**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. Con B03 y B07 enlazados, la PR #12 parte de 40 enemigos comunes, 35 Scouts (incluidos los 6 Manta iniciales), 3 Sentry y 2 Charger. El objetivo inicial son **64 por recorrido sin muertes, más Warden**. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
 
 | Sector | Bloques | Scouts | Sentry | Charger | Total |
 |---|---|---:|---:|---:|---:|

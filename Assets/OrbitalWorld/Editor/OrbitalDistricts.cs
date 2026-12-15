@@ -69,6 +69,11 @@ public sealed class OrbitalDistricts
         for (int i = 0; i < ore.Count; i++)
             drifting.GetArrayElementAtIndex(i).objectReferenceValue = ore[i];
         section.ApplyModifiedPropertiesWithoutUndo();
+        SavePrefab();
+    }
+
+    void SavePrefab()
+    {
         string path = Root + root.name + ".prefab";
         PrefabUtility.SaveAsPrefabAsset(root.gameObject, path, out bool ok);
         if (!ok) throw new InvalidOperationException("Could not save " + path);
@@ -268,6 +273,104 @@ public sealed class OrbitalDistricts
         Save(.74f);
     }
 
+    // 06. The open mining belt gradually gives way to a suspended causeway.
+    void Causeway()
+    {
+        Rocks(4);
+        Deck(10, 150);
+        foreach (int z in new[] { 33, 75, 117 })
+            Place("LiftPier", 0, 0, z);
+        ServiceTower(-1, 15, true);
+        for (int i = 0; i < 6; i++)
+        {
+            int side = i % 2 == 0 ? 1 : -1;
+            Place("TideTower", side * (44 - i * 4), -24 + 4 * i, 57 + 16 * i, 1.4f);
+        }
+        Bridge(53, 1, -11);
+        Save(.8f);
+    }
+
+    // 11. Leave a view of the planet between the two observatories.
+    void Vista()
+    {
+        Deck(0, 20);
+        Deck(130, 150);
+        foreach (int side in Sides)
+        {
+            int z = side < 0 ? 69 : 129;
+            Place("Observatory", side * 23, -5, z, 1.5f);
+            ServiceTower(-side, z - 10, false);
+            for (int i = 0; i < 4; i++)
+                Place("TideTower", side * (43 + 4 * (i % 2)), -19 + i * 4, 17 + 30 * i, 1.4f, side * 18);
+            Machine("Shuttle", 0, -8, z - 25, OrbitalMachine.Motion.Transit, side * 22, z, 1.7f);
+            Machine("Shuttle", 0, 11, z - 25, OrbitalMachine.Motion.Transit, -side * 14, z * 2);
+        }
+        Place("Spire", 16, -11, 24);
+        Save(.95f);
+    }
+
+    // 14. Sheared magnets, interrupted pipework and tilted cooling stacks.
+    void Breach()
+    {
+        Rocks(8);
+        Deck(0, 30);
+        Deck(110, 150);
+        Pipes(-1, 0, 30, 2);
+        Pipes(1, 110, 150, -1.5f);
+        for (int i = 0; i < 5; i++)
+        {
+            int side = i % 2 == 0 ? 1 : -1;
+            var cooler = Place("Cooler", side * 20, -7, 12 + i * 30, 1.2f);
+            cooler.Rotate(Vector3.forward, side * (7 + i * 6));
+            if (i > 0 && i < 4)
+                Machine("Rupture", 0, 0, 12 + i * 30, OrbitalMachine.Motion.Wheel, side * (3 + i), i * 71);
+        }
+        Save(.82f);
+    }
+
+    // 15. Compress the spacing between successive amber beacons toward the shaft.
+    void Alarm()
+    {
+        Skyline(true, true);
+        Deck(0, 150);
+        foreach (int z in new[] { 9, 39, 65, 87, 105, 119, 130, 139, 146 })
+            Place("WarningRib", 0, 0, z);
+        foreach (int side in Sides)
+        {
+            Pipes(side, 0, 150, -3.2f);
+            for (int i = 0; i < 4; i++)
+                Mill(side, 20 + i * 35, side * 1.5f);
+        }
+        Save(.37f);
+    }
+
+    // 16. The last 65 units are open so the boss chamber emerges well before the stop.
+    void Approach()
+    {
+        Deck(0, 20);
+        Bore(true, 20, 70);
+        Machine("Turbine", 0, 0, 81, OrbitalMachine.Motion.Wheel, -9, 0, .66f);
+        foreach (int side in Sides)
+        {
+            Place("Cooler", 16 * side, -6, 9);
+            Place("Cooler", 20 * side, -8, 102, 1.5f);
+            Pipes(side, 90, 130, -3.5f);
+        }
+        Save(.45f, 20, 70);
+    }
+
+    void Chamber()
+    {
+        // Warden holds at +26. Keep the centre clear all the way through his entrance.
+        Place("Containment", 0, 0, 18);
+        Place("Containment", 0, 0, 43);
+        Machine("Turbine", 0, 0, 35, OrbitalMachine.Motion.Wheel, 4);
+        Machine("Turbine", 0, 0, 55, OrbitalMachine.Motion.Wheel, -6, 11, .83f);
+        Machine("Turbine", 0, 0, 72, OrbitalMachine.Motion.Wheel, 3, 0, .65f);
+        // The chamber has no sector index or star field of its own.
+        SavePrefab();
+    }
+
     static void Make(string name, int seed, Action<OrbitalDistricts> build)
     {
         var district = new OrbitalDistricts(name, seed);
@@ -285,5 +388,16 @@ public sealed class OrbitalDistricts
         Make("Refinery", 825, d => d.Refinery());
         Make("AmberIntake", 981, d => d.Intake());
         Make("Foundry", 409, d => d.Foundry());
+        BuildFinale();
+    }
+
+    public static void BuildFinale()
+    {
+        Make("Causeway", 608, d => d.Causeway());
+        Make("Vista", 1108, d => d.Vista());
+        Make("Breach", 1408, d => d.Breach());
+        Make("Alarm", 1508, d => d.Alarm());
+        Make("Approach", 1608, d => d.Approach());
+        Make("ReactorChamber", 1708, d => d.Chamber());
     }
 }
