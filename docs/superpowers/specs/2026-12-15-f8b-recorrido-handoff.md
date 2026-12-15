@@ -47,7 +47,8 @@ Todos los enemigos de `B16` quedan atrás antes de Z 2400, donde `RunController`
   con el decorado actual.
 - **Jugado.** Una partida completa del usuario en 4:30, y otra en 4:41 con los cambios de bomba, Sentry y Warden. Las
   dos fueron con los decorados anteriores a 8A. Después volvió a jugarlo con 8A integrada y dio el visto bueno.
-- **Pendiente.** Una partida con láser básico. `ESTADO_NIVEL.md` calcula lo que falta con el objetivo antiguo de 64. El nuevo reparto es 20, 29 y 21
+- **Láser básico.** Warden cae en aproximadamente 1:40 sin la mejora, unos 5:40 de partida. Se mantiene en 1800 de vida.
+- **Pendiente.** `ESTADO_NIVEL.md` calcula lo que falta con el objetivo antiguo de 64. El nuevo reparto es 20, 29 y 21
   (`Goals` en `OrbitalRouteStatus`, que es tuyo).
 
 `Assets/Scenes/LabOrbital.unity` ya tiene los 14 bloques enlazados para probarlos sin tocar la escena principal.
