@@ -144,7 +144,7 @@ public static class Phase4BBuilder
         Set(Get<BossController>(root),
             ("core", coreHealth), ("coreCollider", coreCollider), ("plates", new Object[] { plateL, plateR }),
             // Tuned in playtests: closer, shorter and more frequent windows, fire while exposed.
-            ("holdZ", 26f), ("warnTime", 0.9f), ("plateTime", 0.3f), ("exposedTime", 2.5f), ("restTime", 0.4f),
+            ("holdZ", 26f), ("warnTime", 0.9f), ("plateTime", 0.3f), ("exposedTime", 1.7f), ("restTime", 0.4f),
             ("pressureGap", 0.5f), ("furyAttacks", 2),
             ("furyRenderers", trim),
             ("crown", crown), ("visual", visual), ("telegraph", telegraph), ("muzzles", muzzles),

@@ -58,7 +58,7 @@ public class Phase4BBuilderTests
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
         Assert.AreEqual(0.9f, so.FindProperty("warnTime").floatValue, 1e-4f);
         Assert.AreEqual(0.3f, so.FindProperty("plateTime").floatValue, 1e-4f);
-        Assert.AreEqual(2.5f, so.FindProperty("exposedTime").floatValue, 1e-4f);
+        Assert.AreEqual(1.7f, so.FindProperty("exposedTime").floatValue, 1e-4f);
         Assert.AreEqual(2, so.FindProperty("furyAttacks").intValue);
         Assert.AreEqual(0.4f, so.FindProperty("restTime").floatValue, 1e-4f);
         Assert.AreEqual(0.5f, so.FindProperty("pressureGap").floatValue, 1e-4f);

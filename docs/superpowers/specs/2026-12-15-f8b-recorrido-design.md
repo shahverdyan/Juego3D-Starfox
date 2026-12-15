@@ -144,7 +144,7 @@ El usuario completó una partida en 4:30. A petición suya:
 - **Plataforma de Sentry.** Aparece a la vez que la torreta, porque antes la delataba. Si el decorado tiene carretera
   (`Deck`) en ese punto, la torreta se apoya en ella y no hay plataforma.
 - **Warden.** Vida de 1100 a 1800. En furia hace dos ataques seguidos, abanico y ráfaga, cada uno con su aviso, antes de
-  abrir las placas. El núcleo sigue expuesto 2,5 s.
+  abrir las placas. Tras una segunda partida de 4:41, el núcleo queda expuesto 1,7 s en lugar de 2,5 s.
 
 ## Queda a criterio de quien implementa
 

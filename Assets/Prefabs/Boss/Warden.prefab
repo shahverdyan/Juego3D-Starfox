@@ -1578,7 +1578,7 @@ MonoBehaviour:
   warnTime: 0.9
   plateTime: 0.3
   plateTravel: 1.6
-  exposedTime: 2.5
+  exposedTime: 1.7
   restTime: 0.4
   attackRecovery: 0.3
   furyAt: 0.5
