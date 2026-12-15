@@ -55,7 +55,7 @@ All of these are fields on the **Ship** object in `SampleScene`.
 | Ship takes a hit | `Assets/Audio/ShieldHit.wav` | Ship → `FlightFeedback.hitSound` | Manual |
 | Ship explodes | `Assets/Audio/Breakup.wav` | Ship → `FlightFeedback.explosionSound` (**also** the enemy death explosion, see section 5) | Manual |
 | Barrel roll | `Assets/Audio/Spin.wav` | Ship → `FlightFeedback.rollSound` | Manual |
-| Bomb blast | `Assets/Audio/OrbBlast.wav` | `Assets/Prefabs/Combat/PulseWave.prefab`, AudioSource *Audio Resource* | Manual |
+| Bomb blast | `Assets/Audio/OrbBlast.wav` | `Assets/Prefabs/Combat/BombBlast.prefab`, AudioSource *Audio Resource* | Manual |
 | Laser hitting something | `Assets/Audio/PulseImpact.wav` | `Assets/Prefabs/Combat/PulseHit.prefab`, AudioSource *Audio Resource* (the boss spark copies share it, see section 7) | Manual |
 
 `Breakup.wav` plays both when the ship dies and when an enemy dies. To give them different sounds, import a second
@@ -78,7 +78,7 @@ Prefabs*. The sounds are synthesised by `Assets/Editor/ToneSynth.cs` and `Assets
 |---|---|---|---|---|
 | Warning before a shot (Scout, Sentry) | `Assets/Audio/Enemies/EnemyWarn.wav` | Scout, Sentry → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:85` (default `warnClipPath`) | `Phase2BBuilderTests.cs:46-47` (`TestCase` values) |
 | Charger rev-up warning | `Assets/Audio/Enemies/ChargerWarn.wav` | Charger → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:183` | `Phase2BBuilderTests.cs:48` |
-| Enemy shot (also used by the boss) | `Assets/Audio/Enemies/EnemyShot.wav` | Scout/Charger/Sentry → `EnemyBehaviour.shotClip`; Warden → `BossController.shotClip` | `Phase2BBuilder.cs:116` and `Phase4BBuilder.cs:148` | — |
+| Enemy shot (also used by the boss) | `Assets/Audio/Enemies/EnemyShot.wav` | Scout/Charger/Sentry → `EnemyBehaviour.shotClip`; Warden → `BossController.shotClip` | `Phase2BBuilder.cs:116` and `Phase4BBuilder.cs:153` | — |
 | Enemy shot hitting the ship or a wall | `Assets/Audio/Enemies/EnemyShotHit.wav` | `EnemyShot.prefab` → `EnemyShot.impactSound` | `Phase2BBuilder.cs:146` | — |
 | Laser hitting an enemy (short tick) | `Assets/Audio/Enemies/EnemyHit.wav` | Scout/Charger/Sentry → root `ImpactFeedback.clip` | `Phase2BBuilder.cs:102` | `Phase2BBuilderTests.cs:280` |
 | Ship colliding with an enemy (thud) | `Assets/Audio/Level/HazardHit.wav` | Scout/Charger/Sentry → child **ContactFeedback** → `ImpactFeedback.clip` | `Phase2BBuilder.cs:106` | `Phase2BBuilderTests.cs:289` |
@@ -97,7 +97,8 @@ The builder for these is `Assets/Editor/Phase3BBuilder.cs`, rebuilt from *Tools 
 | Ship hitting a rock, gate or pillar | `Assets/Audio/Level/HazardHit.wav` | GateHigh, GateLow, HazardPillar, OreHazard0/1, RockHazard6/7/11 → `ImpactFeedback.clip` | `Phase3BBuilder.cs:223` | `Phase3BBuilderTests.cs:355` |
 | Spark on that hit | `Assets/Prefabs/Level/HazardSpark.prefab` | same objects → `ImpactFeedback.effect` | the prefab is built by `Assets/Editor/FeedbackAssets.cs:15` (colour `#FFE9A8`); the effect is wired at `Phase3BBuilder.cs:222` | `Phase3BBuilderTests.cs:354`, `FeedbackAssetsTests` |
 | Pickup bursts (green, cyan, violet) | `Assets/Prefabs/Pickups/*Burst.prefab` | each pickup → `Pickup.burst` | `Phase3BBuilder.cs:73-75` (colour comes from the pickup material) | `Phase3BBuilderTests` (`Bursts_…`) |
-| Enemy death explosion (and its sound) | `Assets/Prefabs/Combat/TargetBreak.prefab` (its AudioSource plays `Breakup.wav`) | every enemy → `EnemyHealth.destructionEffect`; boss → `BossController.explosionEffect` | **Manual**: edit the prefab, or point `BuilderKit.TargetBreakPath` (`BuilderKit.cs`) at your own prefab | `Phase2BBuilderTests` (`TargetBreakIsUntouched`) |
+| Enemy death explosion (and its sound) | `Assets/Prefabs/Combat/TargetBreak.prefab` (its AudioSource plays `Breakup.wav`) | every enemy → `EnemyHealth.destructionEffect` | **Manual**: edit the prefab, or point `BuilderKit.TargetBreakPath` (`BuilderKit.cs`) at your own prefab | `Phase2BBuilderTests` (`TargetBreakIsUntouched`) |
+| Boss meltdown: arm blasts, unstable core, final blast | `Assets/Prefabs/Boss/WardenArmBlast.prefab`, `WardenOverload.prefab`, `WardenMeltdown.prefab` | Warden → `BossController.explosionEffect`, `overloadEffect`, `finalEffect` | `Assets/Editor/BlastBuilder.cs` (colours in `BuildAll`, sizes and times in each `Build…`) | `BlastBuilderTests` |
 
 ## 6. Boss sounds (generated)
 
@@ -106,13 +107,13 @@ sounds come from `Assets/Editor/BossSounds.cs`. Every field is on `Assets/Prefab
 
 | Asset | Current file | Field | Builder line to change | Test that pins it |
 |---|---|---|---|---|
-| Boss enters | `Assets/Audio/Boss/BossEnter.wav` | `BossController.enterClip` | `Phase4BBuilder.cs:147` | — |
-| Plates open | `Assets/Audio/Boss/PlateOpen.wav` | `BossController.openClip` | `Phase4BBuilder.cs:148` | — |
-| Boss explodes | `Assets/Audio/Boss/BossExplode.wav` | `BossController.explodeClip` | `Phase4BBuilder.cs:149` | — |
-| Fury roar (below half health) | `Assets/Audio/Boss/FuryRoar.wav` | `BossController.furyClip` | `Phase4BBuilder.cs:149` | — |
-| Attack warning | `Assets/Audio/Boss/BossWarn.wav` | `EnemyTelegraph.warnClip` | `Phase4BBuilder.cs:137` | — |
-| Laser blocked by a plate | `Assets/Audio/Boss/PlateBlock.wav` | each plate → `ArmorPlate.blockClip` | `Phase4BBuilder.cs:167` | — |
-| Core takes damage | `Assets/Audio/Boss/CoreHit.wav` | Core → `ImpactFeedback.clip` | `Phase4BBuilder.cs:128` | `BossTests/Phase4BBuilderTests.cs:90` |
+| Boss enters | `Assets/Audio/Boss/BossEnter.wav` | `BossController.enterClip` | `Phase4BBuilder.cs:152` | — |
+| Plates open | `Assets/Audio/Boss/PlateOpen.wav` | `BossController.openClip` | `Phase4BBuilder.cs:153` | — |
+| Boss explodes | `Assets/Audio/Boss/BossExplode.wav` | `BossController.explodeClip` | `Phase4BBuilder.cs:154` | — |
+| Fury roar (below half health) | `Assets/Audio/Boss/FuryRoar.wav` | `BossController.furyClip` | `Phase4BBuilder.cs:154` | — |
+| Attack warning | `Assets/Audio/Boss/BossWarn.wav` | `EnemyTelegraph.warnClip` | `Phase4BBuilder.cs:142` | — |
+| Laser blocked by a plate | `Assets/Audio/Boss/PlateBlock.wav` | each plate → `ArmorPlate.blockClip` | `Phase4BBuilder.cs:175` | — |
+| Core takes damage | `Assets/Audio/Boss/CoreHit.wav` | Core → `ImpactFeedback.clip` | `Phase4BBuilder.cs:133` | `BossTests/Phase4BBuilderTests.cs:98` |
 
 ## 7. Visual effects
 
@@ -120,8 +121,8 @@ sounds come from `Assets/Editor/BossSounds.cs`. Every field is on `Assets/Prefab
 |---|---|---|---|---|
 | Laser impact spark | `Assets/Prefabs/Combat/PulseHit.prefab` | Ship's laser; enemy `ImpactFeedback.effect` (`Phase2BBuilder.cs:101`); `EnemyShot.impactEffect` | Manual | Edit the prefab's particle system. |
 | Ship hit ring | `Assets/Prefabs/Combat/ContactPulse.prefab` (material `Assets/Materials/ContactPulse.mat`) | Ship → `FlightFeedback.contactPulse` (and the barrel-roll pulse) | Manual | Edit the prefab or the material. |
-| Bomb projectile / blast | `Assets/Prefabs/Combat/PulseBomb.prefab`, `PulseWave.prefab` (material `Assets/Materials/PulseViolet.mat`) | Ship → `PlayerWeapons.bombPrefab`; the bomb spawns the wave | Manual | Edit the prefabs or the material. |
-| Boss sparks: plate (blocked), core (damage), muzzle flash | `Assets/Prefabs/Boss/PlateSpark.prefab`, `CoreSpark.prefab`, `MuzzleFlash.prefab` | Warden | Builder | They are copies of `PulseHit` made once; the builder recolours them on every run. Change the hex at `Phase4BBuilder.cs:50-52`. To start a copy again from a new `PulseHit`, delete it and rebuild. |
+| Bomb projectile / blast | `Assets/Prefabs/Combat/PulseBomb.prefab`, `BombBlast.prefab` | Ship → `PlayerWeapons.bombPrefab`; the bomb spawns the blast | Projectile: manual. Blast: builder | Change the blast in `Assets/Editor/BlastBuilder.cs`, then *Tools → Brecha → Build explosions*. |
+| Boss sparks: plate (blocked), core (damage), muzzle flash | `Assets/Prefabs/Boss/PlateSpark.prefab`, `CoreSpark.prefab`, `MuzzleFlash.prefab` | Warden | Builder | They are copies of `PulseHit` made once; the builder recolours them on every run. Change the hex at `Phase4BBuilder.cs:51-53`. To start a copy again from a new `PulseHit`, delete it and rebuild. |
 | Every small spark's look | `Assets/Materials/IonSpark.mat` | all the spark and burst prefabs above | Manual | It is opaque and has no texture, so large particles show as squares. Give it a soft round particle texture (and a transparent particle shader) to allow bigger sparks. |
 | Ship engine trails | `Assets/Materials/IonTrail.mat` | `SampleScene` → **Ion trail 0**, **Ion trail 1** | Manual | Edit the material. |
 
@@ -151,7 +152,7 @@ Change the hex value on the line given, or add a texture to the `.mat` (it survi
 | `Assets/Materials/Level/PickupGreen.mat`, `PickupCyan.mat`, `PickupViolet.mat` | bursts of the shield, laser and bomb pickups (the pickups carry their colour painted on the mesh) | `Phase3BBuilder.cs:110-112` |
 | `Assets/Materials/Level/StripeYellow.mat` | warning stripes on the boss | `Phase3BBuilder.cs:113` |
 | `Assets/Materials/Level/ArchCyan.mat` | checkpoint arch lights | `Phase3BBuilder.cs:114` |
-| `Assets/Materials/Boss/BossCore.mat`, `BossCrownTip.mat` | boss core and crown tips | `Phase4BBuilder.cs:65-67` |
+| `Assets/Materials/Boss/BossCore.mat`, `BossCrownTip.mat` | boss core and crown tips | `Phase4BBuilder.cs:66-68` |
 
 ## 10. Models and shapes built from code
 
@@ -161,7 +162,7 @@ A's `Assets/OrbitalWorld/Alloy.mat`, so there is no hull colour to change in a b
 | Model | File | Source |
 |---|---|---|
 | Scout, ore rocks, gate shutters and gantry | `Assets/OrbitalPreview/Models/` | A's `ArtSource/Orbital/dock.py` |
-| Scout lit edges, Sentry and its pad, Charger, Warden, hazard posts, checkpoint gateway, beacons, pickups | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
+| Scout lit edges, Sentry and its pad, Charger, Warden, hazard posts, checkpoint gateway, beacons, pickups, explosion shapes and wreckage | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
 
 To change one of B's models, edit its section in the script and export again with Unity closed:
 

@@ -52,14 +52,19 @@ public class BossPatternTests
     }
 
     [Test]
-    public void BlastsAlternateCrownLightsAndPlates()
+    public void DeathBlastsVisitEveryLightOnceFasterAndFaster()
     {
-        // 8 crown lights: light 0, left plate, the opposite light 4, right plate.
-        Assert.AreEqual((false, 0), BossPattern.BlastPoint(0, 8));
-        Assert.AreEqual((true, 0), BossPattern.BlastPoint(1, 8));
-        Assert.AreEqual((false, 4), BossPattern.BlastPoint(2, 8));
-        Assert.AreEqual((true, 1), BossPattern.BlastPoint(3, 8));
-        Assert.AreEqual((false, 0), BossPattern.BlastPoint(2, 1)); // a single light is reused
+        CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, Enumerable.Range(0, 8).Select(i => BossPattern.BlastLight(i, 8)));
+        Assert.AreEqual(0, BossPattern.BlastLight(3, 0));
+        Assert.AreEqual(0f, BossPattern.BlastTime(0, 8));
+        float gap = float.PositiveInfinity;
+        for (int i = 1; i < 8; i++)
+        {
+            float next = BossPattern.BlastTime(i, 8) - BossPattern.BlastTime(i - 1, 8);
+            Assert.Less(next, gap);
+            gap = next;
+        }
+        Assert.Less(BossPattern.BlastTime(7, 8), BossPattern.Collapse, "a still moment before the final blast");
     }
 
     [Test]

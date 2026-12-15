@@ -32,13 +32,16 @@ public static class BossPattern
         return Mathf.Clamp(next, MinGapStart, MaxGapStart);
     }
 
-    // Death blasts alternate a crown light and a plate: light 0, left plate, the opposite light, right plate…
-    public static (bool plate, int index) BlastPoint(int blast, int lights)
-    {
-        int round = blast / 2;
-        if (blast % 2 == 1) return (true, round % 2);
-        return (false, lights <= 0 ? 0 : round * Mathf.Max(1, lights / 2) % lights);
-    }
+    // ---------- Death ----------
+
+    public const float Collapse = 0.8f; // fraction of the dying time when the blasts are over and the core draws breath
+
+    // Blasts jump around the crown. With 8 lights each one is visited once.
+    public static int BlastLight(int blast, int lights) => lights <= 0 ? 0 : blast * 3 % lights;
+
+    // Moment of each blast as a fraction of the dying time: closer and closer, all before the collapse.
+    public static float BlastTime(int blast, int blasts) =>
+        Collapse * (1f - Mathf.Pow(1f - (float)blast / Mathf.Max(1, blasts), 1.5f));
 
     public static bool InGap(int slot, int gapStart) => slot >= gapStart && slot < gapStart + GapWidth;
 

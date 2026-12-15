@@ -46,7 +46,15 @@ public class Phase4BBuilderTests
         Assert.IsNotNull(so.FindProperty("crown").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("visual").objectReferenceValue);
         Assert.IsNotNull(so.FindProperty("shotPrefab").objectReferenceValue);
-        Assert.IsNotNull(so.FindProperty("explosionEffect").objectReferenceValue);
+        Assert.AreEqual(BlastBuilder.ArmBlastPath, AssetDatabase.GetAssetPath(so.FindProperty("explosionEffect").objectReferenceValue));
+        Assert.AreEqual(BlastBuilder.OverloadPath, AssetDatabase.GetAssetPath(so.FindProperty("overloadEffect").objectReferenceValue));
+        Assert.AreEqual(BlastBuilder.MeltdownPath, AssetDatabase.GetAssetPath(so.FindProperty("finalEffect").objectReferenceValue));
+        Assert.AreEqual(8, so.FindProperty("explosions").intValue);
+        SerializedProperty arms = so.FindProperty("arms");
+        Assert.AreEqual(8, arms.arraySize);
+        for (int i = 0; i < 8; i++)
+            Assert.AreSame(arms.GetArrayElementAtIndex(i).objectReferenceValue,
+                ((Transform)muzzles.GetArrayElementAtIndex(i).objectReferenceValue).parent, "each light belongs to its arm");
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
         Assert.AreEqual(0.9f, so.FindProperty("warnTime").floatValue, 1e-4f);
         Assert.AreEqual(0.3f, so.FindProperty("plateTime").floatValue, 1e-4f);

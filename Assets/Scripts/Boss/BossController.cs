@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 
 // The Warden: enters, then loops warning → attack (fan / burst, alternating) → plates open → core exposed →
-// plates close → rest, until its core dies. Then a chain of explosions and one Defeated event.
+// plates close → rest, until its core dies. Then the meltdown: blasts tear the crown off arm by arm, everything is
+// drawn into the core, one final blast, and one Defeated event.
 // A instantiates it at the arena and calls Setup once (contract: docs/superpowers/specs/2026-12-13-f4-contrato-a-b.md).
 // The cycle runs on a plain timer in Tick (no coroutines), so destruction or a dead player cut it cleanly
 // and EditMode tests can drive it by hand.
@@ -30,6 +31,9 @@ public class BossController : MonoBehaviour
     [SerializeField] AudioClip explodeClip;
     [SerializeField] AudioClip furyClip;
     [SerializeField] ParticleSystem explosionEffect;
+    [Tooltip("Takes the place of the destroyed core until the final blast.")]
+    [SerializeField] GameObject overloadEffect;
+    [SerializeField] ParticleSystem finalEffect;
     [Tooltip("Spawned at a muzzle when it fires; at most once per muzzle per volley.")]
     [SerializeField] ParticleSystem muzzleFlash;
 
@@ -81,8 +85,9 @@ public class BossController : MonoBehaviour
     [Tooltip("Seconds between the final blast and Defeated, so the blast is seen and heard before A reacts.")]
     [SerializeField, Min(0f)] float victoryDelay = 1.5f;
     [SerializeField, Min(1)] int explosions = 4;
+    [Tooltip("Crown arms in the order of the lights. Each blast tears one off.")]
+    [SerializeField] Transform[] arms = new Transform[0];
     [SerializeField, Min(0f)] float protectTime = 4f;
-    [SerializeField, Min(1f)] float finalScale = 3f;
 
     [Header("Crown")]
     [SerializeField] float idleSpin = 20f;
@@ -106,6 +111,7 @@ public class BossController : MonoBehaviour
     Color calmCore;
     float timer, warnDuration, clock;
     float[] lastFlash = new float[0];
+    GameObject overload;
     int initialHealth, fired, total, gapStart, gapDirection, nextMuzzle, blasts, pressureFired;
     bool coreDead, nextIsFan = true, fan, furyShown, finalBlast;
 
@@ -211,6 +217,7 @@ public class BossController : MonoBehaviour
         if (player) player.Protect(protectTime);
         blasts = 0;
         finalBlast = false;
+        if (overloadEffect) overload = Instantiate(overloadEffect, transform.position, Quaternion.identity, transform);
         Enter(State.Dying);
     }
 
@@ -375,7 +382,7 @@ public class BossController : MonoBehaviour
 
     void Die(float dt)
     {
-        // Plates tumble away while the crown blows up piece by piece.
+        // Plates tumble away while the crown is torn off arm by arm.
         for (int i = 0; i < plates.Length; i++)
         {
             if (!plates[i]) continue;
@@ -384,20 +391,28 @@ public class BossController : MonoBehaviour
             plates[i].Rotate(140f * dt, 0f, side * 220f * dt, Space.Self);
         }
 
-        float spacing = dyingTime / explosions;
-        while (blasts < explosions && timer >= blasts * spacing)
+        while (blasts < explosions && timer >= BossPattern.BlastTime(blasts, explosions) * dyingTime)
         {
-            Blast(BlastPoint(blasts), 1f, 0.5f);
+            int light = BossPattern.BlastLight(blasts, muzzles.Length);
+            Vector3 point = light < muzzles.Length && muzzles[light] ? muzzles[light].position : transform.position;
+            Blast(explosionEffect, point);
+            voice.PlayVaried(explodeClip, 0.95f, 1.25f, 0.4f);
+            if (light < arms.Length) TearOff(arms[light], 5f, 1.2f);
             blasts++;
         }
+        // The breath before the final blast: what is left shrinks into the core.
+        if (visual) visual.localScale = Vector3.one * (1f - 0.25f * Mathf.InverseLerp(BossPattern.Collapse, 1f, timer / dyingTime));
         if (timer < dyingTime) return;
 
         if (!finalBlast)
         {
             finalBlast = true;
-            Blast(transform.position, finalScale, 1f);
+            Blast(finalEffect, transform.position);
+            voice.PlayVaried(explodeClip, 0.55f, 0.6f, 1f); // same blast, much deeper
+            foreach (Transform arm in arms) TearOff(arm, 11f, 1.6f);
+            foreach (Transform plate in plates) TearOff(plate, 9f, 1.6f);
             if (visual) visual.gameObject.SetActive(false);
-            foreach (Transform plate in plates) if (plate) plate.gameObject.SetActive(false);
+            if (overload) overload.SetActive(false);
         }
         if (timer < dyingTime + victoryDelay) return;
 
@@ -406,21 +421,19 @@ public class BossController : MonoBehaviour
         if (Application.isPlaying) Destroy(gameObject, 1f);
     }
 
-    Vector3 BlastPoint(int index)
+    void Blast(ParticleSystem effect, Vector3 point)
     {
-        (bool onPlate, int i) = BossPattern.BlastPoint(index, muzzles.Length);
-        if (onPlate) return i < plates.Length && plates[i] ? plates[i].position : transform.position;
-        return i < muzzles.Length && muzzles[i] ? muzzles[i].position : transform.position;
+        if (effect) Instantiate(effect, point, Quaternion.identity, tempRoot);
     }
 
-    void Blast(Vector3 point, float scale, float volume)
+    // Throws a part away from the core and a little towards the camera, and leaves it outside the boss's hierarchy.
+    void TearOff(Transform part, float speed, float life)
     {
-        if (explosionEffect)
-        {
-            ParticleSystem blast = Instantiate(explosionEffect, point, Quaternion.identity, tempRoot);
-            blast.transform.localScale *= scale;
-        }
-        voice.PlayVaried(explodeClip, 0.9f, 1.1f, volume);
+        if (!part || !part.IsChildOf(transform)) return;
+        Vector3 away = part.position - transform.position;
+        away.z = 0f;
+        away = away.sqrMagnitude > 1e-4f ? away.normalized : Vector3.up;
+        Wreckage.Launch(part, away * speed + Vector3.back * (speed * 0.7f), new Vector3(-away.y, away.x, 0.6f) * 200f, life, tempRoot);
     }
 
     void Play(AudioClip clip) => voice.PlayVaried(clip, 1f, 1f);

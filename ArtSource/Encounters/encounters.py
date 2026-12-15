@@ -7,6 +7,7 @@ Enemies face -Z. Each pivot is the node the Unity builder hangs the mesh from.
 import math
 from math import cos, sin, tau
 from pathlib import Path
+import random
 import sys
 import bpy
 import bmesh
@@ -83,7 +84,10 @@ def foil(s, sections, c):
            for x, y, a, b, h in sections], c)
 
 
-def finish(name):
+def finish(name, scatter=False):
+    """scatter: explosion shapes carry a number per face in the first UV coordinate instead of paint flags: random,
+    or the ones listed."""
+    dice = random.Random(name)
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
@@ -92,9 +96,10 @@ def finish(name):
     colors = mesh.color_attributes["Hull"]
     for poly, paint in zip(mesh.polygons, paints):
         rgb = tuple(v / 255 for v in bytes.fromhex(paint.lstrip('+')))
+        flags = ((scatter[poly.index] if isinstance(scatter, list) else dice.random()), 0) if scatter else (0, 1 if paint.startswith('+') else 0)
         for i in poly.loop_indices:
             colors.data[i].color_srgb = (*rgb, 1)
-            uv.data[i].uv = (0, 1 if paint.startswith('+') else 0)
+            uv.data[i].uv = flags
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -338,6 +343,55 @@ sweep([[(r*cos(tau*i/10), r*sin(tau*i/10), z) for i in range(10)]
 for s in (-1, 1):
     tube(0, 0, s*.52, .1, .05, "+8B3CFF", 8)
 finish("BombGlow")
+
+# ---- Explosions. Radius 1, so the Unity builder scales them in world units.
+def ball_mesh(detail, rough=0.0):
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1)
+    dice = random.Random(detail)
+    for v in bm.verts:
+        v.co *= 1 - rough * dice.random()
+    bm.verts.ensure_lookup_table()
+    vertices.extend(tuple(v.co) for v in bm.verts)
+    faces.extend(tuple(v.index for v in f.verts) for f in bm.faces)
+    paints.extend([ivory] * len(bm.faces))
+    bm.free()
+
+ball_mesh(3, .22)
+finish("BlastFire", True)
+ball_mesh(3)
+finish("BlastShell", True)
+# Bright edge with a wake that fades inwards.
+bands = []
+for inner, outer, light in ((.955, 1, 1), (.88, .955, 0), (.78, .88, -.7), (.66, .78, -1.2)):
+    for i in range(64):
+        a, b = tau * i / 64, tau * (i + 1) / 64
+        vertices.extend((r*cos(t), 0, r*sin(t)) for r, t in ((inner, a), (outer, a), (outer, b), (inner, b)))
+        faces.append(tuple(range(len(vertices) - 4, len(vertices))))
+        paints.append(ivory)
+        bands.append(light)
+finish("BlastRing", bands)
+
+# ---- Pieces of the Warden. Quarter of the back shell and rim, around its own middle; a smaller rib; a strip of plating.
+mx, my = 1.9 * cos(tau/8), 1.9 * sin(tau/8)
+def wedge(start, end, inner, outer, z, depth, c):
+    first = len(vertices)
+    arc(start, end, inner, outer, z, depth, c)
+    vertices[first:] = [(x - mx, d, y - my) for x, d, y in vertices[first:]]
+wedge(.04, 1.5, 1.2, 2.5, -.15, .3, dark)
+for i in range(4):
+    wedge(i*tau/16 + .05, i*tau/16 + .35, 1.5, 2.4, -.28, .16, dusk if i % 2 else slate)
+wedge(.1, .62, 2.5, 2.9, -.14, .28, ivory)
+wedge(.8, 1.3, 2.5, 2.9, -.14, .28, ivory)
+wedge(.2, 1.3, 1.14, 1.24, -.12, .24, hot)
+finish("WreckShell")
+profile([(-.8, 0, 0, .3, .2), (-.1, .06, .02, .5, .3), (.7, -.05, 0, .16, .12)], dark, .05)
+profile([(-.5, .02, .16, .2, .06), (.2, .02, .17, .26, .06)], scarlet, .02)
+box(0, 0, -.82, .16, .08, .03, hot)
+finish("WreckRib")
+prism([(-.6, -.35), (.2, -.5), (.55, -.1), (.35, .4), (-.3, .45)], 0, .1, dusk)
+prism([(-.4, -.2), (.15, -.3), (.35, -.05), (.2, .25), (-.2, .28)], -.07, .06, scarlet)
+finish("WreckPlate")
 
 # ---- Review renders, assembled like the prefabs.
 if len(args) > 1:

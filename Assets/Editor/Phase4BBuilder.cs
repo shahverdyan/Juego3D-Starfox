@@ -46,6 +46,7 @@ public static class Phase4BBuilder
         AssetDatabase.Refresh();
 
         Palette p = BuildMaterials();
+        BlastBuilder.BuildAll(p.core);
         // Sparks are saved first: Save() must never nest.
         ParticleSystem plateSpark = BuildSpark(PlateSparkPath, "#8FD8FF"); // cold: blocked
         ParticleSystem coreSpark = BuildSpark(CoreSparkPath, "#FFD27A");   // hot: damage
@@ -100,14 +101,18 @@ public static class Phase4BBuilder
         Transform crown = Node("Crown", visual, new Vector3(0f, 0f, 0.6f), EnemyLayer).transform;
         var tips = new Renderer[CrownBeams];
         var trim = new Object[CrownBeams + 1];
+        var arms = new Object[CrownBeams];
         for (int i = 0; i < CrownBeams; i++)
         {
             float angle = i * 360f / CrownBeams;
             Vector3 radial = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
             Vector3 euler = new Vector3(0f, 0f, angle);
-            Model("WardenBeam", $"Beam{i}", crown, radial * CrownRadius, euler, Vector3.one, p.hull);
-            trim[i] = Model("WardenStripe", $"Stripe{i}", crown, radial * (CrownRadius + 0.3f), euler, Vector3.one, p.stripe);
-            tips[i] = Part(PrimitiveType.Sphere, $"Tip{i}", crown, radial * (CrownRadius + 1.45f), Vector3.one * 0.5f, Vector3.zero, p.tip);
+            // One node per arm: the meltdown tears them off whole.
+            Transform arm = Node($"Arm{i}", crown, radial * CrownRadius, EnemyLayer).transform;
+            arms[i] = arm;
+            Model("WardenBeam", $"Beam{i}", arm, Vector3.zero, euler, Vector3.one, p.hull);
+            trim[i] = Model("WardenStripe", $"Stripe{i}", arm, radial * 0.3f, euler, Vector3.one, p.stripe);
+            tips[i] = Part(PrimitiveType.Sphere, $"Tip{i}", arm, radial * 1.45f, Vector3.one * 0.5f, Vector3.zero, p.tip);
         }
         Model("WardenShell", "Shell", visual, new Vector3(0f, 0f, 1.4f), Vector3.zero, Vector3.one, p.hull);
         trim[CrownBeams] = Model("WardenRim", "Rim", visual, new Vector3(0f, 0f, 1.55f), Vector3.zero, Vector3.one, p.ivory);
@@ -121,7 +126,7 @@ public static class Phase4BBuilder
         coreCollider.center = Vector3.zero;
         coreCollider.enabled = false;
         var coreHealth = Get<EnemyHealth>(core);
-        Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", Asset<GameObject>(TargetBreakPath).GetComponent<ParticleSystem>()));
+        Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", null)); // BossController plays the meltdown
         Set(Get<EnemyHitReaction>(core), ("flashRenderers", new Object[] { coreMesh }), ("visual", coreMesh.transform),
             ("restColor", CoreGlow));
         Set(Get<ImpactFeedback>(core), ("effect", coreSpark), ("voice", Voice(core, 0.7f)),
@@ -147,7 +152,10 @@ public static class Phase4BBuilder
             ("voice", voice), ("enterClip", Asset<AudioClip>(BossSounds.EnterPath)),
             ("openClip", Asset<AudioClip>(BossSounds.OpenPath)), ("shotClip", Asset<AudioClip>(ToneSynth.ShotPath)),
             ("explodeClip", Asset<AudioClip>(BossSounds.ExplodePath)), ("furyClip", Asset<AudioClip>(BossSounds.FuryPath)),
-            ("explosionEffect", Asset<GameObject>(TargetBreakPath).GetComponent<ParticleSystem>()),
+            ("explosionEffect", Asset<GameObject>(BlastBuilder.ArmBlastPath).GetComponent<ParticleSystem>()),
+            ("overloadEffect", Asset<GameObject>(BlastBuilder.OverloadPath)),
+            ("finalEffect", Asset<GameObject>(BlastBuilder.MeltdownPath).GetComponent<ParticleSystem>()),
+            ("explosions", CrownBeams), ("arms", arms),
             ("muzzleFlash", muzzleFlash));
     }
 

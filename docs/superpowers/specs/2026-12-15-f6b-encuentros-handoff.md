@@ -1,6 +1,7 @@
 # Fase 6 · Parte B · Entrega a A
 
-Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A y tus meteoros destructibles (`d5ac5b6`) ya integrados. No modifica `SampleScene`, `OrbitalWorld` ni `OrbitalPreview`.
+Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A y tus meteoros destructibles (`d5ac5b6`) ya integrados. No modifica `OrbitalWorld` ni `OrbitalPreview`. En `SampleScene` solo cambian
+los enlaces de `B03` y `B07`, hechos con tu herramienta.
 
 ## Qué cambia
 
@@ -27,11 +28,20 @@ Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A y tus meteo
   de paso en cada fila durante todo el barrido. Un test lo comprueba con los ajustes de `SampleScene`: si subes `drift`
   o los tamaños y falla, la fila se ha cerrado demasiado.
 
+## Explosiones nuevas
+
+- **Bomba.** Tu `PulseBomb` apunta ahora a `Assets/Prefabs/Combat/BombBlast.prefab`. Es lo único que cambia en él. El
+  efecto conserva tu sonido y lanza sus partículas como `PulseWave`, que queda solo como plantilla del generador. La esfera violeta se detiene en
+  el radio que hace daño (4,5), es translúcida y dura 0,75 s.
+- **Warden.** Al morir pierde los ocho brazos uno a uno, se contrae hacia el núcleo y estalla a los 2 s. `Defeated`
+  llega 1,5 s después, como antes. Los restos no tienen colisión y se borran solos.
+- Se generan con *Tools → Brecha → Build explosions*. Los enemigos normales conservan `TargetBreak`.
+
 ## Qué tienes que hacer
 
-1. Abrir `SampleScene` y ejecutar *Tools → Brecha → Link available orbital encounters*.
-2. Comprobar que la consola indica dos encuentros actualizados, `B03` y `B07`, y guardar la escena.
-3. Jugar los segundos 25–40, la tecla 1 y Esc.
+1. `B03` y `B07` ya están enlazados en `SampleScene` en esta rama. Si tienes cambios tuyos en la escena sin subir,
+   avisa antes de integrarla.
+2. Jugar los segundos 25–40, la tecla 1 y Esc.
 
 ## Decisiones que conviene revisar
 
