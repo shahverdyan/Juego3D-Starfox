@@ -443,6 +443,7 @@ MonoBehaviour:
   rollDuration: 0.4
   protection: 0.25
   cooldown: 1
+  rollBuffer: 0.1
 --- !u!114 &99943370
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -468,6 +469,7 @@ MonoBehaviour:
   - {fileID: 1769342553}
   sparks: {fileID: 1554957026}
   explosion: {fileID: 1875005003}
+  pulse: {fileID: 0}
   hitSound: {fileID: 8300000, guid: b7db49aac5357d24faf04f511e655a9c, type: 3}
   rollSound: {fileID: 8300000, guid: cb74514df81fada4cadabce134c868ff, type: 3}
   explosionSound: {fileID: 8300000, guid: 89005c527e18bea43bbd9096bf54ac15, type: 3}
@@ -582,6 +584,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShipVisuals
   flightPivot: {fileID: 973924590}
   rollPivot: {fileID: 278893021}
+  hullModel: {fileID: 0}
   bank: 30
   extraBank: 20
   pitch: 15
@@ -602,6 +605,8 @@ MonoBehaviour:
   view: {fileID: 330585545}
   aimPivot: {fileID: 1670452550}
   reticle: {fileID: 1395782055}
+  hitMarker: {fileID: 0}
+  brackets: []
   aimDistance: 35
   maxVisualAngle: 7
   response: 0.07
@@ -640,8 +645,11 @@ MonoBehaviour:
   laserDamage: 10
   laserRange: 65
   trace: {fileID: 2131526455}
+  secondTrace: {fileID: 0}
+  muzzleSpacing: 0.36
   traceDuration: 0.075
   impactEffect: {fileID: 1001685232538943781, guid: 5233fa6e3b956054f9bae7e1f420b4fd, type: 3}
+  contactPulse: {fileID: 0}
   laserSound: {fileID: 8300000, guid: 509bc0d74db6a1c4b97092ab45a66879, type: 3}
   bombPrefab: {fileID: 8111361942217319929, guid: 2886528e61a516e4a8253d9d366209b5, type: 3}
   startingBombs: 3
@@ -922,12 +930,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7ae9563755006749b65f173ca3ea4de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TileCreator
-  tiles:
-  - {fileID: 7919243431283070762, guid: b033bfe3f4849f94d8b4953d2bcee458, type: 3}
-  - {fileID: 5779888290822484412, guid: de4dbb755eeb9fb438d8b188b57aa4ac, type: 3}
-  - {fileID: 7811567262919993368, guid: e8bde38f7bf210c4aac89cbc86613a1a, type: 3}
-  - {fileID: 2395775478887161982, guid: f806be8c46f05cd4fb91043692b7540a, type: 3}
-  player: {fileID: 99943367}
+  blocks: []
   previewDistance: 120
 --- !u!4 &251724481
 Transform:

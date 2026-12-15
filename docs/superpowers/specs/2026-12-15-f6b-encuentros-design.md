@@ -77,7 +77,7 @@ Genera los obstáculos comunes y los bloques. Cada bloque lleva `LevelBlock` en 
 | `Prefabs/OreHazard0`, `OreHazard1` | Mineral de A con `RockHazard`, esfera de colisión ajustada y la misma chispa y golpe que las rocas actuales |
 | `Prefabs/OrbitalGateHigh` | Colisiones de `GateHigh` con las mallas `Shutter` y `Gantry` de A, como en la prueba orbital |
 | `Blocks/B03` | Cuatro filas de mineral en Z 25, 45, 65 y 85, alternando el lado bloqueado. Oleada de dos Scouts en Z 122, a alturas distintas |
-| `Blocks/B07` | Sin peligros hasta Z 35. Tres Scouts en triángulo en Z 64, el primero con `LaserUpgrade`. Compuerta en Z 120 |
+| `Blocks/B07` | Sin peligros hasta Z 35. Tres Scouts en triángulo en Z 64, el primero con `LaserUpgrade`. Compuerta en Z 135, tras los pórticos de `Avenue` (Z 65–120) |
 
 `B07` empieza en el checkpoint 1. Su oleada se activa en Z local 35, es decir, 3,5 s después de cruzar el arco o de
 reaparecer. Las posiciones son un punto de partida y se ajustan tras la prueba jugable.
