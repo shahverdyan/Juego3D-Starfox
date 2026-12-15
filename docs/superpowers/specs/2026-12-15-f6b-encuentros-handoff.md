@@ -1,6 +1,6 @@
 # Fase 6 · Parte B · Entrega a A
 
-Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A (`e63455f`) ya integrada. No modifica `SampleScene`, `OrbitalWorld` ni `OrbitalPreview`.
+Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A y tus meteoros destructibles (`d5ac5b6`) ya integrados. No modifica `SampleScene`, `OrbitalWorld` ni `OrbitalPreview`.
 
 ## Qué cambia
 
@@ -15,6 +15,17 @@ Rama `codex/f6-encuentros`, desde `main` @ `43441dd`, con tu fase 7A (`e63455f`)
 - **Las plantillas antiguas ya no llevan rocas ni balizas de fondo.** El fondo es tu decorado.
 - **Material.** Los cascos usan tu `Alloy.mat` sin modificarlo. Si cambias ese sombreador, conserva `_EmissionColor`,
   porque con él se ve el destello de impacto.
+
+## Contraste de amenazas (7B)
+
+- **El rojo queda reservado para las amenazas.** Los disparos eran de un amarillo pálido, como tus lámparas y estrellas.
+  Ahora son rojos, algo mayores y con más estela. El radio que hace daño (0,25) no cambia. Conviene que el decorado
+  no use rojo brillante cerca del volumen de vuelo.
+- **Scout y Charger llevan bordes luminosos rojos**, para separarlos de los túneles oscuros. El Scout los añade sobre tu
+  Manta, que no cambia. El núcleo de Warden es naranja, no amarillo.
+- **`B03` con tus meteoros en movimiento.** La roca interior es más pequeña (radio 1,1) para dejar al menos una unidad
+  de paso en cada fila durante todo el barrido. Un test lo comprueba con los ajustes de `SampleScene`: si subes `drift`
+  o los tamaños y falla, la fila se ha cerrado demasiado.
 
 ## Qué tienes que hacer
 
@@ -36,4 +47,5 @@ Para actualizarla con tu última escena, borrarla y ejecutar *Build Phase-6B Enc
 
 - **Comprobado.** Tests de Edit Mode, reconstrucción sin cambios en los archivos e imágenes de los modelos y los dos
   tramos renderizadas en Unity.
-- **Pendiente.** Prueba jugable, lectura de avisos y furia en movimiento, y rendimiento en la avenida.
+- **Contraste.** Imágenes fijas en `AmberIntake`, `LightGallery`, `Foundry` y `Refinery`.
+- **Pendiente.** Jugar con los disparos nuevos y los meteoros en movimiento, y medir el rendimiento en la avenida.

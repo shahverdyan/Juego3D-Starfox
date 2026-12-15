@@ -76,12 +76,12 @@ Prefabs*. The sounds are synthesised by `Assets/Editor/ToneSynth.cs` and `Assets
 
 | Asset | Current file | Used by | Builder line to change | Test that pins it |
 |---|---|---|---|---|
-| Warning before a shot (Scout, Sentry) | `Assets/Audio/Enemies/EnemyWarn.wav` | Scout, Sentry → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:84` (default `warnClipPath`) | `Phase2BBuilderTests.cs:46-47` (`TestCase` values) |
-| Charger rev-up warning | `Assets/Audio/Enemies/ChargerWarn.wav` | Charger → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:181` | `Phase2BBuilderTests.cs:48` |
-| Enemy shot (also used by the boss) | `Assets/Audio/Enemies/EnemyShot.wav` | Scout/Charger/Sentry → `EnemyBehaviour.shotClip`; Warden → `BossController.shotClip` | `Phase2BBuilder.cs:115` and `Phase4BBuilder.cs:148` | — |
-| Enemy shot hitting the ship or a wall | `Assets/Audio/Enemies/EnemyShotHit.wav` | `EnemyShot.prefab` → `EnemyShot.impactSound` | `Phase2BBuilder.cs:145` | — |
-| Laser hitting an enemy (short tick) | `Assets/Audio/Enemies/EnemyHit.wav` | Scout/Charger/Sentry → root `ImpactFeedback.clip` | `Phase2BBuilder.cs:101` | `Phase2BBuilderTests.cs:242` |
-| Ship colliding with an enemy (thud) | `Assets/Audio/Level/HazardHit.wav` | Scout/Charger/Sentry → child **ContactFeedback** → `ImpactFeedback.clip` | `Phase2BBuilder.cs:105` | `Phase2BBuilderTests.cs:251` |
+| Warning before a shot (Scout, Sentry) | `Assets/Audio/Enemies/EnemyWarn.wav` | Scout, Sentry → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:85` (default `warnClipPath`) | `Phase2BBuilderTests.cs:46-47` (`TestCase` values) |
+| Charger rev-up warning | `Assets/Audio/Enemies/ChargerWarn.wav` | Charger → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:183` | `Phase2BBuilderTests.cs:48` |
+| Enemy shot (also used by the boss) | `Assets/Audio/Enemies/EnemyShot.wav` | Scout/Charger/Sentry → `EnemyBehaviour.shotClip`; Warden → `BossController.shotClip` | `Phase2BBuilder.cs:116` and `Phase4BBuilder.cs:148` | — |
+| Enemy shot hitting the ship or a wall | `Assets/Audio/Enemies/EnemyShotHit.wav` | `EnemyShot.prefab` → `EnemyShot.impactSound` | `Phase2BBuilder.cs:146` | — |
+| Laser hitting an enemy (short tick) | `Assets/Audio/Enemies/EnemyHit.wav` | Scout/Charger/Sentry → root `ImpactFeedback.clip` | `Phase2BBuilder.cs:102` | `Phase2BBuilderTests.cs:280` |
+| Ship colliding with an enemy (thud) | `Assets/Audio/Level/HazardHit.wav` | Scout/Charger/Sentry → child **ContactFeedback** → `ImpactFeedback.clip` | `Phase2BBuilder.cs:106` | `Phase2BBuilderTests.cs:289` |
 
 To keep a generated sound but make it louder or quieter, change the `volume` value on the same builder line instead.
 
@@ -118,7 +118,7 @@ sounds come from `Assets/Editor/BossSounds.cs`. Every field is on `Assets/Prefab
 
 | Asset | File | Used by | Kind | How to change |
 |---|---|---|---|---|
-| Laser impact spark | `Assets/Prefabs/Combat/PulseHit.prefab` | Ship's laser; enemy `ImpactFeedback.effect` (`Phase2BBuilder.cs:100`); `EnemyShot.impactEffect` | Manual | Edit the prefab's particle system. |
+| Laser impact spark | `Assets/Prefabs/Combat/PulseHit.prefab` | Ship's laser; enemy `ImpactFeedback.effect` (`Phase2BBuilder.cs:101`); `EnemyShot.impactEffect` | Manual | Edit the prefab's particle system. |
 | Ship hit ring | `Assets/Prefabs/Combat/ContactPulse.prefab` (material `Assets/Materials/ContactPulse.mat`) | Ship → `FlightFeedback.contactPulse` (and the barrel-roll pulse) | Manual | Edit the prefab or the material. |
 | Bomb projectile / blast | `Assets/Prefabs/Combat/PulseBomb.prefab`, `PulseWave.prefab` (material `Assets/Materials/PulseViolet.mat`) | Ship → `PlayerWeapons.bombPrefab`; the bomb spawns the wave | Manual | Edit the prefabs or the material. |
 | Boss sparks: plate (blocked), core (damage), muzzle flash | `Assets/Prefabs/Boss/PlateSpark.prefab`, `CoreSpark.prefab`, `MuzzleFlash.prefab` | Warden | Builder | They are copies of `PulseHit` made once; the builder recolours them on every run. Change the hex at `Phase4BBuilder.cs:50-52`. To start a copy again from a new `PulseHit`, delete it and rebuild. |
@@ -147,7 +147,7 @@ Change the hex value on the line given, or add a texture to the `.mat` (it survi
 |---|---|---|
 | `Assets/Materials/Enemies/EnemyIvory.mat` | boss rim | `Phase2BBuilder.cs:68` |
 | `Assets/Materials/Enemies/EnemyThreat.mat` | enemy eyes and warning glow | `Phase2BBuilder.cs:72` |
-| `Assets/Materials/Enemies/EnemyShotGlow.mat` | enemy shots | `Phase2BBuilder.cs:73` |
+| `Assets/Materials/Enemies/EnemyShotGlow.mat` | enemy shots | `Phase2BBuilder.cs:74` |
 | `Assets/Materials/Level/PickupGreen.mat`, `PickupCyan.mat`, `PickupViolet.mat` | bursts of the shield, laser and bomb pickups (the pickups carry their colour painted on the mesh) | `Phase3BBuilder.cs:110-112` |
 | `Assets/Materials/Level/StripeYellow.mat` | warning stripes on the boss | `Phase3BBuilder.cs:113` |
 | `Assets/Materials/Level/ArchCyan.mat` | checkpoint arch lights | `Phase3BBuilder.cs:114` |
@@ -161,7 +161,7 @@ A's `Assets/OrbitalWorld/Alloy.mat`, so there is no hull colour to change in a b
 | Model | File | Source |
 |---|---|---|
 | Scout, ore rocks, gate shutters and gantry | `Assets/OrbitalPreview/Models/` | A's `ArtSource/Orbital/dock.py` |
-| Sentry and its pad, Charger, Warden, hazard posts, checkpoint gateway, beacons, pickups | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
+| Scout lit edges, Sentry and its pad, Charger, Warden, hazard posts, checkpoint gateway, beacons, pickups | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
 
 To change one of B's models, edit its section in the script and export again with Unity closed:
 
