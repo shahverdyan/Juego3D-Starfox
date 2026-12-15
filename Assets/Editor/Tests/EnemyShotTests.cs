@@ -73,7 +73,7 @@ public class EnemyShotTests
 
     static AudioSource ImpactSound()
     {
-        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+        foreach (var src in Object.FindObjectsByType<AudioSource>())
             if (src.gameObject.name == "ImpactSound") return src;
         return null;
     }

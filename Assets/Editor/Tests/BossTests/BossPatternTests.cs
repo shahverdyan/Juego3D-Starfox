@@ -67,6 +67,23 @@ public class BossPatternTests
         Assert.Less(BossPattern.BlastTime(7, 8), BossPattern.Collapse, "a still moment before the final blast");
     }
 
+    // The crown spins, so this must hold at any angle and for any gap. A short sideways path keeps the gap clean.
+    [Test]
+    public void WallIsSharedEvenlyAtAnyCrownAngle()
+    {
+        for (int gap = BossPattern.MinGapStart; gap <= BossPattern.MaxGapStart; gap++)
+            for (float spin = 0f; spin < 45f; spin += 3f)
+            {
+                Vector2[] lights = Enumerable.Range(0, 8).Select(i => (Vector2)(Quaternion.Euler(0f, 0f, spin + 45f * i) * Vector3.up * 4.65f)).ToArray();
+                Vector2[] targets = BossPattern.RowsY.SelectMany(y => Enumerable.Range(0, BossPattern.Slots)
+                    .Where(s => !BossPattern.InGap(s, gap)).Select(s => new Vector2(BossPattern.SlotX(s), y))).ToArray();
+                int[] shared = BossPattern.ShareLights(targets, lights);
+                for (int i = 0; i < 8; i++) Assert.AreEqual(3, shared.Count(l => l == i), $"gap {gap}, spin {spin}");
+                Assert.Less(targets.Select((t, i) => Vector2.Distance(t, lights[shared[i]])).Max(), 6f);
+            }
+        Assert.AreEqual(new[] { 0, 0 }, BossPattern.ShareLights(new[] { Vector2.up, Vector2.down }, new Vector2[0]));
+    }
+
     [Test]
     public void FuryIsHarder()
     {

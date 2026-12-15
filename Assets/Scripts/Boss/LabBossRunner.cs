@@ -12,7 +12,7 @@ public class LabBossRunner : MonoBehaviour
     void Start()
     {
         player.GetComponent<MoveShip>().RestartAt(0f, 0f);
-        RailCamera rail = FindFirstObjectByType<RailCamera>();
+        RailCamera rail = FindAnyObjectByType<RailCamera>();
         if (rail) rail.Snap();
 
         Transform tempRoot = new GameObject("TempRoot").transform;

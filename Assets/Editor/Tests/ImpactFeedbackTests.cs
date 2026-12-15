@@ -11,7 +11,7 @@ public class ImpactFeedbackTests
     HashSet<ParticleSystem> before;
 
     static ParticleSystem[] AllParticles() =>
-        Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Object.FindObjectsByType<ParticleSystem>(FindObjectsInactive.Include);
 
     [SetUp]
     public void SetUp() => before = new HashSet<ParticleSystem>(AllParticles());
@@ -23,7 +23,7 @@ public class ImpactFeedbackTests
         foreach (var ps in AllParticles())
             if (ps && !before.Contains(ps)) Object.DestroyImmediate(ps.gameObject);
         foreach (var go in spawned) if (go) Object.DestroyImmediate(go);
-        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+        foreach (var src in Object.FindObjectsByType<AudioSource>())
             if (src.gameObject.name == "One shot audio" || src.gameObject.name == "ImpactSound")
                 Object.DestroyImmediate(src.gameObject);
         spawned.Clear();
@@ -52,7 +52,7 @@ public class ImpactFeedbackTests
 
         Assert.IsTrue(fb.Play(Vector3.one, 10f));
         Assert.AreEqual(1, fb.Hits);
-        var systems = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None);
+        var systems = Object.FindObjectsByType<ParticleSystem>();
         Assert.AreEqual(2, systems.Length, "the original effect plus one spawned copy");
     }
 
@@ -98,7 +98,7 @@ public class ImpactFeedbackTests
         fb.Play(new Vector3(1f, 2f, 3f), 1f);
 
         AudioSource source = null;
-        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+        foreach (var src in Object.FindObjectsByType<AudioSource>())
             if (src.gameObject.name == "ImpactSound") source = src;
         Assert.IsNotNull(source, "a temporary source plays the clip");
         Assert.AreEqual(new Vector3(1f, 2f, 3f), source.transform.position);
@@ -114,7 +114,7 @@ public class ImpactFeedbackTests
         ImpactFeedback.PlayAt(clip, new Vector3(0f, 1f, 2f), 0.4f, pitch: 1.2f);
 
         AudioSource source = null;
-        foreach (var src in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+        foreach (var src in Object.FindObjectsByType<AudioSource>())
             if (src.gameObject.name == "ImpactSound") source = src;
         Assert.IsNotNull(source);
         Assert.AreSame(clip, source.clip);

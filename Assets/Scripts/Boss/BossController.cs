@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 // The Warden: enters, then loops warning → attack (fan / burst, alternating) → plates open → core exposed →
@@ -297,16 +299,18 @@ public class BossController : MonoBehaviour
 
     void FireVolley()
     {
-        Vector3 target = player.transform.position;
+        Vector2 centre = transform.position;
+        var targets = new List<Vector2>();
         foreach (float row in BossPattern.RowsY)
-        {
-            target.y = row;
             for (int slot = 0; slot < BossPattern.Slots; slot++)
-            {
-                if (BossPattern.InGap(slot, gapStart)) continue;
-                target.x = BossPattern.SlotX(slot);
-                Fire(NearestMuzzle(target.x), target, fanSpeed, fanDamage);
-            }
+                if (!BossPattern.InGap(slot, gapStart)) targets.Add(new Vector2(BossPattern.SlotX(slot), row));
+
+        int[] lights = BossPattern.ShareLights(targets.Select(t => t - centre).ToArray(),
+            muzzles.Select(m => (Vector2)m.position - centre).ToArray());
+        for (int i = 0; i < targets.Count; i++)
+        {
+            Vector3 target = new Vector3(targets[i].x, targets[i].y, player.transform.position.z);
+            Fire(muzzles.Length > 0 ? muzzles[lights[i]] : transform, target, fanSpeed, fanDamage);
         }
         gapStart = BossPattern.NextGapStart(gapStart, ref gapDirection);
         Play(shotClip);
@@ -331,18 +335,6 @@ public class BossController : MonoBehaviour
             FireAtPlayer(pressureSpeed, pressureDamage);
             pressureFired++;
         }
-    }
-
-    Transform NearestMuzzle(float x)
-    {
-        Transform best = transform;
-        float bestDistance = float.MaxValue;
-        foreach (Transform muzzle in muzzles)
-        {
-            float d = Mathf.Abs(muzzle.position.x - x);
-            if (d < bestDistance) { bestDistance = d; best = muzzle; }
-        }
-        return best;
     }
 
     void Fire(Transform muzzle, Vector3 target, float speed, int damage)

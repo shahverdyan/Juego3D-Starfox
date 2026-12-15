@@ -256,6 +256,27 @@ public class BossControllerTests
         Assert.AreEqual(before, boss.ShotsFired);
     }
 
+    // The wall must be seen leaving the crown: every light that pulsed in the warning fires its share,
+    // and no shot appears anywhere else.
+    [Test]
+    public void FanLeavesFromEveryCrownLight()
+    {
+        Transform crown = boss.transform.Find("Visual/Crown");
+        var so = new SerializedObject(boss);
+        SerializedProperty muzzles = so.FindProperty("muzzles");
+        muzzles.arraySize = 8;
+        for (int i = 0; i < 8; i++)
+            muzzles.GetArrayElementAtIndex(i).objectReferenceValue =
+                Child($"Light{i}", crown, Quaternion.Euler(0f, 0f, 45f * i) * Vector3.up * 4.65f).transform;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Setup();
+        for (int i = 0; i < 500 && boss.ShotsFired == 0; i++) boss.Tick(Step);
+        Vector3[] shots = tempRoot.GetComponentsInChildren<EnemyShot>().Select(s => s.transform.position).ToArray();
+        Assert.AreEqual(24, shots.Length);
+        foreach (Transform light in crown.Cast<Transform>().Where(t => t.name.StartsWith("Light")))
+            Assert.AreEqual(3, shots.Count(s => Vector3.Distance(s, light.position) < 1e-3f), light.name);
+    }
+
     [Test]
     public void EachFiringMuzzleFlashesOncePerVolley()
     {

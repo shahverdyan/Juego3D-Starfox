@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using UnityEngine;
 
 // Pure rules of the Warden's attacks, kept out of the MonoBehaviour so they can be tested without a scene.
@@ -30,6 +32,34 @@ public static class BossPattern
             next = previous + GapStep * direction;
         }
         return Mathf.Clamp(next, MinGapStart, MaxGapStart);
+    }
+
+    // Which crown light fires each shot of the wall. Every light takes the same share, in order around the crown, so
+    // the whole wall is seen leaving the boss and paths do not cross. Positions are relative to the boss's centre.
+    public static int[] ShareLights(Vector2[] targets, Vector2[] lights)
+    {
+        var result = new int[targets.Length];
+        if (targets.Length == 0 || lights.Length == 0) return result;
+        int[] shots = Enumerable.Range(0, targets.Length).OrderBy(i => Mathf.Atan2(targets[i].y, targets[i].x)).ToArray();
+        int[] around = Enumerable.Range(0, lights.Length).OrderBy(i => Mathf.Atan2(lights[i].y, lights[i].x)).ToArray();
+        int share = (targets.Length + lights.Length - 1) / lights.Length;
+        float best = float.PositiveInfinity;
+        var trial = new int[targets.Length];
+        // The crown spins: try every way of turning the shares and keep the one with the shortest paths.
+        for (int turn = 0; turn < share * lights.Length; turn++)
+        {
+            float cost = 0f;
+            for (int k = 0; k < shots.Length; k++)
+            {
+                int light = around[(k + turn) / share % lights.Length];
+                trial[shots[k]] = light;
+                cost += (targets[shots[k]] - lights[light]).sqrMagnitude;
+            }
+            if (cost >= best) continue;
+            best = cost;
+            Array.Copy(trial, result, trial.Length);
+        }
+        return result;
     }
 
     // ---------- Death ----------
