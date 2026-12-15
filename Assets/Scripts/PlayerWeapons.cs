@@ -179,6 +179,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
         {
             hitSurface = true;
             EnemyHealth enemy = obstacle.GetComponentInParent<EnemyHealth>();
+            bool shattered = !enemy && obstacle.TryGetComponent<RockHazard>(out var rock) && rock.LaserHit(TempRoot);
             bool plate = enemy && enemy.TryGetComponent<ArmorPlate>(out _);
             if (enemy && enemy.TakeDamage(laserDamage, end) && !plate) hitEnemy = true;
 
@@ -186,7 +187,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
             if (!enemy || (!plate && !enemy.TryGetComponent<ImpactFeedback>(out _)))
                 Instantiate(impactEffect, end, Quaternion.identity, TempRoot);
             if (!enemy && contactPulse)
-                contactPulse.Emit(end - direction * 0.04f, new Color(1f, 0.62f, 0.16f), 0.52f, TempRoot);
+                contactPulse.Emit(end - direction * 0.04f, new Color(1f, 0.62f, 0.16f), shattered ? 1.65f : 0.52f, TempRoot);
         }
         return Vector3.Distance(origin, end);
     }
