@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**15 de diciembre · Plan vigente.** Fases 1–6 completadas. La fase 7 está integrada en `main`. 8B está construida y pendiente de jugar y de enlazar en `SampleScene`. Siguen 8A y la fase 9 ([fases y reparto A/B](#rediseño-orbital)). Las primeras secciones conservan la historia del proyecto.
+**16 de diciembre · Plan vigente.** Fases 1–7 y 8A integradas en `main`. 8B está construida y jugada de principio a fin en la escena de laboratorio. Falta enlazar sus bloques en `SampleScene`. Después sigue la fase 9. Consulta el [estado del nivel por tramos](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
@@ -206,7 +206,7 @@ Solo A guarda la escena principal. B prueba en laboratorio. Ambos pueden reutili
 
 ### Fase 8 · Recorrido completo y densidad
 
-**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. El recorrido tiene **70 enemigos sin muertes, más Warden**, seis más que el objetivo inicial de 64 para que Sentry y Charger no ataquen siempre solos. Son apariciones programadas, ajustables tras jugar.
+**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. El recorrido tiene **70 enemigos sin muertes, más Warden**, seis más que el objetivo inicial de 64 para que Sentry y Charger no ataquen siempre solos. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
 
 | Sector | Bloques | Scouts | Sentry | Charger | Total |
 |---|---|---:|---:|---:|---:|

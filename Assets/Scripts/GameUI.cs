@@ -105,7 +105,7 @@ public class GameUI : MonoBehaviour
         sector.text = index switch
         {
             1 => "02    REFINERÍA",
-            2 => "03    PINZAS",
+            2 => "03    REACTOR",
             3 => "04    ARENA",
             _ => "01    CINTURÓN"
         };

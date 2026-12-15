@@ -12,11 +12,12 @@ public class TileCreator : MonoBehaviour
     }
 
     [SerializeField] Entry[] blocks;
+    [SerializeField] GameObject reactorChamber;
     [SerializeField, Min(30)] float previewDistance = 120f;
     [SerializeField] OrbitalObstacleMotion.Settings obstacles = new();
 
     PlayerHealth player;
-    Transform tempRoot, view;
+    Transform tempRoot, view, chamber;
     int next;
 
     public int Count => blocks.Length;
@@ -32,17 +33,26 @@ public class TileCreator : MonoBehaviour
         LoadAhead();
     }
 
-    public void Clear()
+    // The chamber is a sibling of block 16, so unloading that block leaves the skyline intact.
+    public void PrepareArena()
     {
-        player = null;
-        ClearChildren(transform);
+        if (reactorChamber && !chamber)
+            chamber = Instantiate(reactorChamber, Vector3.forward * StartZ(Count), Quaternion.identity, transform).transform;
     }
 
-    public static void ClearChildren(Transform root)
+    public void Clear(bool keepArena = false)
+    {
+        player = null;
+        if (!keepArena) chamber = null;
+        ClearChildren(transform, chamber);
+    }
+
+    public static void ClearChildren(Transform root, Transform keep = null)
     {
         // Destroy is deferred. Disable colliders and wave triggers before moving the ship.
         foreach (Transform child in root)
         {
+            if (child == keep) continue;
             child.gameObject.SetActive(false);
             Destroy(child.gameObject);
         }
@@ -68,5 +78,6 @@ public class TileCreator : MonoBehaviour
             if (entry.scenery) Instantiate(entry.scenery, block.transform, false);
             next++;
         }
+        if (StartZ(Count) <= limit) PrepareArena();
     }
 }

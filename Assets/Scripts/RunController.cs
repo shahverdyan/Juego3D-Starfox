@@ -75,7 +75,7 @@ public class RunController : MonoBehaviour
 
         if (Current == State.Flight && ship.RailZ >= route.StartZ(route.Count))
         {
-            ClearRoute();
+            ClearRoute(keepArena: true);
             EnterArena();
         }
     }
@@ -153,11 +153,11 @@ public class RunController : MonoBehaviour
         SetControls(true);
     }
 
-    void ClearRoute()
+    void ClearRoute(bool keepArena = false)
     {
         if (boss) boss.Defeated -= OnVictory;
         boss = null;
-        route.Clear();
+        route.Clear(keepArena);
         TileCreator.ClearChildren(tempRoot);
     }
 
@@ -182,7 +182,11 @@ public class RunController : MonoBehaviour
         feedback.ResetFlight();
         railCamera.Snap();
 
-        if (destination == 3) return;
+        if (destination == 3)
+        {
+            route.PrepareArena();
+            return;
+        }
         route.Begin(health, tempRoot, railCamera.transform, block);
         CreateArch(1, firstCheckpoint);
         CreateArch(2, secondCheckpoint);
@@ -215,6 +219,6 @@ public class RunController : MonoBehaviour
         ui.ShowSector(index);
         ui.Announce($"PUNTO DE CONTROL  {index} / 2", index == 1
             ? "Refinería   /   Busca el hueco entre las vigas"
-            : "Pinzas   /   Esquiva las embestidas");
+            : "Reactor   /   Esquiva las embestidas");
     }
 }

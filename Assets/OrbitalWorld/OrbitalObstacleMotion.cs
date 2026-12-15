@@ -191,10 +191,29 @@ public sealed class OrbitalObstacleMotion : MonoBehaviour
         var size = blade.box.size;
         size.y = Mathf.Abs(blade.edge - lip);
         blade.box.size = size;
-        blade.model.localScale = new Vector3(size.x / 10f, size.y, size.z / .6f);
+        blade.model.localScale = PanelScale(size);
         var p = blade.body.position;
         p.y = (blade.edge + lip) * .5f;
         Move(blade.body, p, snap);
+    }
+
+    static Vector3 PanelScale(Vector3 size) => new(size.x / 10f, size.y, size.z / .6f);
+
+    // SolidHazard fades the prefab's hidden panel. Retract its replacement into the outer
+    // edge of the frame, keeping its full width until the camera has a clear view.
+    static void FadeBlade(Blade blade, float behind)
+    {
+        if (blade.model.localScale == Vector3.zero) return;
+        if (behind >= HazardRules.FadeDistance)
+        {
+            blade.model.localScale = Vector3.zero;
+            return;
+        }
+        float fraction = Mathf.SmoothStep(0f, 1f, behind / HazardRules.FadeDistance);
+        var scale = PanelScale(blade.box.size);
+        scale.y *= 1f - fraction;
+        blade.model.localScale = scale;
+        blade.model.localPosition = Vector3.up * ((blade.edge - blade.body.position.y) * fraction);
     }
 
     void FixedUpdate()
@@ -220,7 +239,12 @@ public sealed class OrbitalObstacleMotion : MonoBehaviour
         foreach (var gate in gates)
         {
             float distance = z - gate.z;
-            if (distance > 0) continue;
+            if (distance > 0)
+            {
+                FadeBlade(gate.lower, distance);
+                FadeBlade(gate.upper, distance);
+                continue;
+            }
             float y = gate.middle + gate.swing * Mathf.Cos(gate.phase + distance * gate.frequency);
             SetBlade(gate.lower, y - gate.halfGap, snap);
             SetBlade(gate.upper, y + gate.halfGap, snap);
