@@ -158,6 +158,33 @@ public class RouteRulesTests
         }
     }
 
+    // Both appear at the same Z, and a Scout drifts back a little before it pulls ahead (EnemyBehaviour.HoldZ), so
+    // one that starts next to the turret would come out through it.
+    [Test]
+    public void ScoutsStayClearOfTheirSentry([ValueSource(nameof(Numbers))] int number)
+    {
+        const float dt = 0.02f, shipSpeed = 10f, crossTime = 3f;
+        foreach (var (z, slots) in Waves(number))
+        foreach (WaveTrigger.Slot scout in slots.Where(IsScout))
+        foreach (WaveTrigger.Slot sentry in slots.Where(s => Kind(s) == EnemyBehaviour.Mode.Sentry))
+        {
+            float ahead = Spawn, rate = 0f;
+            for (float t = 0f; t <= crossTime; t += dt)
+            {
+                Vector2 at = EnemyBehaviour.ScoutPosition(scout.position, scout.climb, scout.holdSide, 6f, t / crossTime);
+                Bounds a = Box(scout.prefab, new Vector3(at.x, at.y, shipSpeed * t + ahead - Spawn));
+                Assert.IsFalse(a.Intersects(Box(sentry.prefab, sentry.position)), $"B{number:D2}, wave {z - Start(number)}: overlap at {t:0.00} s");
+                ahead = Mathf.SmoothDamp(ahead, 18f, ref rate, 0.5f, Mathf.Infinity, dt);
+            }
+        }
+    }
+
+    static Bounds Box(EnemyHealth prefab, Vector3 at)
+    {
+        var box = prefab.GetComponent<BoxCollider>();
+        return new Bounds(at + box.center, box.size);
+    }
+
     [Test]
     public void GatesStayOutOfTunnels([ValueSource(nameof(Numbers))] int number)
     {

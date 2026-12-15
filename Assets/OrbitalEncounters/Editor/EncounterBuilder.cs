@@ -149,8 +149,8 @@ public static class EncounterBuilder
     static void BuildB09(GameObject root)
     {
         BlockRoot(root);
-        Phase3BBuilder.Wave(root, 50f, Sentry(-2.8f, -1.8f), Scout(3.2f, 1.5f));
-        Phase3BBuilder.Wave(root, 95f, Sentry(2.8f, -1.8f), Scout(-3.2f, 1.9f), Scout(3.2f, -1.9f, 1.3f),
+        Phase3BBuilder.Wave(root, 50f, Sentry(2.8f, -1.8f), Scout(3.2f, 1.5f));
+        Phase3BBuilder.Wave(root, 95f, Sentry(-2.8f, -1.8f), Scout(-3.2f, 1.9f), Scout(3.2f, -1.9f, 1.3f),
             Scout(3f, 2.1f, -3.4f, holdSide: true));
     }
 
@@ -179,7 +179,7 @@ public static class EncounterBuilder
     {
         BlockRoot(root);
         Phase3BBuilder.Wave(root, 40f, Sentry(2.8f, -1.8f), Scout(-3.2f, -0.5f, 2.4f));
-        Phase3BBuilder.Wave(root, 95f, Sentry(-2.8f, -1.8f), Scout(3.2f, 1.6f, prize: Phase3BBuilder.SupplyRingPath), Scout(-3.4f, -1.2f));
+        Phase3BBuilder.Wave(root, 95f, Sentry(2.8f, -1.8f), Scout(3.2f, 1.6f, prize: Phase3BBuilder.SupplyRingPath), Scout(-3.4f, -1.2f));
     }
 
     // Starts on checkpoint 2, with the same calm as block 7. The Charger in the tunnel brings the laser back.
@@ -206,7 +206,7 @@ public static class EncounterBuilder
     {
         BlockRoot(root);
         Phase3BBuilder.Wave(root, 30f, Charger(0f, 0f));
-        Phase3BBuilder.Wave(root, 62f, Sentry(2.8f, -1.8f), Scout(3f, -2f, 4f, holdSide: true), Scout(-3.2f, -1.7f));
+        Phase3BBuilder.Wave(root, 62f, Sentry(2.8f, -1.8f), Scout(-3f, 2f, -4f, holdSide: true), Scout(3.2f, 1.7f));
         Phase3BBuilder.Wave(root, 84f, Charger(-2f, 0f), Scout(3.2f, 1.7f));
         Phase3BBuilder.Wave(root, 115f, Scout(3.2f, -2.1f, 2.2f), Scout(3.4f, -0.1f, 2.2f));
     }

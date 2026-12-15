@@ -121,6 +121,7 @@ Las Z son un punto de partida. Se pueden ajustar tras jugar si se cumplen las re
   antes de ese punto.
 - **Densidad.** Nunca más de cinco enemigos a la vez, también en las uniones y aunque no se destruya ninguno.
 - **Paso libre.** Cada fila de mineral deja al menos 1 u de posiciones libres con el movimiento de meteoros de A.
+- **Scout y Sentry separados.** Ningún Scout aparece dentro de la Sentry de su oleada ni la atraviesa.
 - **Sentry a la vista.** Ningún mineral la tapa cuando empieza su aviso.
 
 ## Verificación

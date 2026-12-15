@@ -103,7 +103,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WaveTrigger
   slots:
   - prefab: {fileID: 3911349116356315142, guid: 1e3a54b29db41694db634d401dfa781f, type: 3}
-    position: {x: -2.8, y: -1.8}
+    position: {x: 2.8, y: -1.8}
     drop: {fileID: 0}
     climb: 0
     holdSide: 0
@@ -239,7 +239,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4690567560611337801, guid: deea4c7c14b2ab541b3716229f5fc4f4, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -2.8
+      value: 2.8
       objectReference: {fileID: 0}
     - target: {fileID: 4690567560611337801, guid: deea4c7c14b2ab541b3716229f5fc4f4, type: 3}
       propertyPath: m_LocalPosition.y
