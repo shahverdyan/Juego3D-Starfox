@@ -59,6 +59,25 @@ public class OrbitalWorldTests
     }
 
     [Test]
+    public void EachSectorHasItsOwnSceneryAndTheChamberIsIndependent()
+    {
+        Assert.AreEqual(16, route.Count);
+        Assert.AreEqual(route.Count, Enumerable.Range(0, route.Count).Select(route.SceneryAt).Distinct().Count());
+        var chamber = new SerializedObject(route).FindProperty("reactorChamber").objectReferenceValue as GameObject;
+        Assert.IsTrue(chamber && chamber.activeSelf);
+        Assert.IsEmpty(chamber.GetComponentsInChildren<Collider>(true));
+        Assert.IsEmpty(chamber.GetComponentsInChildren<OrbitalSection>(true));
+        Assert.IsEmpty(chamber.GetComponentsInChildren<WaveTrigger>(true));
+        Assert.AreEqual(3, chamber.GetComponentsInChildren<OrbitalMachine>().Length);
+        foreach (var piece in chamber.GetComponentsInChildren<MeshFilter>())
+        {
+            Assert.IsTrue(piece.sharedMesh, piece.name);
+            Assert.IsTrue(piece.GetComponent<MeshRenderer>().sharedMaterial, piece.name);
+            Assert.Greater(piece.transform.localPosition.z, 0, piece.name);
+        }
+    }
+
+    [Test]
     public void DensityFollowsTheLocalGalleryAndStopsInTheArena()
     {
         const float inside = .08f;

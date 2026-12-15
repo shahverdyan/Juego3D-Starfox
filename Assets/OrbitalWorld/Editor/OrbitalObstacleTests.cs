@@ -49,6 +49,7 @@ public class OrbitalObstacleTests
     }
 
     [TestCase(Phase3BBuilder.BlockGatePath, 900)]
+    [TestCase(EncounterBuilder.B07Path, 900)]
     [TestCase("Assets/OrbitalPreview/Generated/Launch.prefab", 0)]
     public void MovingOpeningKeepsItsHeightAndOuterFrame(string path, int origin)
     {
@@ -77,6 +78,23 @@ public class OrbitalObstacleTests
                 Assert.IsNull(pillar.GetComponent<Rigidbody>());
         }
         Assert.Greater(max - min, 2.5f);
+    }
+
+    [Test]
+    public void MovingPanelsClearTheCameraAfterB07()
+    {
+        Place(EncounterBuilder.B07Path, 900, 135 + HazardRules.FadeDistance * .5f);
+        foreach (var beam in block.GetComponentsInChildren<SolidHazard>())
+        {
+            var panel = beam.GetComponentsInChildren<MeshRenderer>().Single(r => r.enabled);
+            Assert.AreEqual(10f, panel.bounds.size.x, .01f);
+            Assert.AreEqual(3.2f, Mathf.Max(panel.bounds.max.y, -panel.bounds.min.y), .01f);
+        }
+        Place(EncounterBuilder.B07Path, 900, 135 + HazardRules.FadeDistance + .1f);
+        var panels = block.GetComponentsInChildren<SolidHazard>()
+            .SelectMany(h => h.GetComponentsInChildren<MeshRenderer>()).Where(m => m.enabled).ToArray();
+        Assert.AreEqual(2, panels.Length);
+        foreach (var panel in panels) Assert.AreEqual(Vector3.zero, panel.transform.localScale);
     }
 
     [TestCase(300, true)]
