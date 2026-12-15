@@ -174,7 +174,7 @@ Add a folder at the end of that command to also get review renders. Keep each mo
 muzzles and warning lights are set in `Phase2BBuilder.cs`, `Phase3BBuilder.cs` and `Phase4BBuilder.cs`, and the tests check that they fit.
 The eyes and crown lights stay separate spheres because the code makes them pulse before an attack.
 
-Blocks `B03` and `B07` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
+Blocks `B03` to `B16` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
 Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: it puts a floor pad under every Sentry.
 
 ## After any swap
