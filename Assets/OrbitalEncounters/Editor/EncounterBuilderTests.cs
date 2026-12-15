@@ -95,18 +95,9 @@ public class EncounterBuilderTests
     }
 
     [Test]
-    public void Gate_KeepsTheVolumesOfTheOriginal()
-    {
-        string[] Volumes(string path) => LoadPrefab(path).GetComponentsInChildren<SolidHazard>(true).OrderBy(s => s.name)
-            .Select(s => $"{s.name} {s.transform.position} {s.GetComponent<BoxCollider>().size} {s.gameObject.layer}").ToArray();
-        CollectionAssert.AreEqual(Volumes(Phase3BBuilder.GateHighPath), Volumes(EncounterBuilder.GateHighPath));
-        Assert.AreEqual(2, LoadPrefab(EncounterBuilder.GateHighPath).GetComponentsInChildren<Collider>(true).Length);
-    }
-
-    [Test]
     public void Hazards_AnswerContactAndMatchTheirMesh()
     {
-        foreach (string path in EncounterBuilder.OrePaths)
+        foreach (string path in Phase3BBuilder.OrePaths)
         {
             GameObject ore = LoadPrefab(path);
             Assert.AreEqual(Layers.Hazard, ore.layer);

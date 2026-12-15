@@ -1,5 +1,5 @@
 """Blender -b --factory-startup --python encounters.py -- <FBX folder> [render folder]
-Enemy and boss meshes for B. Same conventions as ArtSource/Orbital/dock.py, whose small modelling helpers are
+Enemy, boss, obstacle, checkpoint and pickup meshes for B. Same conventions as ArtSource/Orbital/dock.py, whose small modelling helpers are
 repeated here because that script exports everything when it is loaded: flight coordinates (Y up, +Z travel),
 flat faces, paint in vertex colour, a leading + marks a luminous face (second UV coordinate).
 Enemies face -Z. Each pivot is the node the Unity builder hangs the mesh from.
@@ -18,7 +18,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 steel, slate, dusk, dark, rubber = "879EB4", "58718A", "455979", "233351", "10192D"
 red, scarlet, rust, ochre, ivory, yellow = "E12E21", "FF5C32", "912C20", "EA791D", "D9E1E3", "FFBB37"
-lamp, hot = "+FFBB52", "+FF4129"
+ice, lamp, hot, cyan = "FFFBEA", "+FFBB52", "+FF4129", "+14DEFF"
 vertices, faces, paints = [], [], []
 
 
@@ -211,6 +211,120 @@ sweep([[(1.1*sin(p)*cos(tau*i/12 + k*.26), 1.1*cos(p), 1.1*sin(p)*sin(tau*i/12 +
        for k, p in enumerate(math.pi * (.02 + .96*j/8) for j in range(9))], ochre)
 finish("WardenCore")
 
+# ---- Sentry pad, pivot at the centre of the floor. The footing reaches A's lower decks (1.08 below the floor);
+# the thrusters under it only show where there is no deck.
+column([(-.34, 0, 0, 3.0, 3.0), (-.1, 0, 0, 3.4, 3.4), (0, 0, 0, 3.4, 3.4)], dusk, .75)
+column([(-.02, 0, 0, 2.7, 2.7), (.012, 0, 0, 2.7, 2.7)], dark, .6)
+column([(0, 0, 0, 1.5, 1.5), (.024, 0, 0, 1.5, 1.5)], slate, .4)
+column([(-1.08, 0, 0, 2.5, 2.5), (-.86, 0, 0, 2.5, 2.5), (-.3, 0, 0, 1.7, 1.7)], dark, .5)
+column([(-1.3, 0, 0, 1.5, 1.5), (-1.05, 0, 0, 1.9, 1.9)], rubber, .4)
+for s in (-1, 1):
+    box(s*1.665, -.1, 0, .09, .16, 1.7, scarlet)
+    box(0, -.1, s*1.665, 1.7, .16, .09, scarlet)
+    box(s*1.715, -.1, 0, .02, .05, 1.3, hot)
+    box(0, -.1, s*1.715, 1.3, .05, .02, hot)
+    for i in range(4):
+        # Hazard bars on the floor, parallel to the edge the ship flies past.
+        sweep([[(s*x, y, z) for x, z in ((1.0, -.62+i*.36), (1.26, -.74+i*.36), (1.26, -.58+i*.36), (1.0, -.46+i*.36))]
+               for y in (.0, .026)], yellow)
+    for t in (-1, 1):
+        column([(0, s*1.12, t*1.12, .2, .2), (.16, s*1.12, t*1.12, .14, .14)], steel, .05)
+        column([(.16, s*1.12, t*1.12, .1, .1), (.21, s*1.12, t*1.12, .1, .1)], lamp, .02)
+        column([(-1.62, s*.72, t*.72, .5, .5), (-1.3, s*.72, t*.72, .34, .34), (-1.0, s*.72, t*.72, .34, .34)], steel, .1)
+        column([(-1.66, s*.72, t*.72, .34, .34), (-1.61, s*.72, t*.72, .4, .4)], lamp, .08)
+finish("SentryPad")
+
+# ---- Hazard post. Fills exactly the 0.6 x 7 x 0.6 volume that hurts.
+column([(-3.5, 0, 0, .44, .44), (-3.2, 0, 0, .5, .5), (3.2, 0, 0, .5, .5), (3.5, 0, 0, .44, .44)], dark, .1)
+for y in (-3.12, -1.05, 1.05, 3.12):
+    column([(y - .17, 0, 0, .6, .6), (y + .17, 0, 0, .6, .6)], dusk, .11)
+    column([(y - .05, 0, 0, .598, .598), (y + .05, 0, 0, .598, .598)], hot, .1)
+for side in range(4):
+    a = side * tau / 4
+    turn = lambda x, y, z: (x*cos(a) - z*sin(a), y, x*sin(a) + z*cos(a))
+    for middle in (-2.1, 0, 2.1):
+        for k in range(3):
+            y = middle - .48 + k*.4
+            # Upward chevrons, one half per direction.
+            for s in (-1, 1):
+                sweep([[turn(*v) for v in ((0, y+.16, z), (s*.2, y-.04, z), (s*.2, y+.12, z), (0, y+.32, z))]
+                       for z in (-.272, -.24)], yellow)
+finish("HazardPost")
+
+# ---- Checkpoint gateway, standing outside the reachable area. Route cyan belongs to the separate light mesh.
+for s in (-1, 1):
+    column([(-4.7, s*6.0, 0, 1.5, 1.7), (-4.2, s*6.0, 0, 1.5, 1.7), (-3.5, s*5.9, 0, .96, 1.2), (2.6, s*5.75, 0, .78, .96),
+            (4.5, s*5.5, 0, .9, 1.0)], dusk, .2)
+    column([(-3.2, s*6.25, 0, .5, 1.36), (1.4, s*6.12, 0, .44, 1.12), (2.6, s*6.0, 0, .2, .7)], ivory, .1)
+    for y in (-2.6, -.9, .8):
+        column([(y, s*5.86, 0, 1.06, 1.3), (y + .2, s*5.86, 0, 1.06, 1.3)], dark, .2)
+    sweep([[(s*x, y, z) for x, y in ((5.35, 2.5), (5.35, 3.5), (4.3, 4.5), (3.5, 4.5))] for z in (-.3, .3)], dark)
+    profile([(-.62, s*3.3, 4.62, 2.2, .34), (.5, s*3.3, 4.62, 2.2, .34)], ivory, .1)
+    sweep([[(s*x, y, z) for x, y in ((4.6, 4.9), (5.9, 4.5), (6.5, 6.0), (6.15, 6.1))] for z in (-.12, .16)], ivory)
+profile([(-.5, 0, 4.78, 11.0, .62), (.5, 0, 4.78, 11.0, .62)], dusk, .2)
+profile([(-.66, 0, 4.86, 3.6, .9), (.55, 0, 4.86, 3.6, .9)], ivory, .25)
+profile([(-.7, 0, 4.9, 2.9, .5), (-.6, 0, 4.9, 2.9, .5)], dark, .14)
+finish("CheckpointFrame")
+
+for s in (-1, 1):
+    sweep([[(s*(x+u), y, v) for u, v in ((-.07, -.14), (.07, -.14), (.07, .14), (-.07, .14))]
+           for y, x in ((-3.4, 5.36), (2.5, 5.28))], cyan)
+    for k in range(3):
+        x = s*(.95 - k*.42)
+        prism([(x, 4.72), (x + s*.2, 4.72), (x + s*.36, 4.9), (x + s*.2, 5.08), (x, 5.08), (x + s*.16, 4.9)], -.72, .05, cyan)
+box(0, 4.4, -.1, 6.8, .12, .5, cyan)
+finish("CheckpointLight")
+
+# ---- Route beacon: a small hovering buoy.
+column([(-1.05, 0, 0, .05, .05), (-.4, 0, 0, .3, .3), (.2, 0, 0, .34, .34), (.5, 0, 0, .22, .22)], dusk, .08)
+column([(-.16, 0, 0, .42, .42), (-.06, 0, 0, .42, .42)], cyan, .11)
+column([(.5, 0, 0, .06, .06), (.95, 0, 0, .04, .04)], steel, .01)
+column([(.92, 0, 0, .12, .12), (1.05, 0, 0, .12, .12)], cyan, .03)
+for s in (-1, 1):
+    sweep([[(s*x, y, z) for x, y in ((.14, -.5), (.46, -.2), (.52, .34), (.16, .16))] for z in (-.035, .035)], ivory)
+finish("RouteBeacon")
+
+# ---- Pickups. The glow is painted like the other lamps: a bright material washes out to white.
+for i in range(8):
+    a = i * tau / 8
+    arc(a + .09, a + tau/8 - .09, .5, .74, -.13, .26, ivory)
+    arc(a - .07, a + .07, .54, .7, -.09, .18, dark)
+finish("SupplyHull")
+for i in range(8):
+    a = i * tau / 8
+    arc(a + .14, a + tau/8 - .14, .56, .67, -.17, .34, "+16E868")
+box(0, 0, 0, .56, .18, .18, "+16E868", .03)
+box(0, 0, 0, .18, .56, .18, "+16E868", .03)
+finish("SupplyGlow")
+
+def diamond(outer, inner, depth, c):
+    for i in range(4):
+        a, b = i * tau / 4, (i + 1) * tau / 4
+        sweep([[(r*cos(t), r*sin(t), z) for r, t in ((inner, a), (outer, a), (outer, b), (inner, b))]
+               for z in (-depth/2, depth/2)], c)
+
+diamond(.8, .62, .24, ivory)
+diamond(.86, .78, .12, dusk)
+finish("LaserHull")
+for s in (-1, 1):
+    for k in range(2):
+        y = -.27 + k*.27
+        sweep([[(s*x, y + v, z) for x, v in ((0, .13), (.27, -.1), (.27, .03), (0, .26))] for z in (-.1, .1)], cyan)
+finish("LaserGlow")
+
+for s in (-1, 1):
+    tube(0, 0, s*.36, .3, .16, ivory, 10)
+    tube(0, 0, s*.47, .2, .08, dark, 10)
+for i in range(5):
+    a = i * tau / 5
+    sweep([[(r*cos(a+w), r*sin(a+w), z) for r, w in ((.27, -.13), (.36, -.1), (.36, .1), (.27, .13))] for z in (-.34, .34)], dusk)
+finish("BombHull")
+sweep([[(r*cos(tau*i/10), r*sin(tau*i/10), z) for i in range(10)]
+       for z, r in ((-.28, .24), (-.12, .29), (.12, .29), (.28, .24))], "+8B3CFF")
+for s in (-1, 1):
+    tube(0, 0, s*.52, .1, .05, "+8B3CFF", 8)
+finish("BombGlow")
+
 # ---- Review renders, assembled like the prefabs.
 if len(args) > 1:
     from mathutils import Vector, Matrix
@@ -310,3 +424,16 @@ if len(args) > 1:
         put("WardenPlate", (.75 + opened, 0, -1.3)); put("WardenPlate", (-.75 - opened, 0, -1.3), mirror=True)
         shot("warden-open" if opened else "warden-closed", (3, 2, -15), (0, 0, 0))
         clear()
+
+    route = glowing("Route", (.04, .8, 1), 1.6)
+    put("SentryPad", (0, -1.82, 0)); put("SentryBase", (0, 0, 0)); put("SentryHead", (0, .2, 0)); ball((0, .35, -.36), .2)
+    shot("sentry-pad", (4.2, 2.2, -8), (0, -1.2, 0))
+    clear()
+    put("HazardPost", (-6.5, 0, 0)); put("RouteBeacon", (-8.5, 0, 0))
+    put("CheckpointFrame", (0, 0, 0)); put("CheckpointLight", (0, 0, 0), material=route)
+    shot("checkpoint-post-beacon", (-3, 1.5, -19), (-1.4, .3, 0), 40)
+    clear()
+    for i, kind in enumerate(("Supply", "Laser", "Bomb")):
+        put(kind + "Hull", (i*2 - 2, 0, 0)); put(kind + "Glow", (i*2 - 2, 0, 0))
+    shot("pickups", (2, 1.6, -6.5), (0, 0, 0), 45)
+    clear()

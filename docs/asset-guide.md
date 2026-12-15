@@ -91,12 +91,12 @@ The builder for these is `Assets/Editor/Phase3BBuilder.cs`, rebuilt from *Tools 
 
 | Asset | Current file | Used by | Builder line to change | Test that pins it |
 |---|---|---|---|---|
-| Pickup collected | `Assets/Audio/Level/PickupCollect.wav` | SupplyRing, LaserUpgrade, BombCell → `Pickup.collectClip` | `Phase3BBuilder.cs:142` | — |
-| Pickup with no effect (already full) | `Assets/Audio/Level/PickupNoEffect.wav` | same three → `Pickup.noEffectClip` | `Phase3BBuilder.cs:143` | — |
-| Checkpoint crossed | `Assets/Audio/Level/Checkpoint.wav` | `CheckpointArch.prefab` → `CheckpointArch.crossClip` | `Phase3BBuilder.cs:322` | — |
-| Ship hitting a rock, gate or pillar | `Assets/Audio/Level/HazardHit.wav` | GateHigh, GateLow, HazardPillar, RockHazard6/7/11 → `ImpactFeedback.clip` | `Phase3BBuilder.cs:252` | `Phase3BBuilderTests.cs:282` |
-| Spark on that hit | `Assets/Prefabs/Level/HazardSpark.prefab` | same objects → `ImpactFeedback.effect` | the prefab is built by `Assets/Editor/FeedbackAssets.cs:15` (colour `#FFE9A8`); the effect is wired at `Phase3BBuilder.cs:251` | `Phase3BBuilderTests.cs:281`, `FeedbackAssetsTests` |
-| Pickup bursts (green, cyan, violet) | `Assets/Prefabs/Pickups/*Burst.prefab` | each pickup → `Pickup.burst` | `Phase3BBuilder.cs:70-72` (colour comes from the pickup material) | `Phase3BBuilderTests` (`Bursts_…`) |
+| Pickup collected | `Assets/Audio/Level/PickupCollect.wav` | SupplyRing, LaserUpgrade, BombCell → `Pickup.collectClip` | `Phase3BBuilder.cs:152` | — |
+| Pickup with no effect (already full) | `Assets/Audio/Level/PickupNoEffect.wav` | same three → `Pickup.noEffectClip` | `Phase3BBuilder.cs:153` | — |
+| Checkpoint crossed | `Assets/Audio/Level/Checkpoint.wav` | `CheckpointArch.prefab` → `CheckpointArch.crossClip` | `Phase3BBuilder.cs:302` | — |
+| Ship hitting a rock, gate or pillar | `Assets/Audio/Level/HazardHit.wav` | GateHigh, GateLow, HazardPillar, OreHazard0/1, RockHazard6/7/11 → `ImpactFeedback.clip` | `Phase3BBuilder.cs:223` | `Phase3BBuilderTests.cs:355` |
+| Spark on that hit | `Assets/Prefabs/Level/HazardSpark.prefab` | same objects → `ImpactFeedback.effect` | the prefab is built by `Assets/Editor/FeedbackAssets.cs:15` (colour `#FFE9A8`); the effect is wired at `Phase3BBuilder.cs:222` | `Phase3BBuilderTests.cs:354`, `FeedbackAssetsTests` |
+| Pickup bursts (green, cyan, violet) | `Assets/Prefabs/Pickups/*Burst.prefab` | each pickup → `Pickup.burst` | `Phase3BBuilder.cs:73-75` (colour comes from the pickup material) | `Phase3BBuilderTests` (`Bursts_…`) |
 | Enemy death explosion (and its sound) | `Assets/Prefabs/Combat/TargetBreak.prefab` (its AudioSource plays `Breakup.wav`) | every enemy → `EnemyHealth.destructionEffect`; boss → `BossController.explosionEffect` | **Manual**: edit the prefab, or point `BuilderKit.TargetBreakPath` (`BuilderKit.cs`) at your own prefab | `Phase2BBuilderTests` (`TargetBreakIsUntouched`) |
 
 ## 6. Boss sounds (generated)
@@ -135,7 +135,7 @@ sounds come from `Assets/Editor/BossSounds.cs`. Every field is on `Assets/Prefab
 | Rock texture | `Assets/Textures/asteroid6_Image_0.png` | `Assets/Materials/AsteroidMat.mat` (rocks), `Assets/Presentation/Drift.mat` (floating menu rocks) | Manual | Replace the `.png` in place. `asteroid7_Image_0.png` and `asteroid11_Image_0.png` are unused. |
 | Skybox (in game) | `Assets/Textures/cubemap.png` | `Assets/Materials/SkyboxMat.mat` → *Lighting → Environment → Skybox* | Manual | Replace the `.png` in place (same layout), or assign another skybox material in the Lighting window. |
 | Menu background (the "Cobalt horizon") | `Assets/Presentation/OrbitalDawn.mat` (shader `Assets/Presentation/MenuSky.shader`) | `SampleScene` → **Cobalt horizon** | Manual | Change the material's colours, or give that object another material or an image. |
-| Beacons along the route | `Assets/Prefabs/Beacon.prefab` (`BeaconAlloy.mat`, `BeaconLight.mat`) | the level-block prefabs, placed by `Phase3BBuilder.cs` (path at line 40) | Manual | Edit the prefab or the materials. |
+| Beacons along the route | `Assets/Prefabs/Level/RouteBeacon.prefab` (model `RouteBeacon.fbx`) | the level-block prefabs | Builder | Change the model, see section 10. A's older `Assets/Prefabs/Beacon.prefab` is only used by the unused `Tile1–4`. |
 | UI font | Unity's default font | the `Text` components under **Game UI** in `SampleScene` (menu, HUD, end screens, credits) | Manual | Import a `.ttf`/`.otf` and drag it onto each `Text` component's *Font* field. |
 
 ## 9. Generated colours (enemies, level pieces, boss)
@@ -148,10 +148,9 @@ Change the hex value on the line given, or add a texture to the `.mat` (it survi
 | `Assets/Materials/Enemies/EnemyIvory.mat` | boss rim | `Phase2BBuilder.cs:68` |
 | `Assets/Materials/Enemies/EnemyThreat.mat` | enemy eyes and warning glow | `Phase2BBuilder.cs:72` |
 | `Assets/Materials/Enemies/EnemyShotGlow.mat` | enemy shots | `Phase2BBuilder.cs:73` |
-| `Assets/Materials/Level/LevelGraphite.mat`, `LevelIvory.mat` | gates, pillars, arch frame, pickup bodies | `Phase3BBuilder.cs:98-99` |
-| `Assets/Materials/Level/PickupGreen.mat`, `PickupCyan.mat`, `PickupViolet.mat` | shield, laser and bomb pickups and their bursts | `Phase3BBuilder.cs:100-102` |
-| `Assets/Materials/Level/StripeYellow.mat` | warning stripes on gates, pillars and the boss | `Phase3BBuilder.cs:103` |
-| `Assets/Materials/Level/ArchCyan.mat` | checkpoint arch lights | `Phase3BBuilder.cs:104` |
+| `Assets/Materials/Level/PickupGreen.mat`, `PickupCyan.mat`, `PickupViolet.mat` | bursts of the shield, laser and bomb pickups (the pickups carry their colour painted on the mesh) | `Phase3BBuilder.cs:110-112` |
+| `Assets/Materials/Level/StripeYellow.mat` | warning stripes on the boss | `Phase3BBuilder.cs:113` |
+| `Assets/Materials/Level/ArchCyan.mat` | checkpoint arch lights | `Phase3BBuilder.cs:114` |
 | `Assets/Materials/Boss/BossCore.mat`, `BossCrownTip.mat` | boss core and crown tips | `Phase4BBuilder.cs:65-67` |
 
 ## 10. Models and shapes built from code
@@ -162,21 +161,20 @@ A's `Assets/OrbitalWorld/Alloy.mat`, so there is no hull colour to change in a b
 | Model | File | Source |
 |---|---|---|
 | Scout, ore rocks, gate shutters and gantry | `Assets/OrbitalPreview/Models/` | A's `ArtSource/Orbital/dock.py` |
-| Sentry, Charger, Warden | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
+| Sentry and its pad, Charger, Warden, hazard posts, checkpoint gateway, beacons, pickups | `Assets/OrbitalEncounters/Models/` | `ArtSource/Encounters/encounters.py` |
 
-To change a Sentry, Charger or Warden model, edit its section in the script and export again with Unity closed:
+To change one of B's models, edit its section in the script and export again with Unity closed:
 
 ```
 "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup --python ArtSource/Encounters/encounters.py -- Assets/OrbitalEncounters/Models
 ```
 
 Add a folder at the end of that command to also get review renders. Keep each model's pivot and size: the hit boxes,
-muzzles and warning lights are set in `Phase2BBuilder.cs` and `Phase4BBuilder.cs`, and the tests check that they fit.
+muzzles and warning lights are set in `Phase2BBuilder.cs`, `Phase3BBuilder.cs` and `Phase4BBuilder.cs`, and the tests check that they fit.
 The eyes and crown lights stay separate spheres because the code makes them pulse before an attack.
 
-The orbital ore, gate and blocks `B03` and `B07` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt
-from *Tools → Brecha → Build Phase-6B Encounters*. Pickups, pillars, the checkpoint arch and the older gates are still
-assembled from Unity primitives in the `Build…` methods of `Phase3BBuilder.cs`.
+Blocks `B03` and `B07` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
+Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: it puts a floor pad under every Sentry.
 
 ## After any swap
 

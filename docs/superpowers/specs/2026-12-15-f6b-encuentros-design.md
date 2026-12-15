@@ -74,10 +74,8 @@ Genera los obstáculos comunes y los bloques. Cada bloque lleva `LevelBlock` en 
 
 | Prefab | Contenido |
 |---|---|
-| `Prefabs/OreHazard0`, `OreHazard1` | Mineral de A con `RockHazard`, esfera de colisión ajustada y la misma chispa y golpe que las rocas actuales |
-| `Prefabs/OrbitalGateHigh` | Colisiones de `GateHigh` con las mallas `Shutter` y `Gantry` de A, como en la prueba orbital |
 | `Blocks/B03` | Cuatro filas de mineral en Z 25, 45, 65 y 85, alternando el lado bloqueado. Oleada de dos Scouts en Z 122, a alturas distintas |
-| `Blocks/B07` | Sin peligros hasta Z 35. Tres Scouts en triángulo en Z 64, el primero con `LaserUpgrade`. Compuerta en Z 135, tras los pórticos de `Avenue` (Z 65–120) |
+| `Blocks/B07` | Sin peligros hasta Z 35. Tres Scouts en triángulo en Z 64, el primero con `LaserUpgrade`. Compuerta en Z 135, tras la galería de `Avenue` (Z 60–110) |
 
 `B07` empieza en el checkpoint 1. Su oleada se activa en Z local 35, es decir, 3,5 s después de cruzar el arco o de
 reaparecer. Las posiciones son un punto de partida y se ajustan tras la prueba jugable.
@@ -105,3 +103,10 @@ la sección 10 de `docs/asset-guide.md` y sus referencias a líneas de los build
 
 La forma exacta y el número de caras de cada modelo, los nombres de las funciones auxiliares y las posiciones finas
 de los encuentros, siempre dentro de los volúmenes y márgenes anteriores.
+
+## Ampliación (2026-12-15)
+
+A petición del usuario, las compuertas, los postes, el arco de checkpoint, las balizas y los premios reciben también
+mallas orbitales, montadas por `Phase3BBuilder` sobre los prefabs existentes. `OreHazard0/1` viven ahora en
+`Assets/Prefabs/Level` y los bloques usan `GateHigh` directamente, sin una copia orbital aparte. Cada Sentry se apoya en
+una plataforma del bloque, que `Phase3BBuilder.Wave` añade de forma automática.
