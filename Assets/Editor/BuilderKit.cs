@@ -12,6 +12,9 @@ internal static class BuilderKit
     public const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
     public const string TargetBreakPath = "Assets/Prefabs/Combat/TargetBreak.prefab";
     public const string PulseHitPath = "Assets/Prefabs/Combat/PulseHit.prefab";
+    public const string EncounterModels = "Assets/OrbitalEncounters/Models/"; // ArtSource/Encounters/encounters.py
+    public const string OrbitalModels = "Assets/OrbitalPreview/Models/";      // A's set, ArtSource/Orbital/dock.py
+    public const string HullMaterialPath = "Assets/OrbitalWorld/Alloy.mat";   // A's vertex colour hull
     public const string SparkMaterialPath = "Assets/Materials/IonSpark.mat";
 
     // Body of a batch-mode entry point: build, then quit with 0, or log and quit with 1.
@@ -173,6 +176,22 @@ internal static class BuilderKit
         var renderer = go.GetComponent<Renderer>();
         renderer.sharedMaterial = material;
         touched.Add(go.transform);
+        return renderer;
+    }
+
+    // Visual-only mesh from an orbital FBX (vertex colour hull). The importer reverses the authored forward axis,
+    // so every model gets half a turn on top of its own rotation. A negative x scale mirrors it.
+    public static Renderer Model(string fbxPath, string name, Transform parent, Vector3 position, Vector3 euler,
+        Vector3 scale, Material material, int layer)
+    {
+        GameObject go = Node(name, parent, position, layer);
+        go.transform.localRotation = Quaternion.Euler(euler) * Quaternion.Euler(0f, 180f, 0f);
+        go.transform.localScale = scale;
+        Get<MeshFilter>(go).sharedMesh = Asset<GameObject>(fbxPath).GetComponentInChildren<MeshFilter>().sharedMesh;
+        var renderer = Get<MeshRenderer>(go);
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
         return renderer;
     }
 

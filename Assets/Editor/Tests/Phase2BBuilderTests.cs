@@ -65,11 +65,11 @@ public class Phase2BBuilderTests
     }
 
     [Test]
-    public void Sentry_HitboxCoversRock()
+    public void Sentry_HitboxCoversBase()
     {
         GameObject prefab = LoadPrefab(Phase2BBuilder.SentryPath);
         var box = prefab.GetComponent<BoxCollider>();
-        Transform rock = prefab.transform.Find("Visual/Rock");
+        Transform rock = prefab.transform.Find("Visual/Base");
         Bounds local = rock.GetComponent<MeshFilter>().sharedMesh.bounds;
         Bounds hit = new Bounds(box.center, box.size + Vector3.one * 0.1f);
         for (int i = 0; i < 8; i++)
@@ -77,7 +77,7 @@ public class Phase2BBuilderTests
             Vector3 corner = local.center + Vector3.Scale(local.extents,
                 new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
             Vector3 p = prefab.transform.InverseTransformPoint(rock.TransformPoint(corner));
-            Assert.IsTrue(hit.Contains(p), $"rock corner {p} outside hitbox {hit}");
+            Assert.IsTrue(hit.Contains(p), $"base corner {p} outside hitbox {hit}");
         }
     }
 
@@ -166,6 +166,64 @@ public class Phase2BBuilderTests
     public void LabB_NotInBuild()
     {
         Assert.IsFalse(EditorBuildSettings.scenes.Any(s => s.path == Phase2BBuilder.LabBPath));
+    }
+
+    // ---------- F6: orbital meshes ----------
+
+    [TestCase(Phase2BBuilder.ScoutPath, "Manta")]
+    [TestCase(Phase2BBuilder.ChargerPath, "ChargerHull", "ChargerPincer")]
+    [TestCase(Phase2BBuilder.SentryPath, "SentryBase", "SentryHead")]
+    public void Enemies_UseOrbitalMeshes(string path, params string[] expected)
+    {
+        var filters = LoadPrefab(path).GetComponentsInChildren<MeshFilter>(true).Where(f => f.name != "Eye").ToArray();
+        Assert.IsTrue(filters.All(f => f.sharedMesh), "missing mesh");
+        CollectionAssert.AreEquivalent(expected, filters
+            .Select(f => Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(f.sharedMesh))).Distinct());
+    }
+
+    [TestCase(Phase2BBuilder.ScoutPath)]
+    [TestCase(Phase2BBuilder.ChargerPath)]
+    [TestCase(Phase2BBuilder.SentryPath)]
+    public void FlashRenderers_CoverTheHullAndSupportEmission(string path)
+    {
+        GameObject prefab = LoadPrefab(path);
+        SerializedProperty flash = new SerializedObject(prefab.GetComponent<EnemyHitReaction>()).FindProperty("flashRenderers");
+        var parts = Enumerable.Range(0, flash.arraySize).Select(i => (Renderer)flash.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+        CollectionAssert.AreEquivalent(prefab.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name != "Eye"), parts);
+        foreach (Renderer part in parts) Assert.IsTrue(part.sharedMaterial.HasProperty("_EmissionColor"), part.name);
+    }
+
+    // A new look must never change the fight.
+    [TestCase(Phase2BBuilder.ScoutPath, 20, 15)]
+    [TestCase(Phase2BBuilder.ChargerPath, 40, 25)]
+    [TestCase(Phase2BBuilder.SentryPath, 50, 20)]
+    public void Enemies_KeepTheirNumbers(string path, int health, int contact)
+    {
+        GameObject prefab = LoadPrefab(path);
+        Assert.AreEqual(health, new SerializedObject(prefab.GetComponent<EnemyHealth>()).FindProperty("maxHealth").intValue);
+        Assert.AreEqual(contact, new SerializedObject(prefab.GetComponent<EnemyBehaviour>()).FindProperty("contactDamage").intValue);
+        if (path == Phase2BBuilder.ScoutPath)
+            Assert.AreEqual(new Vector3(1.4f, 0.4f, 1.3f), prefab.GetComponent<BoxCollider>().size);
+        else if (path == Phase2BBuilder.SentryPath)
+            Assert.AreEqual(new Vector3(1.2f, 2.5f, 1.7f), prefab.GetComponent<BoxCollider>().size);
+        else
+        {
+            var capsule = prefab.GetComponent<CapsuleCollider>();
+            Assert.AreEqual(0.45f, capsule.radius);
+            Assert.AreEqual(2.4f, capsule.height);
+        }
+    }
+
+    // The barrels must end at the muzzles: this fails if the mesh is imported back to front.
+    [Test]
+    public void SentryBarrels_FaceTheShip()
+    {
+        Transform head = LoadPrefab(Phase2BBuilder.SentryPath).transform.Find("Visual/Head");
+        Transform model = head.Find("HeadModel");
+        Bounds mesh = model.GetComponent<MeshFilter>().sharedMesh.bounds;
+        float a = head.InverseTransformPoint(model.TransformPoint(mesh.min)).z;
+        float b = head.InverseTransformPoint(model.TransformPoint(mesh.max)).z;
+        Assert.AreEqual(head.Find("MuzzleL").localPosition.z, Mathf.Min(a, b), 0.02f);
     }
 
     // ---------- F5: shared ImpactFeedback ----------

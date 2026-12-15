@@ -7,7 +7,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using static BuilderKit;
 
-// Builds the phase 4B boss from primitives through the Editor API (no hand-edited YAML): the Warden prefab,
+// Builds the phase 4B boss from the orbital meshes through the Editor API (no hand-edited YAML): the Warden prefab,
 // its materials, sounds and plate spark, and the LabBoss test scene. Everything faces -Z, towards the ship.
 public static class Phase4BBuilder
 {
@@ -19,14 +19,13 @@ public static class Phase4BBuilder
     public const string MuzzleFlashPath = BossFolder + "/MuzzleFlash.prefab";
     public const string LabBossPath = "Assets/Scenes/LabBoss.unity";
 
-    const string GraphitePath = "Assets/Materials/Enemies/EnemyGraphite.mat";
     const string IvoryPath = "Assets/Materials/Enemies/EnemyIvory.mat";
     const string StripePath = "Assets/Materials/Level/StripeYellow.mat";
     const int EnemyLayer = Layers.Enemy, CrownBeams = 8;
     const float CrownRadius = 3.2f;
     static readonly Color CoreGlow = Hex("#FF7A1A") * 3f;
 
-    struct Palette { public Material graphite, ivory, stripe, core, tip; }
+    struct Palette { public Material hull, ivory, stripe, core, tip; }
 
     [MenuItem("Tools/Brecha/Build Phase-4B")]
     static void BuildFromMenu() => BuildAll(true);
@@ -60,7 +59,7 @@ public static class Phase4BBuilder
 
     static Palette BuildMaterials() => new Palette
     {
-        graphite = Asset<Material>(GraphitePath),
+        hull = Asset<Material>(HullMaterialPath),
         ivory = Asset<Material>(IvoryPath),
         stripe = Asset<Material>(StripePath),
         core = Material(MaterialFolder, "BossCore", Hex("#FF7A1A"), 0f, 0.6f, CoreGlow),
@@ -87,6 +86,9 @@ public static class Phase4BBuilder
         Vector3 euler, Material material) =>
         BuilderKit.Part(type, name, parent, position, scale, euler, material, EnemyLayer);
 
+    static Renderer Model(string file, string name, Transform parent, Vector3 position, Vector3 euler, Vector3 scale, Material material) =>
+        BuilderKit.Model(EncounterModels + file + ".fbx", name, parent, position, euler, scale, material, EnemyLayer);
+
     static void BuildWarden(GameObject root, Palette p, ParticleSystem plateSpark, ParticleSystem coreSpark, ParticleSystem muzzleFlash)
     {
         root.layer = EnemyLayer;
@@ -103,16 +105,16 @@ public static class Phase4BBuilder
             float angle = i * 360f / CrownBeams;
             Vector3 radial = Quaternion.Euler(0f, 0f, angle) * Vector3.up;
             Vector3 euler = new Vector3(0f, 0f, angle);
-            Part(PrimitiveType.Cube, $"Beam{i}", crown, radial * CrownRadius, new Vector3(0.38f, 2.4f, 0.38f), euler, p.graphite);
-            trim[i] = Part(PrimitiveType.Cube, $"Stripe{i}", crown, radial * (CrownRadius + 0.3f), new Vector3(0.42f, 0.22f, 0.42f), euler, p.stripe);
+            Model("WardenBeam", $"Beam{i}", crown, radial * CrownRadius, euler, Vector3.one, p.hull);
+            trim[i] = Model("WardenStripe", $"Stripe{i}", crown, radial * (CrownRadius + 0.3f), euler, Vector3.one, p.stripe);
             tips[i] = Part(PrimitiveType.Sphere, $"Tip{i}", crown, radial * (CrownRadius + 1.45f), Vector3.one * 0.5f, Vector3.zero, p.tip);
         }
-        Part(PrimitiveType.Cylinder, "Shell", visual, new Vector3(0f, 0f, 1.4f), new Vector3(5f, 0.2f, 5f), new Vector3(90f, 0f, 0f), p.graphite);
-        trim[CrownBeams] = Part(PrimitiveType.Cylinder, "Rim", visual, new Vector3(0f, 0f, 1.55f), new Vector3(5.6f, 0.1f, 5.6f), new Vector3(90f, 0f, 0f), p.ivory);
+        Model("WardenShell", "Shell", visual, new Vector3(0f, 0f, 1.4f), Vector3.zero, Vector3.one, p.hull);
+        trim[CrownBeams] = Model("WardenRim", "Rim", visual, new Vector3(0f, 0f, 1.55f), Vector3.zero, Vector3.one, p.ivory);
 
         // Core: the only damageable part, its collider is enabled only while the plates are open.
         GameObject core = Node("Core", root.transform, Vector3.zero, EnemyLayer);
-        Renderer coreMesh = Part(PrimitiveType.Sphere, "CoreMesh", core.transform, Vector3.zero, Vector3.one * 2.2f, Vector3.zero, p.core);
+        Renderer coreMesh = Model("WardenCore", "CoreMesh", core.transform, Vector3.zero, Vector3.zero, Vector3.one, p.core);
         var coreCollider = Get<SphereCollider>(core);
         coreCollider.isTrigger = true;
         coreCollider.radius = 1.1f;
@@ -154,9 +156,7 @@ public static class Phase4BBuilder
     {
         GameObject plate = Node(name, parent, new Vector3(side * 0.75f, 0f, -1.3f), EnemyLayer);
         Transform mesh = Node("Mesh", plate.transform, Vector3.zero, EnemyLayer).transform;
-        Part(PrimitiveType.Cube, "Slab", mesh, Vector3.zero, new Vector3(1.5f, 2.8f, 0.35f), Vector3.zero, p.graphite);
-        Part(PrimitiveType.Cube, "Edge", mesh, new Vector3(-side * 0.69f, 0f, -0.03f), new Vector3(0.12f, 2.8f, 0.4f), Vector3.zero, p.ivory);
-        Part(PrimitiveType.Cube, "Band", mesh, new Vector3(0f, 0.9f, -0.03f), new Vector3(1.5f, 0.18f, 0.4f), Vector3.zero, p.stripe);
+        Model("WardenPlate", "Door", mesh, Vector3.zero, Vector3.zero, new Vector3(side, 1f, 1f), p.hull);
 
         var box = Get<BoxCollider>(plate);
         box.isTrigger = true;

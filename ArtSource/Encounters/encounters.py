@@ -1,0 +1,312 @@
+"""Blender -b --factory-startup --python encounters.py -- <FBX folder> [render folder]
+Enemy and boss meshes for B. Same conventions as ArtSource/Orbital/dock.py, whose small modelling helpers are
+repeated here because that script exports everything when it is loaded: flight coordinates (Y up, +Z travel),
+flat faces, paint in vertex colour, a leading + marks a luminous face (second UV coordinate).
+Enemies face -Z. Each pivot is the node the Unity builder hangs the mesh from.
+"""
+import math
+from math import cos, sin, tau
+from pathlib import Path
+import sys
+import bpy
+import bmesh
+
+args = sys.argv[sys.argv.index("--") + 1:]
+destination = Path(args[0]).resolve()
+destination.mkdir(parents=True, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+steel, slate, dusk, dark, rubber = "879EB4", "58718A", "455979", "233351", "10192D"
+red, scarlet, rust, ochre, ivory, yellow = "E12E21", "FF5C32", "912C20", "EA791D", "D9E1E3", "FFBB37"
+lamp, hot = "+FFBB52", "+FF4129"
+vertices, faces, paints = [], [], []
+
+
+def sweep(rings, color):
+    n, base = len(rings[0]), len(vertices)
+    for k, ring in enumerate(rings):
+        start = len(vertices)
+        vertices.extend((x, z, y) for x, y, z in ring)
+        if k:
+            for i in range(n):
+                j = (i + 1) % n
+                faces.append((start - n + i, start - n + j, start + j, start + i))
+                paints.append(color)
+    faces.extend((tuple(range(base, base + n)), tuple(reversed(range(start, start + n)))))
+    paints.extend((color, color))
+
+
+def chamfer(x, y, w, h, b):
+    a, d = w * .5, h * .5
+    b = min(b, a * .93, d * .93)
+    if not b:
+        return [(x-a, y-d), (x+a, y-d), (x+a, y+d), (x-a, y+d)]
+    return [(x-a+b, y-d), (x+a-b, y-d), (x+a, y-d+b), (x+a, y+d-b),
+            (x+a-b, y+d), (x-a+b, y+d), (x-a, y+d-b), (x-a, y-d+b)]
+
+
+def profile(sections, c, b=.04):
+    """Stations along Z: (z, x, y, width, height)."""
+    sweep([[(u, v, z) for u, v in chamfer(x, y, w, h, b)] for z, x, y, w, h in sections], c)
+
+
+def box(x, y, z, w, h, d, c, b=0):
+    profile([(z - d/2, x, y, w, h), (z + d/2, x, y, w, h)], c, b)
+
+
+def column(stations, c, b=.1):
+    """Stations along Y: (y, x, z, width, depth)."""
+    sweep([[(u, y, v) for u, v in chamfer(x, z, w, d, b)] for y, x, z, w, d in stations], c)
+
+
+def tube(x, y, z, r, d, c, n=12, r2=None):
+    sweep([[(x + q*cos(tau*i/n), y + q*sin(tau*i/n), v) for i in range(n)]
+           for v, q in ((z - d/2, r), (z + d/2, r if r2 is None else r2))], c)
+
+
+def prism(outline, z, d, c):
+    sweep([[(x, y, v) for x, y in outline] for v in (z - d/2, z + d/2)], c)
+
+
+def arc(start, end, inner, outer, z, depth, c):
+    rings = []
+    for i in range(5):
+        a = start + (end - start) * i / 4
+        rings.append([(r*cos(a), r*sin(a), v) for r, v in
+                      ((inner, z), (outer, z), (outer, z+depth), (inner, z+depth))])
+    sweep(rings, c)
+
+
+def finish(name):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    mesh.color_attributes.new(name="Hull", type='BYTE_COLOR', domain='CORNER')
+    uv = mesh.uv_layers.new(name="Glow")
+    colors = mesh.color_attributes["Hull"]
+    for poly, paint in zip(mesh.polygons, paints):
+        rgb = tuple(v / 255 for v in bytes.fromhex(paint.lstrip('+')))
+        for i in poly.loop_indices:
+            colors.data[i].color_srgb = (*rgb, 1)
+            uv.data[i].uv = (0, 1 if paint.startswith('+') else 0)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.export_scene.fbx(filepath=str(destination / (name + '.fbx')), use_selection=True,
+        axis_forward='-Z', axis_up='Y', bake_space_transform=True, colors_type='SRGB',
+        use_triangles=True, bake_anim=False, add_leaf_bones=False)
+    low = [min(v[i] for v in vertices) for i in (0, 2, 1)]
+    high = [max(v[i] for v in vertices) for i in (0, 2, 1)]
+    print("MODEL", name, len(faces), "faces", [round(v, 2) for v in low], [round(v, 2) for v in high])
+    vertices.clear()
+    faces.clear()
+    paints.clear()
+
+
+# ---- Sentry. Pedestal from the Visual node, inside the hit box (x +-0.6, y -1.9 to 0.6, z -1.15 to 0.55).
+column([(-1.82, 0, 0, 1.06, 1.06), (-1.6, 0, 0, 1.06, 1.06), (-1.42, 0, 0, .74, .74)], dark, .24)
+column([(-1.44, 0, 0, .56, .56), (-.38, 0, 0, .4, .4)], dusk, .13)
+column([(-.95, 0, 0, .62, .62), (-.82, 0, 0, .62, .62)], steel, .17)
+column([(-.4, 0, 0, .46, .46), (-.26, 0, 0, .74, .74), (-.12, 0, 0, .74, .74)], dark, .2)
+column([(-.215, 0, 0, .78, .78), (-.165, 0, 0, .78, .78)], hot, .21)
+for s in (-1, 1):
+    for t in (-1, 1):
+        # Four buttresses stop the post from reading as one more lamp column.
+        sweep([[(s*(x+u), y, t*(x+v)) for u, v in ((-.06, -.06), (.06, -.06), (.06, .06), (-.06, .06))]
+               for y, x in ((-1.66, .43), (-1.3, .37), (-.98, .19))], scarlet)
+    box(s*.535, -1.71, 0, .05, .1, .5, ochre)
+    box(0, -1.71, s*.535, .5, .1, .05, ochre)
+finish("SentryBase")
+
+# Head pivots on the pedestal. Muzzles at (+-0.18, 0, -1.08), eye sphere at (0, 0.15, -0.36).
+profile([(-.38, 0, .02, .62, .36), (-.2, 0, .03, .86, .5), (.2, 0, .03, .86, .5), (.44, 0, .02, .5, .32)], dusk, .12)
+profile([(-.26, 0, .27, .4, .07), (.02, 0, .33, .5, .13), (.36, 0, .24, .3, .1)], scarlet, .03)
+tube(0, .15, -.375, .165, .07, rubber, 10)
+for s in (-1, 1):
+    profile([(-.34, s*.45, .02, .1, .3), (-.12, s*.47, .03, .16, .5), (.26, s*.46, .03, .14, .42)], scarlet, .04)
+    box(s*.555, .03, .06, .02, .06, .26, lamp)
+    tube(s*.18, 0, -.55, .085, .5, steel, 8)
+    tube(s*.18, 0, -.5, .115, .16, dark, 8)
+    tube(s*.18, 0, -.83, .062, .34, dark, 8)
+    tube(s*.18, 0, -.995, .1, .15, rust, 8)
+    tube(s*.18, 0, -1.072, .05, .012, hot, 8)
+finish("SentryHead")
+
+# ---- Charger. Ram-shaped hull, capsule radius 0.45, z -1.5 to 0.9. Eye at (0, 0.18, -0.62).
+profile([(-.74, 0, -.02, .34, .26), (-.5, 0, 0, .68, .56), (.1, 0, .02, .86, .74), (.55, 0, .01, .7, .58), (.74, 0, 0, .4, .34)], dark, .17)
+profile([(-.52, 0, .23, .34, .1), (-.2, 0, .33, .56, .17), (.2, 0, .37, .52, .15), (.5, 0, .28, .28, .1)], scarlet, .04)
+profile([(-.1, 0, .41, .07, .1), (.2, 0, .5, .07, .2), (.46, 0, .46, .05, .26), (.56, 0, .42, .04, .12)], red, .01)
+tube(0, .18, -.585, .2, .13, rubber, 10)
+for s in (-1, 1):
+    profile([(-.42, s*.36, -.02, .14, .34), (-.1, s*.44, 0, .18, .5), (.36, s*.4, 0, .16, .42)], dusk, .05)
+    box(s*.535, .02, .05, .02, .07, .4, hot)
+    tube(s*.17, -.04, .78, .15, .14, steel, 8)
+    tube(s*.17, -.04, .855, .115, .02, lamp, 8)
+for i in range(3):
+    box(0, -.36, -.28 + i*.24, .42, .06, .1, rust, .015)
+finish("ChargerHull")
+
+# Right pincer, pivot at (0.35, 0, -0.9). The left one is mirrored by the builder.
+profile([(.42, 0, 0, .17, .26), (.1, .09, 0, .19, .3), (-.2, .07, 0, .15, .24), (-.44, -.06, 0, .08, .14), (-.58, -.16, 0, .025, .04)], scarlet, .035)
+profile([(.4, -.055, 0, .06, .12), (.08, .0, 0, .06, .14), (-.2, -.01, 0, .05, .1), (-.42, -.1, 0, .03, .05)], rubber, .012)
+tube(.02, 0, .34, .15, .18, steel, 8)
+box(.19, 0, .06, .02, .07, .26, lamp)
+finish("ChargerPincer")
+
+# ---- Warden. Crown arm along +Y, centred at radius 3.2 (local y -1.2 to 1.2), cradling the warning light at 1.45.
+column([(-1.25, 0, .05, .62, .56), (-.75, 0, 0, .46, .46), (.55, 0, 0, .34, .36), (.95, 0, 0, .46, .44)], dark, .09)
+column([(-1.0, 0, -.22, .3, .14), (-.5, 0, -.22, .24, .13), (.02, 0, -.19, .14, .1)], dusk, .03)
+for s in (-1, 1):
+    column([(-.95, s*.29, 0, .12, .34), (-.2, s*.25, 0, .12, .26), (.12, s*.2, 0, .05, .16)], scarlet, .025)
+    sweep([[(s*(x+u), y, v) for u, v in ((-.07, -.14), (.07, -.14), (.07, .14), (-.07, .14))]
+           for y, x in ((.82, .2), (1.15, .36), (1.5, .37), (1.72, .25))], scarlet)
+    box(s*.1, -.5, -.295, .045, .5, .03, lamp)
+finish("WardenBeam")
+
+# Repainted red in fury, so it keeps a material with a base colour.
+column([(-.11, 0, 0, .5, .52), (.11, 0, 0, .46, .48)], yellow, .1)
+finish("WardenStripe")
+
+# Back shell, hung from Visual at z 1.4. The bowl closes behind the core.
+tube(0, 0, .06, 2.5, .3, dark, 24)
+tube(0, 0, -.3, 1.55, .5, rubber, 16, 1.9)
+for i in range(16):
+    a = i * tau / 16
+    arc(a + .02, a + .37, 1.72, 2.42, -.28, .22, dusk if i % 2 else slate)
+    arc(a + .06, a + .33, 1.98, 2.1, -.31, .06, hot if i % 4 == 0 else rust)
+tube(0, 0, .42, 1.6, .5, dark, 16, 1.0)
+tube(0, 0, .69, .7, .06, lamp, 12)
+finish("WardenShell")
+
+# Segmented rim, also fury trim.
+for i in range(12):
+    a = i * tau / 12
+    arc(a + .03, a + tau/12 - .03, 2.5, 2.88, -.14, .28, ivory)
+    if i % 3 == 0:
+        arc(a + .16, a + .36, 2.8, 3.06, -.2, .4, ivory)
+finish("WardenRim")
+
+# Right half of the blast door, 1.5 x 2.8 around the pivot. Its inner edge is flat so the pair closes flush.
+prism([(-.75, -1.4), (.3, -1.4), (.75, -.95), (.75, .95), (.3, 1.4), (-.75, 1.4)], .02, .3, dark)
+prism([(-.6, -1.2), (.2, -1.2), (.58, -.82), (.58, .82), (.2, 1.2), (-.6, 1.2)], -.15, .08, dusk)
+prism([(-.42, -.62), (.12, -.62), (.4, -.34), (.4, .34), (.12, .62), (-.42, .62)], -.21, .08, scarlet)
+box(-.68, 0, -.16, .13, 2.7, .12, ochre)
+for t in (-1, 1):
+    for i in range(3):
+        x = -.5 + i*.27
+        prism([(x, t*.8), (x+.13, t*.8), (x+.23, t*1.06), (x+.1, t*1.06)], -.2, .04, yellow)
+    box(.02, t*.29, -.256, .6, .05, .02, rubber)
+box(.64, 0, -.15, .06, 1.2, .06, lamp)
+finish("WardenPlate")
+
+# Faceted core, radius 1.1. The builder gives it the pulsing core material.
+sweep([[(1.1*sin(p)*cos(tau*i/12 + k*.26), 1.1*cos(p), 1.1*sin(p)*sin(tau*i/12 + k*.26)) for i in range(12)]
+       for k, p in enumerate(math.pi * (.02 + .96*j/8) for j in range(9))], ochre)
+finish("WardenCore")
+
+# ---- Review renders, assembled like the prefabs.
+if len(args) > 1:
+    from mathutils import Vector, Matrix
+    out = Path(args[1]).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+
+    def glowing(name, color, strength):
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        s = m.node_tree.nodes["Principled BSDF"]
+        s.inputs["Base Color"].default_value = (*color, 1)
+        s.inputs["Emission Color"].default_value = (*color, 1)
+        s.inputs["Emission Strength"].default_value = strength
+        return m
+
+    paint = bpy.data.materials.new("Alloy")
+    paint.use_nodes = True
+    nodes, links = paint.node_tree.nodes, paint.node_tree.links
+    color = nodes.new("ShaderNodeVertexColor")
+    color.layer_name = "Hull"
+    uv = nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "Glow"
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    surface = nodes["Principled BSDF"]
+    links.new(color.outputs["Color"], surface.inputs["Base Color"])
+    links.new(color.outputs["Color"], surface.inputs["Emission Color"])
+    links.new(uv.outputs[0], split.inputs[0])
+    links.new(split.outputs["Y"], surface.inputs["Emission Strength"])
+    eye, core = glowing("Eye", (1, .2, .03), 2.5), glowing("Core", (1, .2, .02), 1.4)
+    trim, rim = glowing("Trim", (1, .5, .03), .1), glowing("Rim", (.7, .75, .78), .02)
+
+    templates = list(bpy.data.objects)
+    for o in templates:
+        o.hide_render = True
+    placed = []
+
+    def put(name, at, spin=0, mirror=False, material=None):
+        o = bpy.data.objects[name].copy()
+        o.data = o.data.copy()
+        o.data.materials.append(material or paint)
+        o.hide_render = False
+        x, y, z = at
+        o.matrix_world = Matrix.Translation((x, z, y)) @ Matrix.Rotation(-spin, 4, 'Y') @ Matrix.Diagonal((-1 if mirror else 1, 1, 1, 1))
+        scene.collection.objects.link(o)
+        placed.append(o)
+
+    def ball(at, size):
+        x, y, z = at
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=size/2, location=(x, z, y))
+        bpy.context.object.data.materials.append(eye)
+        placed.append(bpy.context.object)
+
+    def shot(name, position, target, lens=50):
+        camera.location = (position[0], position[2], position[1])
+        aim = Vector((target[0], target[2], target[1])) - camera.location
+        camera.rotation_euler = aim.to_track_quat('-Z', 'Y').to_euler()
+        camera.data.lens = lens
+        scene.render.filepath = str(out / (name + ".png"))
+        bpy.ops.render.render(write_still=True)
+
+    def clear():
+        for o in placed:
+            bpy.data.objects.remove(o)
+        placed.clear()
+
+    camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    for energy, euler in ((4, (.7, -.5, 0)), (1.6, (1.2, .6, 0))):
+        light = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", 'SUN'))
+        light.data.energy = energy
+        light.rotation_euler = euler
+        scene.collection.objects.link(light)
+    scene.world = bpy.data.worlds.new("Space")
+    scene.world.use_nodes = True
+    back = scene.world.node_tree.nodes.get("Background") or scene.world.node_tree.nodes.new("ShaderNodeBackground")
+    back.inputs[0].default_value = (.03, .07, .16, 1)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 32
+    scene.render.resolution_x, scene.render.resolution_y = 900, 700
+    scene.view_settings.view_transform = 'Standard'
+
+    put("SentryBase", (0, 0, 0)); put("SentryHead", (0, .2, 0)); ball((0, .35, -.36), .2)
+    shot("sentry", (2.2, .9, -4.4), (0, -.6, 0))
+    clear()
+    put("ChargerHull", (0, 0, 0)); put("ChargerPincer", (.35, 0, -.9)); put("ChargerPincer", (-.35, 0, -.9), mirror=True)
+    ball((0, .18, -.62), .3)
+    shot("charger", (1.9, 1.3, -4.2), (0, 0, -.3))
+    clear()
+    for opened in (0, 1.6):
+        for i in range(8):
+            a = i * tau / 8
+            at = lambda r: (-r*sin(a), r*cos(a), .6)
+            put("WardenBeam", at(3.2), a); put("WardenStripe", at(3.5), a, material=trim); ball(at(4.65), .5)
+        put("WardenShell", (0, 0, 1.4)); put("WardenRim", (0, 0, 1.55), material=rim); put("WardenCore", (0, 0, 0), material=core)
+        put("WardenPlate", (.75 + opened, 0, -1.3)); put("WardenPlate", (-.75 - opened, 0, -1.3), mirror=True)
+        shot("warden-open" if opened else "warden-closed", (3, 2, -15), (0, 0, 0))
+        clear()
