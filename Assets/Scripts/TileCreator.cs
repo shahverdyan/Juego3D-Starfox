@@ -13,6 +13,7 @@ public class TileCreator : MonoBehaviour
 
     [SerializeField] Entry[] blocks;
     [SerializeField, Min(30)] float previewDistance = 120f;
+    [SerializeField] OrbitalObstacleMotion.Settings obstacles = new();
 
     PlayerHealth player;
     Transform tempRoot, view;
@@ -61,6 +62,7 @@ public class TileCreator : MonoBehaviour
             var position = new Vector3(0, 0, StartZ(next));
             LevelBlock block = Instantiate(entry.block, position, Quaternion.identity, transform);
             block.Setup(player, tempRoot, entry.mirror);
+            OrbitalObstacleMotion.Install(block, player, obstacles);
             block.gameObject.AddComponent<TileDestroy>().Track(view, player.transform);
             // Art has its own orientation and lifetime follows the encounter, even on a checkpoint jump.
             if (entry.scenery) Instantiate(entry.scenery, block.transform, false);
