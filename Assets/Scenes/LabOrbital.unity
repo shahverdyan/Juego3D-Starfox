@@ -2413,14 +2413,14 @@ MonoBehaviour:
   - block: {fileID: 417230830959342265, guid: 9b7cc00a47f91a7459390a3192d42c93, type: 3}
     mirror: 0
     scenery: {fileID: 2542027259876966291, guid: 9648a619d7e2c8f48a4f2068cc41dadf, type: 3}
-  - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
-    mirror: 1
+  - block: {fileID: 8173829247605617212, guid: 939e9203aed901748afb56e56d923292, type: 3}
+    mirror: 0
     scenery: {fileID: 7910221356490483303, guid: 2b6ace23b3e30e046ae83dfbb76cb7c1, type: 3}
-  - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
+  - block: {fileID: 2541660196628263847, guid: 34f861fe75822904ba6fab6e7e1da060, type: 3}
     mirror: 0
     scenery: {fileID: 5532206045485826281, guid: 6f941db6577862a4bba5d0efb67adb1d, type: 3}
-  - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
-    mirror: 1
+  - block: {fileID: 227942271653646080, guid: c6915e5a753d3af49a6db987fb69b8fc, type: 3}
+    mirror: 0
     scenery: {fileID: 380817415316790982, guid: c209bb7fd59565a4397a4f9b7f57c50b, type: 3}
   - block: {fileID: 3367405411854978679, guid: c61d9d247b1db0b4e8057b267201ad81, type: 3}
     mirror: 0

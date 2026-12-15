@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using static TestUtil;
+using Object = UnityEngine.Object;
+
+// Placement rules of the encounters against the scenery that A links in SampleScene: if a tunnel or a ring moves,
+// the failing test names the block. All distances are route Z (block n starts at 150 * (n - 1)).
+public class RouteRulesTests
+{
+    public const float ReachX = 4f, ReachY = 2.5f; // flight limits
+    static readonly Vector2 HalfShip = new Vector2(0.37f, 0.16f); // half of the ship's box
+    const float Spawn = 29f;       // a wave appears this far ahead of the ship
+    const float ScoutTravel = 20f; // how far a Scout advances while it flies its path
+
+    const string SampleScene = "Assets/Scenes/SampleScene.unity";
+    static int[] Numbers => EncounterBuilder.Numbers;
+
+    GameObject[] route;         // block prefab of every stretch: ours, or the one linked in the game
+    OrbitalSection[] scenery;
+
+    [OneTimeSetUp]
+    public void BuildOnce()
+    {
+        EncounterBuilder.BuildAll(false);
+        InGameRoute(creator =>
+        {
+            SerializedProperty slots = new SerializedObject(creator).FindProperty("blocks");
+            route = Enumerable.Range(0, creator.Count).Select(i => Numbers.Contains(i + 1)
+                ? LoadPrefab(EncounterBuilder.BlockPath(i + 1))
+                : ((LevelBlock)slots.GetArrayElementAtIndex(i).FindPropertyRelative("block").objectReferenceValue).gameObject).ToArray();
+            scenery = Enumerable.Range(0, creator.Count).Select(creator.SceneryAt).ToArray();
+        });
+    }
+
+    static void InGameRoute(System.Action<TileCreator> read)
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(SampleScene);
+        try { read(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TileCreator>(true)).Single()); }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
+    }
+
+    static float Start(int number) => (number - 1) * LevelBlock.Length;
+    static EnemyBehaviour.Mode Kind(WaveTrigger.Slot s) => s.prefab.GetComponent<EnemyBehaviour>().Kind;
+    static bool IsScout(WaveTrigger.Slot s) => Kind(s) == EnemyBehaviour.Mode.Scout;
+
+    // Waves in order, with their route Z.
+    static List<(float z, WaveTrigger.Slot[] slots)> Waves(GameObject block, int number) =>
+        block.GetComponentsInChildren<WaveTrigger>(true).OrderBy(w => w.transform.position.z)
+            .Select(w => (Start(number) + w.transform.position.z, w.Slots.ToArray())).ToList();
+
+    List<(float z, WaveTrigger.Slot[] slots)> Waves(int number) => Waves(route[number - 1], number);
+
+    IEnumerable<float> Ore(int number) => route[number - 1].GetComponentsInChildren<RockHazard>(true).Select(r => Start(number) + r.transform.position.z);
+
+    IEnumerable<float> Gates(int number) => route[number - 1].GetComponentsInChildren<SolidHazard>(true)
+        .Where(s => s.name == "BeamBottom").Select(s => Start(number) + s.transform.position.z);
+
+    Vector2 Tunnel(int number)
+    {
+        OrbitalSection section = scenery[number - 1];
+        if (!section || !section.HasGallery) return Vector2.zero;
+        return new SerializedObject(section).FindProperty("gallery").vector2Value + Vector2.one * Start(number);
+    }
+
+    IEnumerable<float> Rings(int number) => !scenery[number - 1] ? Enumerable.Empty<float>() :
+        scenery[number - 1].GetComponentsInChildren<Transform>(true).Where(t => t.name.Contains("Clutch"))
+            .Select(t => Start(number) + t.position.z);
+
+    IEnumerable<int> WithNext(int number) => new[] { number, number + 1 }.Where(n => n <= route.Length);
+
+    [TestCase(3, 2, 0, 0)]
+    [TestCase(4, 2, 2, 0)]
+    [TestCase(5, 4, 1, 0)]
+    [TestCase(6, 2, 0, 1)]
+    [TestCase(7, 3, 0, 0)]
+    public void HasItsPlannedEnemies(int number, int scouts, int sentries, int chargers)
+    {
+        EnemyBehaviour.Mode[] kinds = Waves(LoadPrefab(EncounterBuilder.BlockPath(number)), number).SelectMany(w => w.slots).Select(Kind).ToArray();
+        Assert.AreEqual(scouts, kinds.Count(k => k == EnemyBehaviour.Mode.Scout), "Scouts");
+        Assert.AreEqual(sentries, kinds.Count(k => k == EnemyBehaviour.Mode.Sentry), "Sentries");
+        Assert.AreEqual(chargers, kinds.Count(k => k == EnemyBehaviour.Mode.Charger), "Chargers");
+    }
+
+    // B07 was played and approved with its patrol inside the gallery, so tunnels and rings are not checked there.
+    [Test]
+    public void ScoutsFlyInTheOpen([ValueSource(nameof(Numbers))] int number)
+    {
+        foreach (var (z, slots) in Waves(number).Where(w => w.slots.Any(IsScout)))
+        {
+            float end = z + ScoutTravel;
+            string wave = $"B{number:D2}, wave {z - Start(number)}: ";
+            foreach (int n in WithNext(number))
+            {
+                Assert.IsFalse(Ore(n).Any(o => o >= z && o <= end), wave + "ore in the way");
+                Assert.IsFalse(Gates(n).Any(g => g >= z - ScoutTravel && g <= end), wave + "gate in the way");
+                foreach (WaveTrigger.Slot s in slots.Where(IsScout))
+                {
+                    if (s.holdSide) Assert.LessOrEqual(Mathf.Abs(s.position.x), 3f, wave + "vertical Scout too close to the wall");
+                    else if (number != 7)
+                    {
+                        Vector2 tunnel = Tunnel(n);
+                        Assert.IsFalse(tunnel.x < end && tunnel.y > z, wave + $"tunnel in B{n:D2}");
+                        Assert.IsFalse(Rings(n).Any(r => r >= z && r <= end), wave + $"ring in B{n:D2}");
+                    }
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void GatesStayOutOfTunnels([ValueSource(nameof(Numbers))] int number)
+    {
+        Vector2 tunnel = Tunnel(number);
+        foreach (float gate in Gates(number))
+            Assert.IsFalse(gate > tunnel.x && gate < tunnel.y, $"B{number:D2}, gate {gate - Start(number)}");
+    }
+
+    [Test]
+    public void SentriesAreInView([ValueSource(nameof(Numbers))] int number)
+    {
+        foreach (var (z, slots) in Waves(number).Where(w => w.slots.Any(s => Kind(s) == EnemyBehaviour.Mode.Sentry)))
+        foreach (int n in new[] { number - 1, number })
+            Assert.IsFalse(Ore(n).Any(o => o > z - Spawn && o < z), $"B{number:D2}, wave {z - Start(number)}: ore hides the Sentry");
+    }
+
+    [Test]
+    public void OreRowsKeepALane([ValueSource(nameof(Numbers))] int number)
+    {
+        foreach (var lane in OpenLanes(EncounterBuilder.BlockPath(number), (int)Start(number), false))
+            Assert.GreaterOrEqual(lane.Value.Count, 11, $"B{number:D2}, row {lane.Key}: free tenths"); // 1 u of free centre positions
+    }
+
+    [Test]
+    public void NeverMoreThanFiveEnemies()
+    {
+        var alive = Enumerable.Range(1, route.Length).SelectMany(Waves).SelectMany(w => w.slots
+            .Select(s => (from: w.z - Spawn, to: w.z + (IsScout(s) ? ScoutTravel + 1f : 2f)))).ToArray();
+        // The stretches that still hold a template of phase 3 are not ours to balance.
+        foreach (int number in Numbers)
+        for (float ship = Start(number); ship < Start(number + 1); ship++)
+            Assert.LessOrEqual(alive.Count(e => e.from <= ship && ship <= e.to), 5, $"B{number:D2}, ship at {ship - Start(number)}");
+    }
+
+    // Each wave flies its own pattern. B03 was approved before this rule.
+    [Test]
+    public void ConsecutiveScoutWavesDiffer()
+    {
+        string last = null;
+        foreach (int number in Numbers.Where(n => n != 3))
+        foreach (var (z, slots) in Waves(number).Where(w => w.slots.Any(IsScout)))
+        {
+            string pattern = string.Join(" ", slots.Where(IsScout).Select(s =>
+                (s.holdSide ? "vertical" : s.climb != 0f ? "diagonal" : "level") + (s.position.x < 0f ? "L" : "R")).OrderBy(p => p));
+            Assert.AreNotEqual(last, pattern, $"B{number:D2}, wave {z - Start(number)}");
+            last = pattern;
+        }
+    }
+
+    // ---------- Shared with EncounterBuilderTests ----------
+
+    // Free centre positions (tenths of a unit in X) of each ore row, clear at any height during the whole approach. The
+    // route resizes the ore and sweeps it across the lane (OrbitalObstacleMotion).
+    public static Dictionary<int, HashSet<int>> OpenLanes(string path, int origin, bool mirror)
+    {
+        OrbitalObstacleMotion.Settings settings = null;
+        InGameRoute(r => settings = (OrbitalObstacleMotion.Settings)new SerializedObject(r).FindProperty("obstacles").boxedValue);
+        GameObject prefab = LoadPrefab(path);
+        var open = new Dictionary<int, HashSet<int>>();
+        if (!prefab.GetComponentInChildren<RockHazard>(true)) return open;
+        var ship = new GameObject("Pilot", typeof(PlayerHealth), typeof(Rigidbody));
+        ship.GetComponent<Rigidbody>().isKinematic = true;
+        try
+        {
+            for (int distance = -60; distance <= 90; distance += 2)
+            {
+                ship.transform.position = Vector3.forward * (origin + distance);
+                Physics.SyncTransforms();
+                GameObject block = Object.Instantiate(prefab, Vector3.forward * origin, Quaternion.identity);
+                try
+                {
+                    var player = ship.GetComponent<PlayerHealth>();
+                    block.GetComponent<LevelBlock>().Setup(player, ship.transform, mirror);
+                    OrbitalObstacleMotion.Install(block.GetComponent<LevelBlock>(), player, settings);
+                    foreach (var row in block.GetComponentsInChildren<RockHazard>().GroupBy(r => r.name[3] - '0')) // Ore{row}{A, B or C}
+                    {
+                        var free = Enumerable.Range(-40, 81).Where(x => Enumerable.Range(-5, 11).All(y => row.All(r => Clears(r, x * 0.1f, y * ReachY / 5f))));
+                        if (open.TryGetValue(row.Key, out var lane)) lane.IntersectWith(free);
+                        else open[row.Key] = new HashSet<int>(free);
+                    }
+                }
+                finally { Object.DestroyImmediate(block); }
+            }
+        }
+        finally { Object.DestroyImmediate(ship); }
+        return open;
+    }
+
+    public static bool Clears(RockHazard rock, float x, float y)
+    {
+        var sphere = rock.GetComponent<SphereCollider>();
+        Vector3 at = rock.transform.position;
+        float radius = sphere.radius * rock.transform.lossyScale.x;
+        var nearest = new Vector2(Mathf.Max(0f, Mathf.Abs(at.x - x) - HalfShip.x), Mathf.Max(0f, Mathf.Abs(at.y - y) - HalfShip.y));
+        return nearest.magnitude > radius;
+    }
+}

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,8 +15,16 @@ public static class EncounterBuilder
     public const string BlockFolder = Root + "/Blocks"; // read by OrbitalEncounterLinks
     public const string B03Path = BlockFolder + "/B03.prefab";
     public const string B07Path = BlockFolder + "/B07.prefab";
+    public static string BlockPath(int number) => $"{BlockFolder}/B{number:D2}.prefab";
     public const string LabPath = "Assets/Scenes/LabOrbital.unity";
-    public static readonly string[] GeneratedPrefabs = { B03Path, B07Path };
+
+    // Blocks 1 and 2 are A's (Launch and Collector).
+    static readonly SortedDictionary<int, Action<GameObject>> Builders = new SortedDictionary<int, Action<GameObject>>
+    {
+        { 3, BuildB03 }, { 4, BuildB04 }, { 5, BuildB05 }, { 6, BuildB06 }, { 7, BuildB07 },
+    };
+    public static readonly int[] Numbers = Builders.Keys.ToArray();
+    public static readonly string[] GeneratedPrefabs = Numbers.Select(BlockPath).ToArray();
 
     [MenuItem("Tools/Brecha/Build Phase-6B Encounters")]
     static void BuildFromMenu() => BuildAll(true);
@@ -33,8 +42,7 @@ public static class EncounterBuilder
         Directory.CreateDirectory(BlockFolder);
         AssetDatabase.Refresh();
 
-        Save(B03Path, BuildB03);
-        Save(B07Path, BuildB07);
+        foreach (var block in Builders) Save(BlockPath(block.Key), block.Value);
         AssetDatabase.SaveAssets();
         BuildLab();
     }
@@ -61,20 +69,58 @@ public static class EncounterBuilder
         drop = prize == null ? null : Phase3BBuilder.Prize(prize),
     };
 
+    // Closes one side (-1 left, 1 right). The inner rock is the one that the route sweeps across the centre, so it is
+    // the smallest. index numbers the rows of a block and varies their shape.
+    static void OreRow(GameObject root, int index, float z, float side)
+    {
+        Phase3BBuilder.Ore(root, $"Ore{index}A", index, new Vector3(side * 3f, 1.5f, z), 1.5f);
+        Phase3BBuilder.Ore(root, $"Ore{index}B", index + 1, new Vector3(side * 3.1f, -1.4f, z + 1f), 1.45f);
+        Phase3BBuilder.Ore(root, $"Ore{index}C", index, new Vector3(side * 0.9f, 0.4f * (index - 1.5f), z - 1f), 1.1f);
+    }
+
+    static void Gate(GameObject root, bool high, float z, string name = null) =>
+        Instance(Asset<GameObject>(high ? Phase3BBuilder.GateHighPath : Phase3BBuilder.GateLowPath), name ?? $"Gate{z:0}",
+            root.transform, new Vector3(0f, 0f, z), Vector3.zero, Vector3.one);
+
     // Open canyon: four rows of ore, each closing one side, then a Scout pair once the way is clear.
-    // The inner rock is the one that the route sweeps across the centre, so it is the smallest.
     static void BuildB03(GameObject root)
     {
         BlockRoot(root);
         float[] rows = { 25f, 45f, 65f, 85f };
         for (int i = 0; i < rows.Length; i++)
-        {
-            float side = i % 2 == 0 ? -1f : 1f;
-            Phase3BBuilder.Ore(root, $"Ore{i}A", i, new Vector3(side * 3f, 1.5f, rows[i]), 1.5f);
-            Phase3BBuilder.Ore(root, $"Ore{i}B", i + 1, new Vector3(side * 3.1f, -1.4f, rows[i] + 1f), 1.45f);
-            Phase3BBuilder.Ore(root, $"Ore{i}C", i, new Vector3(side * 0.9f, 0.4f * (i - 1.5f), rows[i] - 1f), 1.1f);
-        }
+            OreRow(root, i, rows[i], i % 2 == 0 ? -1f : 1f);
         Phase3BBuilder.Wave(root, 122f, Scout(-3.2f, 1.3f), Scout(3f, -1.1f));
+    }
+
+    // Extraction docks: the first Sentry comes alone, so its burst can be learnt, and pays with a bomb.
+    static void BuildB04(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 45f, Sentry(2.8f, -1.8f, Phase3BBuilder.BombCellPath));
+        OreRow(root, 0, 70f, -1f);
+        Phase3BBuilder.Wave(root, 105f, Sentry(-2.8f, -1.8f), Scout(-3.2f, 1.5f), Scout(3.4f, -1.3f));
+    }
+
+    // Mining machinery: the laser falls on the right, just before the ore that closes that side.
+    // Grabbing it means crossing back in time; staying left is safe.
+    static void BuildB05(GameObject root)
+    {
+        BlockRoot(root);
+        OreRow(root, 0, 24f, -1f);
+        Phase3BBuilder.Wave(root, 62f, Sentry(2.8f, -1.8f, Phase3BBuilder.LaserUpgradePath));
+        OreRow(root, 1, 72f, 1f);
+        Phase3BBuilder.Wave(root, 86f, Scout(3.2f, 1.9f, -1.6f), Scout(-3.4f, -1.6f));
+        Phase3BBuilder.Wave(root, 126f, Scout(3f, 2f, -4f, holdSide: true), Scout(-3.2f, 1.7f));
+    }
+
+    // Bridge to the city: the first Charger, also alone, then a chase that brings the shield before the checkpoint.
+    static void BuildB06(GameObject root)
+    {
+        BlockRoot(root);
+        OreRow(root, 0, 24f, 1f);
+        Phase3BBuilder.Wave(root, 70f, Charger(0f, 0f));
+        Phase3BBuilder.Wave(root, 96f, Scout(-3f, 1.4f, prize: Phase3BBuilder.SupplyRingPath), Scout(-6.5f, -0.8f));
+        Gate(root, true, 140f);
     }
 
     // Starts on checkpoint 1. Nothing happens for 3.5 s, then a patrol brings the laser back after a lost ship.
@@ -84,7 +130,7 @@ public static class EncounterBuilder
         BlockRoot(root);
         Phase3BBuilder.Wave(root, 64f, Scout(0.4f, 1.7f, prize: Phase3BBuilder.LaserUpgradePath),
             Scout(-3.1f, -1.9f), Scout(3.1f, 0.9f, -1.8f));
-        Instance(Asset<GameObject>(Phase3BBuilder.GateHighPath), "Gate", root.transform, new Vector3(0f, 0f, 135f), Vector3.zero, Vector3.one);
+        Gate(root, true, 135f, "Gate");
     }
 
     // ---------- LabOrbital ----------
