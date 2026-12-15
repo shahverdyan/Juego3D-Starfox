@@ -1,6 +1,7 @@
 # Fase 8 · Parte B · Entrega a A
 
-Rama `codex/f8b-recorrido`, desde `main` @ `e0a757a`. No toca `SampleScene`, `OrbitalWorld` ni `OrbitalPreview`.
+Rama `codex/f8b-recorrido`, con `main` @ `b9c46e1` (8A) ya integrada. No cambia `SampleScene`, `OrbitalWorld` ni
+`OrbitalPreview`.
 
 ## Qué tienes que hacer
 
@@ -22,13 +23,16 @@ Rama `codex/f8b-recorrido`, desde `main` @ `e0a757a`. No toca `SampleScene`, `Or
   que también usa el último impacto del láser.
 - **Sentry.** La plataforma aparece con la torreta. Si hay una pieza `Deck` debajo, la torreta baja a la carretera y no
   hay plataforma. Se decide al aparecer, así que se adapta a tus cambios.
+- **`B16`.** Sus tres primeros Scouts son verticales, porque tu `Approach` tiene un túnel entre Z 20 y 70.
 - **Warden.** 1800 de vida y, en furia, dos ataques seguidos antes de abrir el núcleo, que queda expuesto 1,7 s.
 
 ## Qué depende de tu decorado
 
+Revisado con los 16 decorados de 8A.
+
 | Regla | Bloques afectados hoy |
 |---|---|
-| Los Scouts que cruzan necesitan 20 u sin túnel ni anillos (`*Clutch*`), porque llegan a X ±6 | 05, 13, 15 y 16 |
+| Los Scouts que cruzan necesitan 20 u sin túnel ni anillos (`*Clutch*`), porque llegan a X ±6 | 05, 13 y 16 |
 | Las compuertas van fuera de los túneles | 07, 10 y 16 |
 | Dentro de un túnel solo hay Sentry, Charger y Scouts verticales (X ±3) | 10, 13 y 16 |
 
@@ -41,8 +45,11 @@ Todos los enemigos de `B16` quedan atrás antes de Z 2400, donde `RunController`
 
 - **Comprobado.** Tests de Edit Mode, reconstrucción sin cambios de contenido e imágenes de todas las oleadas desde `B03`
   con el decorado actual.
-- **Jugado.** Una partida completa del usuario en 4:30, y otra en 4:41 con los cambios de bomba, Sentry y Warden.
-- **Pendiente.** Jugar Warden con el núcleo expuesto 1,7 s y el recorrido con láser básico.
+- **Jugado.** Una partida completa del usuario en 4:30, y otra en 4:41 con los cambios de bomba, Sentry y Warden. Las
+  dos fueron con los decorados anteriores a 8A.
+- **Pendiente.** Jugar el recorrido con los decorados de 8A, Warden con el núcleo expuesto 1,7 s y una partida con láser
+  básico. `ESTADO_NIVEL.md` calcula lo que falta con el objetivo antiguo de 64. El nuevo reparto es 20, 29 y 21
+  (`Goals` en `OrbitalRouteStatus`, que es tuyo).
 
 `Assets/Scenes/LabOrbital.unity` ya tiene los 14 bloques enlazados para probarlos sin tocar la escena principal.
 Es una copia: si cambias decorados en `SampleScene`, bórrala y ejecuta *Build Phase-6B Encounters*.

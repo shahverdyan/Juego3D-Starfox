@@ -65,8 +65,8 @@
 ## Revisión de la entrega
 
 - **6A, 7A, 6B y 7B** integradas en main hasta la PR #12. B03 sustituye BlockRocks y B07 sustituye BlockGate. Los dos conservan el entorno de A. La patrulla de B07 tiene el premio de láser. El láser que antes daba la plantilla del 03 ya no está en ese tramo.
-- **8A** en la rama `codex/f8a-recorrido`. Hay un escenario por tramo y una cámara independiente para el jefe. La revisión de dificultad queda abierta hasta integrar 8B.
-- **8B** pendiente en 04–06 y 08–16. Sustituir las plantillas, ajustar los encuentros ya enlazados si hace falta y revisar el reparto de las tres familias. En 13 debe poder recuperarse el láser después de reaparecer.
+- **8A** integrada en main (PR #13). Hay un escenario por tramo y una cámara independiente para el jefe. La revisión de dificultad queda abierta hasta enlazar 8B.
+- **8B** en la rama `codex/f8b-recorrido`, con los encuentros 04–06 y 08–16 construidos y comprobados con los decorados de 8A. Falta enlazarlos en la escena con *Tools → Brecha → Link available orbital encounters*. Hasta entonces, las tablas de arriba siguen contando las plantillas. El recorrido pasa a 70 enemigos (20, 29 y 21 por sector), seis más que el objetivo de 64. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
 - **9** pendiente de la integración completa, el perfilado y la prueba en ejecutable.
 
 | Tramos | Avance de A | Siguiente comprobación al jugar |

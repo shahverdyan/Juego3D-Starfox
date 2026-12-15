@@ -56,6 +56,7 @@ Los Scouts dejan de cruzarse a la misma altura, porque al juntarse en el centro 
 | Doble vertical | Uno a cada lado, uno sube y el otro baja |
 | Tres alturas | Tres horizontales escalonados, con el central desde el lado opuesto |
 | Trío mixto | Un horizontal, una diagonal y un vertical |
+| Trío vertical | Tres verticales, a la izquierda, en el centro y a la derecha, siempre a distinta altura |
 
 | Oleada (bloque · Z) | Patrón | Oleada (bloque · Z) | Patrón |
 |---|---|---|---|
@@ -66,7 +67,7 @@ Los Scouts dejan de cruzarse a la misma altura, porque al juntarse en el centro 
 | 07 · 64 | Dos horizontales y una diagonal | 14 · 115 | Persecución |
 | 08 · 118 | Tres alturas | 15 · 62 | Vertical y horizontal |
 | 09 · 95 | Trío mixto | 15 · 115 | Diagonales paralelas |
-| 10 · 147 | Doble vertical | 16 · 22 | Trío mixto |
+| 10 · 147 | Doble vertical | 16 · 22 | Trío vertical |
 
 **Acompañantes.** Seis ataques de Sentry o Charger llevan además un Scout, para que no estén siempre solos:
 
@@ -77,7 +78,7 @@ Los Scouts dejan de cruzarse a la misma altura, porque al juntarse en el centro 
 | 11 · 65 | Segundo Charger | Diagonal |
 | 12 · 40 | Sentry | Diagonal |
 | 15 · 84 | Segundo Charger | Horizontal |
-| 16 · 95 | Charger, en el túnel | Vertical |
+| 16 · 95 | Charger, a la salida del túnel | Vertical |
 
 El primer Sentry (`B04`) y el primer Charger (`B06`) siguen solos para que se aprenda su ataque. El Charger de `B13`
 también, porque llega justo después del checkpoint 2.
@@ -115,7 +116,7 @@ Las Z son un punto de partida. Se pueden ajustar tras jugar si se cumplen las re
 - **Túneles.** Su pared interior está a unas 6,4 u del centro. Dentro solo se usan Sentry, Charger y Scouts verticales, que
   no salen de X ±3. Las compuertas van fuera. El test lee los túneles (`gallery`) del decorado enlazado en `SampleScene`, así que avisa si A los mueve. `B07`
   queda fuera de esta regla porque ya se ha jugado en su posición actual. Se revisará en imágenes.
-- **Anillos de `Foundry`.** Los Scouts de `B05` y `B15` evitan los anillos de Z 47 y 109.
+- **Anillos de `Foundry`.** Los Scouts de `B05` evitan los anillos de Z 47 y 109.
 - **Reaparición.** En `B13` no aparece nada hasta 35 u después del arco, es decir, 3,5 s, como en `B07`.
 - **Entrada a la arena.** `RunController` borra los enemigos vivos en Z 2400. Todos los de `B16` deben haber quedado atrás
   antes de ese punto.
@@ -145,6 +146,12 @@ El usuario completó una partida en 4:30. A petición suya:
   (`Deck`) en ese punto, la torreta se apoya en ella y no hay plataforma.
 - **Warden.** Vida de 1100 a 1800. En furia hace dos ataques seguidos, abanico y ráfaga, cada uno con su aviso, antes de
   abrir las placas. Tras una segunda partida de 4:41, el núcleo queda expuesto 1,7 s en lugar de 2,5 s.
+
+## Integración de 8A (2026-12-16)
+
+- **`B16`.** El decorado `Approach` abre con un túnel entre Z 20 y 70. Los tres Scouts de Z 22 pasan a ser verticales,
+  porque dos de ellos cruzaban a 0,4 u de la pared.
+- **`LabOrbital`.** Se regenera con los 16 decorados de 8A y la cámara del reactor.
 
 ## Queda a criterio de quien implementa
 
