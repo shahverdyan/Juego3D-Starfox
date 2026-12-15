@@ -26,7 +26,7 @@ public class RouteRulesTests
     public void BuildOnce()
     {
         EncounterBuilder.BuildAll(false);
-        InGameRoute(creator =>
+        InRoute(SampleScene, creator =>
         {
             SerializedProperty slots = new SerializedObject(creator).FindProperty("blocks");
             route = Enumerable.Range(0, creator.Count).Select(i => Numbers.Contains(i + 1)
@@ -36,9 +36,9 @@ public class RouteRulesTests
         });
     }
 
-    static void InGameRoute(System.Action<TileCreator> read)
+    static void InRoute(string path, System.Action<TileCreator> read)
     {
-        var scene = EditorSceneManager.OpenPreviewScene(SampleScene);
+        var scene = EditorSceneManager.OpenPreviewScene(path);
         try { read(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TileCreator>(true)).Single()); }
         finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
@@ -82,12 +82,54 @@ public class RouteRulesTests
     [TestCase(10, 3, 0, 1)]
     [TestCase(11, 5, 0, 2)]
     [TestCase(12, 3, 2, 0)]
+    [TestCase(13, 2, 0, 1)]
+    [TestCase(14, 2, 2, 0)]
+    [TestCase(15, 5, 1, 2)]
+    [TestCase(16, 4, 1, 1)]
     public void HasItsPlannedEnemies(int number, int scouts, int sentries, int chargers)
     {
         EnemyBehaviour.Mode[] kinds = Waves(LoadPrefab(EncounterBuilder.BlockPath(number)), number).SelectMany(w => w.slots).Select(Kind).ToArray();
         Assert.AreEqual(scouts, kinds.Count(k => k == EnemyBehaviour.Mode.Scout), "Scouts");
         Assert.AreEqual(sentries, kinds.Count(k => k == EnemyBehaviour.Mode.Sentry), "Sentries");
         Assert.AreEqual(chargers, kinds.Count(k => k == EnemyBehaviour.Mode.Charger), "Chargers");
+    }
+
+    [Test]
+    public void TheRouteHasSeventyEnemies()
+    {
+        var kinds = new List<EnemyBehaviour.Mode>();
+        InRoute(EncounterBuilder.LabPath, creator =>
+        {
+            SerializedProperty slots = new SerializedObject(creator).FindProperty("blocks");
+            Assert.AreEqual(16, slots.arraySize);
+            for (int i = 0; i < slots.arraySize; i++)
+            {
+                var block = (LevelBlock)slots.GetArrayElementAtIndex(i).FindPropertyRelative("block").objectReferenceValue;
+                kinds.AddRange(Waves(block.gameObject, i + 1).SelectMany(w => w.slots).Select(Kind));
+            }
+        });
+        Assert.AreEqual(50, kinds.Count(k => k == EnemyBehaviour.Mode.Scout), "Scouts");
+        Assert.AreEqual(12, kinds.Count(k => k == EnemyBehaviour.Mode.Sentry), "Sentries");
+        Assert.AreEqual(8, kinds.Count(k => k == EnemyBehaviour.Mode.Charger), "Chargers");
+    }
+
+    // Blocks 7 and 13 start on a checkpoint: the ship also reappears there, without the laser upgrade.
+    [TestCase(7)]
+    [TestCase(13)]
+    public void CheckpointsStartSafeAndGiveTheLaserBack(int number)
+    {
+        var waves = Waves(LoadPrefab(EncounterBuilder.BlockPath(number)), number);
+        Assert.GreaterOrEqual(waves[0].z - Spawn, Start(number) + 35f);
+        Assert.IsTrue(waves[0].slots.Any(s => AssetDatabase.GetAssetPath(s.drop) == Phase3BBuilder.LaserUpgradePath), "laser");
+        Assert.IsFalse(Ore(number).Concat(Gates(number)).Any(h => h < Start(number) + 35f), "hazard");
+    }
+
+    // RunController deletes whatever is alive at Z 2400, so everything must be behind the ship by then.
+    [Test]
+    public void TheArenaStartsEmpty()
+    {
+        foreach (var (z, slots) in Waves(LoadPrefab(EncounterBuilder.BlockPath(16)), 16))
+            Assert.Less(z + (slots.Any(IsScout) ? ScoutTravel + 1f : 2f), Start(17), $"wave {z - Start(16)}");
     }
 
     // B07 was played and approved with its patrol inside the gallery, so tunnels and rings are not checked there.
@@ -172,7 +214,7 @@ public class RouteRulesTests
     public static Dictionary<int, HashSet<int>> OpenLanes(string path, int origin, bool mirror)
     {
         OrbitalObstacleMotion.Settings settings = null;
-        InGameRoute(r => settings = (OrbitalObstacleMotion.Settings)new SerializedObject(r).FindProperty("obstacles").boxedValue);
+        InRoute(SampleScene, r => settings = (OrbitalObstacleMotion.Settings)new SerializedObject(r).FindProperty("obstacles").boxedValue);
         GameObject prefab = LoadPrefab(path);
         var open = new Dictionary<int, HashSet<int>>();
         if (!prefab.GetComponentInChildren<RockHazard>(true)) return open;

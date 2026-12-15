@@ -23,6 +23,7 @@ public static class EncounterBuilder
     {
         { 3, BuildB03 }, { 4, BuildB04 }, { 5, BuildB05 }, { 6, BuildB06 }, { 7, BuildB07 },
         { 8, BuildB08 }, { 9, BuildB09 }, { 10, BuildB10 }, { 11, BuildB11 }, { 12, BuildB12 },
+        { 13, BuildB13 }, { 14, BuildB14 }, { 15, BuildB15 }, { 16, BuildB16 },
     };
     public static readonly int[] Numbers = Builders.Keys.ToArray();
     public static readonly string[] GeneratedPrefabs = Numbers.Select(BlockPath).ToArray();
@@ -179,6 +180,45 @@ public static class EncounterBuilder
         BlockRoot(root);
         Phase3BBuilder.Wave(root, 40f, Sentry(2.8f, -1.8f), Scout(-3.2f, -0.5f, 2.4f));
         Phase3BBuilder.Wave(root, 95f, Sentry(-2.8f, -1.8f), Scout(3.2f, 1.6f, prize: Phase3BBuilder.SupplyRingPath), Scout(-3.4f, -1.2f));
+    }
+
+    // Starts on checkpoint 2, with the same calm as block 7. The Charger in the tunnel brings the laser back.
+    static void BuildB13(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 70f, Charger(0f, 0f, Phase3BBuilder.LaserUpgradePath));
+        Phase3BBuilder.Wave(root, 124f, Scout(-3.2f, -1.9f, 1.6f), Scout(3.4f, 1.6f));
+    }
+
+    // Broken plant: every row of ore is behind the ship before the next Sentry appears.
+    static void BuildB14(GameObject root)
+    {
+        BlockRoot(root);
+        OreRow(root, 0, 25f, -1f);
+        OreRow(root, 1, 45f, 1f);
+        Phase3BBuilder.Wave(root, 75f, Sentry(2.8f, -1.8f));
+        OreRow(root, 2, 84f, -1f);
+        Phase3BBuilder.Wave(root, 115f, Sentry(-2.8f, -1.8f), Scout(3f, -1.2f), Scout(6.5f, 1f));
+    }
+
+    // Emergency lights: the difficulty peak, staggered so that two charges never overlap.
+    static void BuildB15(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 30f, Charger(0f, 0f));
+        Phase3BBuilder.Wave(root, 62f, Sentry(2.8f, -1.8f), Scout(3f, -2f, 4f, holdSide: true), Scout(-3.2f, -1.7f));
+        Phase3BBuilder.Wave(root, 84f, Charger(-2f, 0f), Scout(3.2f, 1.7f));
+        Phase3BBuilder.Wave(root, 115f, Scout(3.2f, -2.1f, 2.2f), Scout(3.4f, -0.1f, 2.2f));
+    }
+
+    // Last stretch: everything ends well before the arena, which deletes whatever is still alive.
+    static void BuildB16(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 22f, Scout(3.2f, -1.9f), Scout(-3.2f, 1.9f, -1.3f), Scout(-3f, -2.1f, 3.4f, holdSide: true));
+        Phase3BBuilder.Wave(root, 70f, Sentry(2.8f, -1.8f));
+        Phase3BBuilder.Wave(root, 95f, Charger(0f, 0f, Phase3BBuilder.SupplyRingPath), Scout(-3f, 1.9f, -3.8f, holdSide: true));
+        Gate(root, false, 130f);
     }
 
     // ---------- LabOrbital ----------

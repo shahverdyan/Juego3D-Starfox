@@ -2440,16 +2440,16 @@ MonoBehaviour:
   - block: {fileID: 619799371058489516, guid: 8b6c448a9e3c9984d8b66dedd8a91725, type: 3}
     mirror: 0
     scenery: {fileID: 310649350224293216, guid: 37d10d2f371f4fe4ab1ada87bde4be04, type: 3}
-  - block: {fileID: 9062854928496588801, guid: 4351ed6491ab6a245859de61e57a930f, type: 3}
+  - block: {fileID: 9022514727400840774, guid: 2c4a66a6d3a159a46875720d9d3575da, type: 3}
     mirror: 0
     scenery: {fileID: 7914568945787301659, guid: 48c4679866b338145b1f02945e592e5a, type: 3}
-  - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
-    mirror: 1
+  - block: {fileID: 5412090356360861555, guid: 3efce2c4c91fa394d8c6aaae3fcde1e0, type: 3}
+    mirror: 0
     scenery: {fileID: 7910221356490483303, guid: 2b6ace23b3e30e046ae83dfbb76cb7c1, type: 3}
-  - block: {fileID: 9062854928496588801, guid: 4351ed6491ab6a245859de61e57a930f, type: 3}
-    mirror: 1
+  - block: {fileID: 4843548973014231408, guid: cbe8090886ea2db41bf0fb570b3670fe, type: 3}
+    mirror: 0
     scenery: {fileID: 5532206045485826281, guid: 6f941db6577862a4bba5d0efb67adb1d, type: 3}
-  - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
+  - block: {fileID: 1430709782090543786, guid: ccde7bcafcc11894194fef7e99fd2d88, type: 3}
     mirror: 0
     scenery: {fileID: 7914568945787301659, guid: 48c4679866b338145b1f02945e592e5a, type: 3}
   previewDistance: 120
