@@ -70,7 +70,8 @@ public static class Phase2BBuilder
         {
             hull = Asset<Material>(HullMaterialPath),
             threat = Material("EnemyThreat", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 3f),
-            shot = Material("EnemyShotGlow", Hex("#FF6A1A"), 0f, 0.5f, Hex("#FF6A1A") * 4f),
+            // Red, and given as a linear colour: the scenery owns amber and white, and a washed-out shot reads as a lamp.
+            shot = Material("EnemyShotGlow", Color.black, 0f, 0f, Hex("#FF1428").linear * 2.2f),
         };
     }
 
@@ -127,15 +128,15 @@ public static class Phase2BBuilder
     static void BuildShot(GameObject root, Palette palette)
     {
         root.layer = EnemyShotLayer;
-        root.transform.localScale = Vector3.one * 0.35f;
+        root.transform.localScale = Vector3.one * 0.45f; // still inside the 0.25 radius that hurts
         foreach (Collider c in root.GetComponents<Collider>()) Object.DestroyImmediate(c);
         if (!root.GetComponent<MeshFilter>())
             root.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
         Get<MeshRenderer>(root).sharedMaterial = palette.shot;
 
         var trail = Get<TrailRenderer>(root);
-        trail.time = 0.12f;
-        trail.widthMultiplier = 0.3f;
+        trail.time = 0.18f;
+        trail.widthMultiplier = 0.38f;
         trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
         trail.sharedMaterial = palette.shot;
         trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -149,6 +150,7 @@ public static class Phase2BBuilder
     {
         Transform visual = Node("Visual", root.transform, Vector3.zero, EnemyLayer).transform;
         Renderer hull = Model(OrbitalModels + "Manta.fbx", "Manta", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
+        Renderer trim = Model(EncounterModels + "ScoutTrim.fbx", "Trim", visual, Vector3.zero, Vector3.zero, Vector3.one, p.hull, EnemyLayer);
         Renderer eye = Part(PrimitiveType.Sphere, "Eye", visual, new Vector3(0f, 0f, -0.644f), new Vector3(0.21f, 0.19f, 0.095f), Vector3.zero, p.threat);
         Transform muzzle = Node("Muzzle", root.transform, new Vector3(0f, 0f, -0.75f), EnemyLayer).transform;
 
@@ -158,7 +160,7 @@ public static class Phase2BBuilder
         box.center = Vector3.zero;
         box.size = new Vector3(1.4f, 0.4f, 1.3f);
 
-        SetupEnemy(root, 20, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull }, visual, new[] { muzzle }, shot);
+        SetupEnemy(root, 20, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull, trim }, visual, new[] { muzzle }, shot);
     }
 
     static void BuildCharger(GameObject root, Palette p)

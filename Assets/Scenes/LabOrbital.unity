@@ -2453,6 +2453,20 @@ MonoBehaviour:
     mirror: 0
     scenery: {fileID: 7914568945787301659, guid: 48c4679866b338145b1f02945e592e5a, type: 3}
   previewDistance: 120
+  obstacles:
+    alloy: {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
+    meteors:
+    - {fileID: 3990170677528173300, guid: 046fc653af0312d42923f8c02340ec74, type: 3}
+    - {fileID: 1342284528683972546, guid: 81ef84e72c3cc2945a72a54488825fe8, type: 3}
+    - {fileID: -2129154698794404468, guid: a0bf1ffde13e5244586d0aec222c6142, type: 3}
+    fragments:
+    - {fileID: -8921441603647809845, guid: e775a7f02e8a9d34786894db649c2cca, type: 3}
+    - {fileID: -4461058584127975482, guid: 69e6aa66825de9b41bdd426db48bffe2, type: 3}
+    - {fileID: -9166425938832131560, guid: ca9dfa154b698d949894ff702b843e7a, type: 3}
+    shutter: {fileID: -7929316302102348623, guid: daa18ffb376410746a4373141ad83255, type: 3}
+    drift: 1
+    gateTravel: 1.55
+    gatePeriod: 46
 --- !u!4 &251724481
 Transform:
   m_ObjectHideFlags: 0

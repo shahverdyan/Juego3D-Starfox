@@ -48,6 +48,7 @@ public static class EncounterBuilder
     }
 
     // Open canyon: four rows of ore, each closing one side, then a Scout pair once the way is clear.
+    // The inner rock is the one that the route sweeps across the centre, so it is the smallest.
     static void BuildB03(GameObject root)
     {
         BlockRoot(root);
@@ -57,7 +58,7 @@ public static class EncounterBuilder
             float side = i % 2 == 0 ? -1f : 1f;
             Phase3BBuilder.Ore(root, $"Ore{i}A", i, new Vector3(side * 3f, 1.5f, rows[i]), 1.5f);
             Phase3BBuilder.Ore(root, $"Ore{i}B", i + 1, new Vector3(side * 3.1f, -1.4f, rows[i] + 1f), 1.45f);
-            Phase3BBuilder.Ore(root, $"Ore{i}C", i, new Vector3(side * 0.9f, 0.4f * (i - 1.5f), rows[i] - 1f), 1.25f);
+            Phase3BBuilder.Ore(root, $"Ore{i}C", i, new Vector3(side * 0.9f, 0.4f * (i - 1.5f), rows[i] - 1f), 1.1f);
         }
         EnemyHealth scout = Phase3BBuilder.Enemy(Phase2BBuilder.ScoutPath);
         Phase3BBuilder.Wave(root, 122f, (scout, new Vector2(-3.2f, 1.3f), null), (scout, new Vector2(3f, -1.1f), null));

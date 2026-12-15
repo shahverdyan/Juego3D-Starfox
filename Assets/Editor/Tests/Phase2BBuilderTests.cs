@@ -90,6 +90,44 @@ public class Phase2BBuilderTests
         Assert.IsNotNull(shot.GetComponent<EnemyShot>());
     }
 
+    // The scenery is blue, cyan, amber and white. A shot or the boss core must stay red or orange on screen: too much
+    // green and blue in a bright emission tonemaps to the pale yellow of a lamp.
+    [TestCase("EnemyShotGlow", 0.1f)]
+    [TestCase("BossCore", 0.15f)]
+    public void ThreatGlow_StaysSaturated(string material, float maxGreen)
+    {
+        string path = AssetDatabase.FindAssets($"{material} t:Material").Select(AssetDatabase.GUIDToAssetPath)
+            .Single(p => Path.GetFileNameWithoutExtension(p) == material);
+        Color glow = AssetDatabase.LoadAssetAtPath<Material>(path).GetColor("_EmissionColor");
+        Assert.GreaterOrEqual(glow.r, 2f);
+        Assert.Less(glow.g / glow.r, maxGreen);
+        Assert.Less(glow.b / glow.r, 0.1f);
+    }
+
+    // Dark hulls get lost against a dark tunnel: each flying enemy shows lit edges to the pilot.
+    [TestCase(Phase2BBuilder.ScoutPath)]
+    [TestCase(Phase2BBuilder.ChargerPath)]
+    public void FlyingEnemies_ShowLitEdgesFromTheFront(string path)
+    {
+        GameObject prefab = LoadPrefab(path);
+        float lit = 0f;
+        foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = filter.sharedMesh;
+            if (mesh.colors.Length == 0) continue; // the eye is a plain sphere
+            Vector3[] at = mesh.vertices.Select(v => prefab.transform.InverseTransformPoint(filter.transform.TransformPoint(v))).ToArray();
+            int[] t = mesh.triangles;
+            float flip = filter.transform.lossyScale.x < 0f ? -1f : 1f;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                if (mesh.uv[t[i]].y < 0.5f) continue;
+                float facing = -0.5f * flip * Vector3.Cross(at[t[i + 1]] - at[t[i]], at[t[i + 2]] - at[t[i]]).z;
+                if (facing > 0f) lit += facing;
+            }
+        }
+        Assert.Greater(lit, 0.12f, "lit area seen from the front");
+    }
+
     [Test]
     public void Builder_IsIdempotent()
     {
@@ -170,7 +208,7 @@ public class Phase2BBuilderTests
 
     // ---------- F6: orbital meshes ----------
 
-    [TestCase(Phase2BBuilder.ScoutPath, "Manta")]
+    [TestCase(Phase2BBuilder.ScoutPath, "Manta", "ScoutTrim")]
     [TestCase(Phase2BBuilder.ChargerPath, "ChargerHull", "ChargerPincer")]
     [TestCase(Phase2BBuilder.SentryPath, "SentryBase", "SentryHead")]
     public void Enemies_UseOrbitalMeshes(string path, params string[] expected)

@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using static TestUtil;
+using Object = UnityEngine.Object;
 
 public class EncounterBuilderTests
 {
@@ -70,6 +71,56 @@ public class EncounterBuilderTests
             Assert.AreNotEqual(lastSide, side, "zigzag");
             lastSide = side;
         }
+    }
+
+    // The route resizes the ore and sweeps it across the lane (OrbitalObstacleMotion): the open side must stay open
+    // all the way to the crossing, wherever B03 sits in the route and also when mirrored.
+    [TestCase(300, false)]
+    [TestCase(300, true)]
+    [TestCase(1650, false)]
+    public void B03_KeepsItsLanesWhenTheRouteMovesTheOre(int origin, bool mirror)
+    {
+        OrbitalObstacleMotion.Settings settings = RouteObstacles();
+        var ship = new GameObject("Pilot", typeof(PlayerHealth), typeof(Rigidbody));
+        ship.GetComponent<Rigidbody>().isKinematic = true;
+        var open = new Dictionary<int, HashSet<int>>();
+        try
+        {
+            for (int distance = -60; distance <= 90; distance += 2)
+            {
+                ship.transform.position = Vector3.forward * (origin + distance);
+                Physics.SyncTransforms();
+                GameObject block = Object.Instantiate(LoadPrefab(EncounterBuilder.B03Path), Vector3.forward * origin, Quaternion.identity);
+                try
+                {
+                    var player = ship.GetComponent<PlayerHealth>();
+                    block.GetComponent<LevelBlock>().Setup(player, ship.transform, mirror);
+                    OrbitalObstacleMotion.Install(block.GetComponent<LevelBlock>(), player, settings);
+                    foreach (var row in block.GetComponentsInChildren<RockHazard>().GroupBy(r => Mathf.RoundToInt((r.transform.position.z - origin) / 20f)))
+                    {
+                        var free = Enumerable.Range(-40, 81).Where(x => Enumerable.Range(-5, 11).All(y => row.All(r => Clears(r, x * 0.1f, y * ReachY / 5f))));
+                        if (open.TryGetValue(row.Key, out var lane)) lane.IntersectWith(free);
+                        else open[row.Key] = new HashSet<int>(free);
+                    }
+                }
+                finally { Object.DestroyImmediate(block); }
+            }
+        }
+        finally { Object.DestroyImmediate(ship); }
+        Assert.AreEqual(4, open.Count);
+        string widths = string.Join(", ", open.OrderBy(o => o.Key).Select(o => $"{o.Key}:{o.Value.Count}"));
+        Assert.IsTrue(open.Values.All(lane => lane.Count >= 11), "free tenths per row " + widths); // 1 u of free centre positions
+    }
+
+    static OrbitalObstacleMotion.Settings RouteObstacles()
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(SampleScene);
+        try
+        {
+            var route = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TileCreator>(true)).Single();
+            return (OrbitalObstacleMotion.Settings)new SerializedObject(route).FindProperty("obstacles").boxedValue;
+        }
+        finally { EditorSceneManager.ClosePreviewScene(scene); }
     }
 
     static bool Clears(RockHazard rock, float x, float y)

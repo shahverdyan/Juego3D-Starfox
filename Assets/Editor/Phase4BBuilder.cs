@@ -23,7 +23,7 @@ public static class Phase4BBuilder
     const string StripePath = "Assets/Materials/Level/StripeYellow.mat";
     const int EnemyLayer = Layers.Enemy, CrownBeams = 8;
     const float CrownRadius = 3.2f;
-    static readonly Color CoreGlow = Hex("#FF7A1A") * 3f;
+    static readonly Color CoreGlow = Hex("#FF5214").linear * 2.4f; // linear, or it washes out to pale yellow
 
     struct Palette { public Material hull, ivory, stripe, core, tip; }
 
@@ -62,7 +62,7 @@ public static class Phase4BBuilder
         hull = Asset<Material>(HullMaterialPath),
         ivory = Asset<Material>(IvoryPath),
         stripe = Asset<Material>(StripePath),
-        core = Material(MaterialFolder, "BossCore", Hex("#FF7A1A"), 0f, 0.6f, CoreGlow),
+        core = Material(MaterialFolder, "BossCore", Hex("#FF5214"), 0f, 0.6f, CoreGlow),
         // EnemyTelegraph drives the tips' emission at runtime; this is only the editor look.
         tip = Material(MaterialFolder, "BossCrownTip", Hex("#FF7A1A"), 0f, 0.5f, Hex("#FF7A1A") * 0.8f),
     };

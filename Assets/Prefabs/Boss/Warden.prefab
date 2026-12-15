@@ -509,7 +509,7 @@ MonoBehaviour:
   - {fileID: 6209417221523020413}
   visual: {fileID: 3718629949120458623}
   flashColor: {r: 2.5, g: 2.5, b: 2.5, a: 2.5}
-  restColor: {r: 3, g: 1.4352942, b: 0.30588236, a: 3}
+  restColor: {r: 2.4, g: 0.20250292, b: 0.016788986, a: 2.4}
   flashTime: 0.08
   joltAmplitude: 0.12
   joltTime: 0.15

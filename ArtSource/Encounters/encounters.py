@@ -77,6 +77,12 @@ def arc(start, end, inner, outer, z, depth, c):
     sweep(rings, c)
 
 
+def foil(s, sections, c):
+    """Wing stations along the span: (x, y, front z, back z, thickness)."""
+    sweep([[(s*x, y+v, z) for v, z in ((0, a), (.5*h, a+.2*(b-a)), (.5*h, b), (-.5*h, b), (-.5*h, a+.2*(b-a)))]
+           for x, y, a, b, h in sections], c)
+
+
 def finish(name):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
@@ -139,6 +145,12 @@ for s in (-1, 1):
     tube(s*.18, 0, -1.072, .05, .012, hot, 8)
 finish("SentryHead")
 
+# ---- Scout. Lit edges laid over A's Manta, so its dark delta reads against a dark tunnel.
+for s in (-1, 1):
+    foil(s, [(.19, .0, -.57, -.38, .1), (.37, .105, -.43, -.2, .12), (.65, .01, -.58, -.4, .085), (.83, -.168, -.68, -.4, .05)], hot)
+    foil(s, [(.4, .19, -.17, .04, .075), (.47, .32, -.1, .08, .05)], hot)
+finish("ScoutTrim")
+
 # ---- Charger. Ram-shaped hull, capsule radius 0.45, z -1.5 to 0.9. Eye at (0, 0.18, -0.62).
 profile([(-.74, 0, -.02, .34, .26), (-.5, 0, 0, .68, .56), (.1, 0, .02, .86, .74), (.55, 0, .01, .7, .58), (.74, 0, 0, .4, .34)], dark, .17)
 profile([(-.52, 0, .23, .34, .1), (-.2, 0, .33, .56, .17), (.2, 0, .37, .52, .15), (.5, 0, .28, .28, .1)], scarlet, .04)
@@ -147,6 +159,7 @@ tube(0, .18, -.585, .2, .13, rubber, 10)
 for s in (-1, 1):
     profile([(-.42, s*.36, -.02, .14, .34), (-.1, s*.44, 0, .18, .5), (.36, s*.4, 0, .16, .42)], dusk, .05)
     box(s*.535, .02, .05, .02, .07, .4, hot)
+    box(s*.385, -.01, -.435, .09, .32, .04, hot, .02)
     tube(s*.17, -.04, .78, .15, .14, steel, 8)
     tube(s*.17, -.04, .855, .115, .02, lamp, 8)
 for i in range(3):
@@ -157,7 +170,8 @@ finish("ChargerHull")
 profile([(.42, 0, 0, .17, .26), (.1, .09, 0, .19, .3), (-.2, .07, 0, .15, .24), (-.44, -.06, 0, .08, .14), (-.58, -.16, 0, .025, .04)], scarlet, .035)
 profile([(.4, -.055, 0, .06, .12), (.08, .0, 0, .06, .14), (-.2, -.01, 0, .05, .1), (-.42, -.1, 0, .03, .05)], rubber, .012)
 tube(.02, 0, .34, .15, .18, steel, 8)
-box(.19, 0, .06, .02, .07, .26, lamp)
+# Lit outer edge: the jaws are what closes in on the ship.
+profile([(.12, .185, 0, .05, .13), (-.2, .145, 0, .05, .12), (-.44, -.015, 0, .05, .09), (-.57, -.15, 0, .035, .05)], hot, .01)
 finish("ChargerPincer")
 
 # ---- Warden. Crown arm along +Y, centred at radius 3.2 (local y -1.2 to 1.2), cradling the warning light at 1.45.

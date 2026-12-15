@@ -1192,6 +1192,14 @@ MonoBehaviour:
     mirror: 0
     scenery: {fileID: 0}
   previewDistance: 120
+  obstacles:
+    alloy: {fileID: 0}
+    meteors: []
+    fragments: []
+    shutter: {fileID: 0}
+    drift: 1
+    gateTravel: 1.55
+    gatePeriod: 46
 --- !u!4 &251724481
 Transform:
   m_ObjectHideFlags: 0
