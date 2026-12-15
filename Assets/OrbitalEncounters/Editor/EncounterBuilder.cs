@@ -215,7 +215,8 @@ public static class EncounterBuilder
     static void BuildB16(GameObject root)
     {
         BlockRoot(root);
-        Phase3BBuilder.Wave(root, 22f, Scout(3.2f, -1.9f), Scout(-3.2f, 1.9f, -1.3f), Scout(-3f, -2.1f, 3.4f, holdSide: true));
+        Phase3BBuilder.Wave(root, 22f, Scout(-3f, -2.1f, 3.4f, holdSide: true), Scout(0f, 0.2f, 1.9f, holdSide: true),
+            Scout(3f, 2.1f, -4f, holdSide: true)); // inside the shaft (z 20 to 70): nobody crosses it
         Phase3BBuilder.Wave(root, 70f, Sentry(2.8f, -1.8f));
         Phase3BBuilder.Wave(root, 95f, Charger(0f, 0f, Phase3BBuilder.SupplyRingPath), Scout(-3f, 1.9f, -3.8f, holdSide: true));
         Gate(root, false, 130f);
