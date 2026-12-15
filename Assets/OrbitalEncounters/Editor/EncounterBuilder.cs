@@ -47,6 +47,20 @@ public static class EncounterBuilder
         Get<LevelBlock>(root);
     }
 
+    // Enemies of a wave. climb and holdSide shape a Scout's path: level by default, diagonal with a climb, and
+    // vertical when it also holds its side. prize is the path of the pickup it drops.
+    static WaveTrigger.Slot Scout(float x, float y, float climb = 0f, bool holdSide = false, string prize = null) =>
+        Foe(Phase2BBuilder.ScoutPath, x, y, prize, climb, holdSide);
+
+    static WaveTrigger.Slot Sentry(float x, float y, string prize = null) => Foe(Phase2BBuilder.SentryPath, x, y, prize);
+    static WaveTrigger.Slot Charger(float x, float y, string prize = null) => Foe(Phase2BBuilder.ChargerPath, x, y, prize);
+
+    static WaveTrigger.Slot Foe(string prefab, float x, float y, string prize, float climb = 0f, bool holdSide = false) => new WaveTrigger.Slot
+    {
+        prefab = Phase3BBuilder.Enemy(prefab), position = new Vector2(x, y), climb = climb, holdSide = holdSide,
+        drop = prize == null ? null : Phase3BBuilder.Prize(prize),
+    };
+
     // Open canyon: four rows of ore, each closing one side, then a Scout pair once the way is clear.
     // The inner rock is the one that the route sweeps across the centre, so it is the smallest.
     static void BuildB03(GameObject root)
@@ -60,8 +74,7 @@ public static class EncounterBuilder
             Phase3BBuilder.Ore(root, $"Ore{i}B", i + 1, new Vector3(side * 3.1f, -1.4f, rows[i] + 1f), 1.45f);
             Phase3BBuilder.Ore(root, $"Ore{i}C", i, new Vector3(side * 0.9f, 0.4f * (i - 1.5f), rows[i] - 1f), 1.1f);
         }
-        EnemyHealth scout = Phase3BBuilder.Enemy(Phase2BBuilder.ScoutPath);
-        Phase3BBuilder.Wave(root, 122f, (scout, new Vector2(-3.2f, 1.3f), null), (scout, new Vector2(3f, -1.1f), null));
+        Phase3BBuilder.Wave(root, 122f, Scout(-3.2f, 1.3f), Scout(3f, -1.1f));
     }
 
     // Starts on checkpoint 1. Nothing happens for 3.5 s, then a patrol brings the laser back after a lost ship.
@@ -69,9 +82,8 @@ public static class EncounterBuilder
     static void BuildB07(GameObject root)
     {
         BlockRoot(root);
-        EnemyHealth scout = Phase3BBuilder.Enemy(Phase2BBuilder.ScoutPath);
-        Phase3BBuilder.Wave(root, 64f, (scout, new Vector2(0.4f, 1.7f), Phase3BBuilder.Prize(Phase3BBuilder.LaserUpgradePath)),
-            (scout, new Vector2(-3.1f, -0.9f), null), (scout, new Vector2(3.1f, -0.9f), null));
+        Phase3BBuilder.Wave(root, 64f, Scout(0.4f, 1.7f, prize: Phase3BBuilder.LaserUpgradePath),
+            Scout(-3.1f, -1.9f), Scout(3.1f, 0.9f, -1.8f));
         Instance(Asset<GameObject>(Phase3BBuilder.GateHighPath), "Gate", root.transform, new Vector3(0f, 0f, 135f), Vector3.zero, Vector3.one);
     }
 

@@ -13,6 +13,10 @@ public class WaveTrigger : MonoBehaviour
         public EnemyHealth prefab;
         public Vector2 position;
         public Pickup drop;
+        [Tooltip("Scout only: height gained (or lost) while it flies. 0 is a level crossing.")]
+        public float climb;
+        [Tooltip("Scout only: stays on its side, so with a climb it flies straight up or down.")]
+        public bool holdSide;
     }
 
     public enum State { Waiting, Fired, Discarded }
@@ -54,8 +58,12 @@ public class WaveTrigger : MonoBehaviour
             if (!slot.prefab) continue;
             var at = new Vector3(mirror ? -slot.position.x : slot.position.x, slot.position.y, z);
             EnemyHealth enemy = Instantiate(slot.prefab, at, slot.prefab.transform.rotation, tempRoot);
+            if (enemy.TryGetComponent(out EnemyBehaviour behaviour))
+            {
+                behaviour.SetPath(slot.climb, slot.holdSide);
+                behaviour.SetShotParent(tempRoot);
+            }
             if (enemy.TryGetComponent(out IEnemyTargetReceiver receiver)) receiver.SetTarget(player.transform);
-            if (enemy.TryGetComponent(out EnemyBehaviour behaviour)) behaviour.SetShotParent(tempRoot);
             enemy.gameObject.AddComponent<PassCleanup>().Track(player.transform);
             if (slot.drop) EnemyDrop.Attach(enemy, slot.drop, tempRoot, player.transform);
             enemies.Add(enemy);

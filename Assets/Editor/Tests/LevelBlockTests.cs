@@ -83,6 +83,25 @@ public class LevelBlockTests
     }
 
     [Test]
+    public void Spawn_MirrorKeepsTheClimb()
+    {
+        GameObject prefab = Make("ScoutPrefab");
+        prefab.AddComponent<EnemyBehaviour>();
+        var (trigger, _) = Armed(60f, true, (prefab.GetComponent<EnemyHealth>(), new Vector2(-3f, -2f), null));
+        var so = new SerializedObject(trigger);
+        SerializedProperty slot = so.FindProperty("slots").GetArrayElementAtIndex(0);
+        slot.FindPropertyRelative("climb").floatValue = 4f;
+        slot.FindPropertyRelative("holdSide").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EnemyHealth enemy = trigger.Spawn()[0];
+        Assert.AreEqual(3f, enemy.transform.position.x, 1e-5f);
+        var behaviour = enemy.GetComponent<EnemyBehaviour>();
+        Assert.AreEqual(4f, GetPrivate(behaviour, "climb"));
+        Assert.AreEqual(true, GetPrivate(behaviour, "holdSide"));
+    }
+
+    [Test]
     public void Spawn_DropOnlyWhereConfigured()
     {
         var prize = Make("Prize").AddComponent<Pickup>();

@@ -12,6 +12,31 @@ public class EnemyBehaviourTests
     }
 
     [Test]
+    public void ScoutPosition_DefaultIsTheOldLevelCrossing()
+    {
+        Vector2 p = EnemyBehaviour.ScoutPosition(new Vector2(-3f, 1f), 0f, false, 6f, 0.5f);
+        Assert.AreEqual(1.5f, p.x, 1e-4f);
+        Assert.AreEqual(1f, p.y, 1e-4f);
+    }
+
+    [Test]
+    public void ScoutPosition_DiagonalEndsAcrossAtItsNewHeight()
+    {
+        Vector2 p = EnemyBehaviour.ScoutPosition(new Vector2(3f, 2f), -3f, false, 6f, 1f);
+        Assert.AreEqual(-6f, p.x, 1e-4f);
+        Assert.AreEqual(-1f, p.y, 1e-4f);
+    }
+
+    [TestCase(3f)]
+    [TestCase(0f)]
+    public void ScoutPosition_VerticalKeepsItsSide(float x)
+    {
+        Vector2 p = EnemyBehaviour.ScoutPosition(new Vector2(x, -2f), 4f, true, 6f, 1f);
+        Assert.AreEqual(x, p.x, 1e-4f);
+        Assert.AreEqual(2f, p.y, 1e-4f);
+    }
+
+    [Test]
     public void ChargeDirection_PointsAtLockedPlane()
     {
         Vector3 d = EnemyBehaviour.ChargeDirection(new Vector3(2, 1, 30), Vector2.zero, 16f);

@@ -335,7 +335,10 @@ public static class Phase3BBuilder
 
     // Enemies of one wave. Every Sentry also gets a floor: the pad belongs to the block, so it is visible from afar
     // and stays after the turret is destroyed.
-    internal static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots)
+    internal static void Wave(GameObject root, float z, params (EnemyHealth prefab, Vector2 position, Pickup drop)[] slots) =>
+        Wave(root, z, slots.Select(s => new WaveTrigger.Slot { prefab = s.prefab, position = s.position, drop = s.drop }).ToArray());
+
+    internal static void Wave(GameObject root, float z, params WaveTrigger.Slot[] slots)
     {
         GameObject node = Node($"Wave{z:0}", root.transform, new Vector3(0f, 0f, z), DefaultLayer);
         var so = new SerializedObject(Get<WaveTrigger>(node));
@@ -347,6 +350,8 @@ public static class Phase3BBuilder
             slot.FindPropertyRelative("prefab").objectReferenceValue = slots[i].prefab;
             slot.FindPropertyRelative("position").vector2Value = slots[i].position;
             slot.FindPropertyRelative("drop").objectReferenceValue = slots[i].drop;
+            slot.FindPropertyRelative("climb").floatValue = slots[i].climb;
+            slot.FindPropertyRelative("holdSide").boolValue = slots[i].holdSide;
             if (slots[i].prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry)
                 Instance(Asset<GameObject>(SentryPadPath), $"SentryPad{z:0}_{i}", root.transform,
                     new Vector3(slots[i].position.x, slots[i].position.y + SentryFoot, z), Vector3.zero, Vector3.one);

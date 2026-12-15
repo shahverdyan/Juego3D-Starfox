@@ -44,6 +44,30 @@ public class EncounterBuilderTests
         }
     }
 
+    // Two Scouts that meet are one easy target, so each keeps its own path from entry to exit.
+    [TestCase(EncounterBuilder.B03Path)]
+    [TestCase(EncounterBuilder.B07Path)]
+    public void ScoutsOfAWaveNeverBunchUp(string path)
+    {
+        foreach (WaveTrigger wave in Waves(path))
+        {
+            WaveTrigger.Slot[] scouts = wave.Slots.Where(s => s.prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Scout).ToArray();
+            foreach (WaveTrigger.Slot s in scouts)
+            {
+                Assert.LessOrEqual(Mathf.Abs(s.position.y), 2.1f + 1e-3f, $"{path} {wave.name}");
+                Assert.LessOrEqual(Mathf.Abs(s.position.y + s.climb), 2.1f + 1e-3f, $"{path} {wave.name}");
+            }
+            for (int a = 0; a < scouts.Length; a++)
+            for (int b = 0; b < a; b++)
+            for (int step = 0; step <= 100; step++)
+                Assert.GreaterOrEqual(Vector2.Distance(At(scouts[a], step / 100f), At(scouts[b], step / 100f)), 1.5f,
+                    $"{path} {wave.name}: Scouts {b} and {a} at {step}%");
+        }
+    }
+
+    static Vector2 At(WaveTrigger.Slot s, float progress) =>
+        EnemyBehaviour.ScoutPosition(s.position, s.climb, s.holdSide, 6f, progress);
+
     [Test]
     public void B03_EndsWithTwoScoutsAtDifferentHeights()
     {
