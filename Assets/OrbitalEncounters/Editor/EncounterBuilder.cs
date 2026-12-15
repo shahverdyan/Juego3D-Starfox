@@ -22,6 +22,7 @@ public static class EncounterBuilder
     static readonly SortedDictionary<int, Action<GameObject>> Builders = new SortedDictionary<int, Action<GameObject>>
     {
         { 3, BuildB03 }, { 4, BuildB04 }, { 5, BuildB05 }, { 6, BuildB06 }, { 7, BuildB07 },
+        { 8, BuildB08 }, { 9, BuildB09 }, { 10, BuildB10 }, { 11, BuildB11 }, { 12, BuildB12 },
     };
     public static readonly int[] Numbers = Builders.Keys.ToArray();
     public static readonly string[] GeneratedPrefabs = Numbers.Select(BlockPath).ToArray();
@@ -131,6 +132,53 @@ public static class EncounterBuilder
         Phase3BBuilder.Wave(root, 64f, Scout(0.4f, 1.7f, prize: Phase3BBuilder.LaserUpgradePath),
             Scout(-3.1f, -1.9f), Scout(3.1f, 0.9f, -1.8f));
         Gate(root, true, 135f, "Gate");
+    }
+
+    // Ducts and bridges: high gate, low gate, then a lone Sentry as a pause to aim.
+    static void BuildB08(GameObject root)
+    {
+        BlockRoot(root);
+        Gate(root, true, 30f);
+        Gate(root, false, 62f);
+        Phase3BBuilder.Wave(root, 92f, Sentry(2.8f, -1.8f));
+        Phase3BBuilder.Wave(root, 118f, Scout(-3f, 2f), Scout(3.4f, 0.2f), Scout(-5f, -1.6f));
+    }
+
+    // Freight yard: no obstacles, so there is always a way out of the crossfire.
+    static void BuildB09(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 50f, Sentry(-2.8f, -1.8f), Scout(3.2f, 1.5f));
+        Phase3BBuilder.Wave(root, 95f, Sentry(2.8f, -1.8f), Scout(-3.2f, 1.9f), Scout(3.2f, -1.9f, 1.3f),
+            Scout(3f, 2.1f, -3.4f, holdSide: true));
+    }
+
+    // Tunnel between two gates. The last pair waits at the exit and flies into block 11.
+    static void BuildB10(GameObject root)
+    {
+        BlockRoot(root);
+        Gate(root, false, 20f);
+        Phase3BBuilder.Wave(root, 75f, Charger(0f, 0f, Phase3BBuilder.BombCellPath), Scout(3f, -1.9f, 3.8f, holdSide: true));
+        Gate(root, true, 126f);
+        Phase3BBuilder.Wave(root, 147f, Scout(-2.8f, -2f, 4f, holdSide: true), Scout(2.8f, 2f, -4f, holdSide: true));
+    }
+
+    // City view: two charges two seconds apart, then Scouts.
+    static void BuildB11(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 45f, Charger(-2f, 1f));
+        Phase3BBuilder.Wave(root, 65f, Charger(2f, -1f), Scout(3.2f, 1.9f, -2.5f));
+        Phase3BBuilder.Wave(root, 95f, Scout(-3.2f, 2.1f, -2.2f), Scout(-3.4f, 0.1f, -2.2f));
+        Phase3BBuilder.Wave(root, 125f, Scout(-3f, -2f, 4f, holdSide: true), Scout(3.2f, -1.7f));
+    }
+
+    // Cooling towers: short fight, the shield, and a calm end before checkpoint 2.
+    static void BuildB12(GameObject root)
+    {
+        BlockRoot(root);
+        Phase3BBuilder.Wave(root, 40f, Sentry(2.8f, -1.8f), Scout(-3.2f, -0.5f, 2.4f));
+        Phase3BBuilder.Wave(root, 95f, Sentry(-2.8f, -1.8f), Scout(3.2f, 1.6f, prize: Phase3BBuilder.SupplyRingPath), Scout(-3.4f, -1.2f));
     }
 
     // ---------- LabOrbital ----------

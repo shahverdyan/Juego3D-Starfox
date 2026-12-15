@@ -77,6 +77,11 @@ public class RouteRulesTests
     [TestCase(5, 4, 1, 0)]
     [TestCase(6, 2, 0, 1)]
     [TestCase(7, 3, 0, 0)]
+    [TestCase(8, 3, 1, 0)]
+    [TestCase(9, 4, 2, 0)]
+    [TestCase(10, 3, 0, 1)]
+    [TestCase(11, 5, 0, 2)]
+    [TestCase(12, 3, 2, 0)]
     public void HasItsPlannedEnemies(int number, int scouts, int sentries, int chargers)
     {
         EnemyBehaviour.Mode[] kinds = Waves(LoadPrefab(EncounterBuilder.BlockPath(number)), number).SelectMany(w => w.slots).Select(Kind).ToArray();

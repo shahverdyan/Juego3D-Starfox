@@ -2425,20 +2425,20 @@ MonoBehaviour:
   - block: {fileID: 3367405411854978679, guid: c61d9d247b1db0b4e8057b267201ad81, type: 3}
     mirror: 0
     scenery: {fileID: 945990028373598689, guid: d229c78ead6f4db4a87feba3a259a824, type: 3}
-  - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
+  - block: {fileID: 3771346293433026678, guid: a6848a3e61f34e146a2f229043a88a61, type: 3}
     mirror: 0
     scenery: {fileID: 380817415316790982, guid: c209bb7fd59565a4397a4f9b7f57c50b, type: 3}
-  - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
-    mirror: 1
+  - block: {fileID: 6254636742943581783, guid: ea68315447e03eb4c98ed509e66d2686, type: 3}
+    mirror: 0
     scenery: {fileID: 1135286415241826114, guid: 2a947fa345639cb4b9f607cb9cc8baef, type: 3}
-  - block: {fileID: 4784977256027746260, guid: 7ac8fe0d62f5e7c488b6556d9fde23d3, type: 3}
+  - block: {fileID: 4928692310124980789, guid: 50b8c5af2d3ce70479af5c024b7a5a82, type: 3}
     mirror: 0
     scenery: {fileID: 5847878912500194117, guid: 7f5a48b8e5a20074794e9ec55e91dd1c, type: 3}
-  - block: {fileID: 7389664454861404075, guid: 8c4639a6429057245bbf0b7f2049eb0f, type: 3}
+  - block: {fileID: 2583313706944095248, guid: 0d1e71ab5988b7a4eb95030427a252b0, type: 3}
     mirror: 0
     scenery: {fileID: 1135286415241826114, guid: 2a947fa345639cb4b9f607cb9cc8baef, type: 3}
-  - block: {fileID: 7102712049459203854, guid: cd5229dd9baa71c4982f40f96bcd1dd9, type: 3}
-    mirror: 1
+  - block: {fileID: 619799371058489516, guid: 8b6c448a9e3c9984d8b66dedd8a91725, type: 3}
+    mirror: 0
     scenery: {fileID: 310649350224293216, guid: 37d10d2f371f4fe4ab1ada87bde4be04, type: 3}
   - block: {fileID: 9062854928496588801, guid: 4351ed6491ab6a245859de61e57a930f, type: 3}
     mirror: 0
