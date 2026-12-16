@@ -35,6 +35,14 @@ public class GameUI : MonoBehaviour
     float noticeStart;
     int lastShield, lastBombs;
     bool trackPickups;
+    FlightProgress flightProgress;
+
+    public void ConfigureRoute(int firstCheckpoint, int secondCheckpoint, int blocks)
+    {
+        flightProgress = new FlightProgress(hud, progress, sector.font, firstCheckpoint, secondCheckpoint, blocks);
+        // Keep pickup and checkpoint messages above the route strip.
+        ((RectTransform)notice.transform).anchoredPosition = new Vector2(0, 114);
+    }
 
     void LateUpdate()
     {
@@ -122,7 +130,7 @@ public class GameUI : MonoBehaviour
 
     public void Refresh(int lives, int laser, int shield, int bombs, float distance, BossController boss, bool playing)
     {
-        progress.fillAmount = distance;
+        flightProgress.SetPosition(distance);
         if (playing && trackPickups)
         {
             if (laser > shownLaser) Announce("LÁSER DOBLE", "Dos haces por disparo");

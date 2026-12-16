@@ -257,6 +257,10 @@ public sealed class OrbitalDistricts
         Bore(true, 50, 120);
         Mill(-1, 136, -1);
         Pipes(1, 120, 150, 2);
+        // Continue the refinery deck across checkpoint 2 up to the mouth of the reactor.
+        Deck(0, 50);
+        Pipes(-1, 0, 40, -2.6f);
+        Pipes(1, 0, 40, -2.6f);
         Save(.57f, 50, 120);
     }
 
@@ -386,10 +390,12 @@ public sealed class OrbitalDistricts
         Make("FreightYard", 732, d => d.Freight());
         Make("LightGallery", 210, d => d.Gallery());
         Make("Refinery", 825, d => d.Refinery());
-        Make("AmberIntake", 981, d => d.Intake());
+        BuildIntake();
         Make("Foundry", 409, d => d.Foundry());
         BuildFinale();
     }
+
+    public static void BuildIntake() => Make("AmberIntake", 981, d => d.Intake());
 
     public static void BuildFinale()
     {

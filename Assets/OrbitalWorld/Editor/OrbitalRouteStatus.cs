@@ -16,7 +16,7 @@ public sealed class OrbitalRouteStatus : AssetPostprocessor
     const string Begin = "<!-- ruta:inicio -->";
     const string End = "<!-- ruta:fin -->";
     static readonly string[] Zones = { "Cinturón minero", "Ciudad orbital y refinería", "Reactor" };
-    static readonly int[] Goals = { 20, 25, 19 };
+    static readonly int[] Goals = { 20, 29, 21 };
     static readonly Dictionary<string, string> Places = new()
     {
         ["LaunchDeck"] = "Pista de lanzamiento",

@@ -2,11 +2,12 @@ using UnityEngine;
 
 public class TileDestroy : MonoBehaviour
 {
-    Transform view, ship;
+    Transform view;
+    MoveShip ship;
     Collider[] obstacles;
     int remaining;
 
-    public void Track(Transform cameraTransform, Transform player)
+    public void Track(Transform cameraTransform, MoveShip player)
     {
         view = cameraTransform;
         ship = player;
@@ -23,7 +24,7 @@ public class TileDestroy : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (ship && remaining > 0) RetirePassedHazards(ship.position.z);
+        if (ship && ship.isActiveAndEnabled && remaining > 0) RetirePassedHazards(ship.RailZ);
     }
 
     public void RetirePassedHazards(float shipZ)
@@ -40,7 +41,9 @@ public class TileDestroy : MonoBehaviour
 
     void LateUpdate()
     {
-        if (view && view.position.z > transform.position.z + LevelBlock.Length + 10f)
+        // The camera and the rendered ship can both lag behind a teleport.
+        float end = transform.position.z + LevelBlock.Length;
+        if (ship && ship.isActiveAndEnabled && ship.RailZ > end && view && view.position.z > end + 10f)
             Destroy(gameObject);
     }
 }
