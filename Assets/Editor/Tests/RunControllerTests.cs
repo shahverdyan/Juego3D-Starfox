@@ -220,6 +220,36 @@ public class RunControllerTests
     }
 
     [Test]
+    public void TwinLaserKeepsCentreAimAndFitsBothRaysOnBankedScoutWings()
+    {
+        var scout = Object.Instantiate(TestUtil.LoadPrefab(Phase2BBuilder.ScoutPath));
+        try
+        {
+            var box = scout.GetComponent<BoxCollider>();
+            var gun = new SerializedObject(Find<PlayerWeapons>());
+            Vector3 offset = Vector3.right * (gun.FindProperty("muzzleSpacing").floatValue * .5f);
+            Vector3 muzzle = new Vector3(3f, -1.5f, 0f);
+            foreach (float bank in new[] { -25f, 0f, 25f })
+            {
+                scout.transform.SetPositionAndRotation(new Vector3(-2, 1, 18), Quaternion.Euler(0, 0, bank));
+                Physics.SyncTransforms();
+                Vector3 centre = box.bounds.center;
+                Assert.Less(Vector3.Distance(centre, PlayerWeapons.FitScoutAim(box, centre, offset)), .001f);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 wing = scout.transform.TransformPoint(box.center +
+                        Vector3.Scale(box.size, new Vector3(side * .48f, .45f, -.5f)));
+                    Vector3 aim = PlayerWeapons.FitScoutAim(box, wing, offset);
+                    Vector3 direction = (aim - muzzle).normalized;
+                    Assert.IsTrue(box.Raycast(new Ray(muzzle - offset, direction), out _, 65f));
+                    Assert.IsTrue(box.Raycast(new Ray(muzzle + offset, direction), out _, 65f));
+                }
+            }
+        }
+        finally { Object.DestroyImmediate(scout); }
+    }
+
+    [Test]
     public void LaserUpgradeIsCappedAndLostOnReset()
     {
         var health = TestUtil.Awake(Find<PlayerHealth>());

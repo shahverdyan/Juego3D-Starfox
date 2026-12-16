@@ -43,11 +43,35 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
     PlayerHealth health;
     AudioSource sounds;
     float nextShot, nextBomb, traceUntil, emptyUntil;
-    Vector3 beamDirection;
-    float leftLength, rightLength;
+    BeamEnd leftEnd, rightEnd;
     bool waitForRelease;
     bool hitEnemy, hitSurface;
     readonly Collider[] muzzleOverlap = new Collider[1];
+    readonly RaycastHit[] nearby = new RaycastHit[8];
+
+    // Physics returns a contact on the simulation pose. Draw that same contact on the
+    // interpolated pose for the lifetime of the flash, even as the muzzle moves.
+    struct BeamEnd
+    {
+        readonly Transform target;
+        readonly Vector3 offset;
+        Vector3 point;
+
+        public BeamEnd(Vector3 impact, Rigidbody body)
+        {
+            point = impact;
+            target = body ? body.transform : null;
+            offset = body ? Quaternion.Inverse(body.rotation) * (impact - body.position) : Vector3.zero;
+        }
+
+        public Vector3 Position()
+        {
+            // A destroyed enemy leaves the last visible contact in place.
+            if (target && target.gameObject.activeInHierarchy)
+                point = target.position + target.rotation * offset;
+            return point;
+        }
+    }
 
     void Awake()
     {
@@ -79,6 +103,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
     void ClearLaser()
     {
         LaserLevel = 1;
+        leftEnd = rightEnd = default;
         trace.enabled = secondTrace.enabled = false;
     }
 
@@ -118,26 +143,88 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
             TryLaunchBomb();
     }
 
-    Vector3 ShotDirection(float range)
+    Vector3 ShotDirection(float range, Vector3? laserOffset = null)
     {
         // Start on the ship's depth plane so passed obstacles behind the ship cannot steal the aim.
         Ray ray = aim.AimRay;
         float start = (muzzle.position.z - ray.origin.z) / ray.direction.z;
-        Vector3 point = Physics.Raycast(ray.GetPoint(start), ray.direction, out RaycastHit visible,
-            range, hitLayers, QueryTriggerInteraction.Collide) ? visible.point : aim.AimPoint;
+        var sight = new Ray(ray.GetPoint(start), ray.direction);
+        Vector3 background = aim.AimPoint;
+        bool hit = Physics.Raycast(sight, out RaycastHit visible, range, hitLayers, QueryTriggerInteraction.Collide);
+        if (!hit && laserOffset.HasValue) hit = TryRenderedScout(sight, range, ref background, out visible);
+        if (!hit) return (background - muzzle.position).normalized;
+
+        Vector3 point = visible.point;
+        if (laserOffset.HasValue && visible.collider is BoxCollider box &&
+            box.TryGetComponent<EnemyBehaviour>(out var enemy) && enemy.Kind == EnemyBehaviour.Mode.Scout)
+            point = FitScoutAim(box, point, laserOffset.Value);
         return (point - muzzle.position).normalized;
+    }
+
+    // On a miss, look for a Scout whose interpolated wing is still under the pointer.
+    // The sweep only collects candidates. The exact ray must hit the rendered box.
+    bool TryRenderedScout(Ray sight, float range, ref Vector3 background, out RaycastHit nearest)
+    {
+        nearest = default;
+        float closest = range;
+        int count = Physics.SphereCastNonAlloc(sight, .3f, nearby, range,
+            hitLayers.value & (1 << Layers.Enemy), QueryTriggerInteraction.Collide);
+        for (int i = 0; i < count; i++)
+        {
+            var candidate = nearby[i];
+            var body = candidate.rigidbody;
+            if (!body || body.interpolation == RigidbodyInterpolation.None ||
+                !candidate.collider.TryGetComponent<EnemyBehaviour>(out var enemy) ||
+                enemy.Kind != EnemyBehaviour.Mode.Scout) continue;
+
+            var model = body.transform;
+            // For a near miss, cross the pointer ray at the wing's depth. Using the
+            // distant aim plane here would fire below the pointer due to parallax.
+            float depth = Vector3.Dot(model.position - sight.origin, sight.direction);
+            if (depth > 0f && depth < closest)
+            {
+                closest = depth;
+                background = sight.GetPoint(depth);
+            }
+            Quaternion toPhysics = body.rotation * Quaternion.Inverse(model.rotation);
+            var ray = new Ray(body.position + toPhysics * (sight.origin - model.position),
+                toPhysics * sight.direction);
+            if (!candidate.collider.Raycast(ray, out var hit, range)) continue;
+            nearest = hit;
+            range = hit.distance;
+        }
+        return nearest.collider;
+    }
+
+    // Only adjust a confirmed Scout hit. Keep the parallel pair inside the banked
+    // hitbox by shifting the common aim just enough at a wing tip.
+    public static Vector3 FitScoutAim(BoxCollider box, Vector3 point, Vector3 halfSpacing)
+    {
+        var body = box.attachedRigidbody;
+        Quaternion rotation = body ? body.rotation : box.transform.rotation;
+        Vector3 centre = box.bounds.center;
+        Quaternion inverse = Quaternion.Inverse(rotation);
+        Vector3 local = inverse * (point - centre);
+        Vector3 separation = inverse * halfSpacing;
+        Vector3 halfSize = Vector3.Scale(box.size, box.transform.lossyScale) * .5f;
+        for (int i = 0; i < 3; i++)
+        {
+            float margin = Mathf.Max(0f, Mathf.Abs(halfSize[i]) - Mathf.Abs(separation[i]) - .005f);
+            local[i] = Mathf.Clamp(local[i], -margin, margin);
+        }
+        return centre + rotation * local;
     }
 
     void FireLaser()
     {
         nextShot = Time.time + 1f / shotsPerSecond;
         // Aim once from the centre. Both emitters share a direction, never a hit result.
-        beamDirection = ShotDirection(laserRange);
         bool twin = LaserLevel == 2;
         hitEnemy = hitSurface = false;
         Vector3 offset = twin ? muzzle.right * (muzzleSpacing * 0.5f) : Vector3.zero;
-        leftLength = CastBeam(muzzle.position - offset, beamDirection);
-        if (twin) rightLength = CastBeam(muzzle.position + offset, beamDirection);
+        Vector3 direction = ShotDirection(laserRange, offset);
+        leftEnd = CastBeam(muzzle.position - offset, direction);
+        if (twin) rightEnd = CastBeam(muzzle.position + offset, direction);
         DrawBeams(1f, twin);
         aim.ConfirmShot(hitEnemy, hitSurface);
         if (visuals) visuals.Kick(twin ? 0.06f : 0.04f);
@@ -148,19 +235,19 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
     void DrawBeams(float fade, bool twin)
     {
         Vector3 offset = twin ? muzzle.right * (muzzleSpacing * 0.5f) : Vector3.zero;
-        Draw(trace, muzzle.position - offset, leftLength, fade);
-        if (twin) Draw(secondTrace, muzzle.position + offset, rightLength, fade);
+        Draw(trace, muzzle.position - offset, leftEnd.Position(), fade);
+        if (twin) Draw(secondTrace, muzzle.position + offset, rightEnd.Position(), fade);
     }
 
-    void Draw(LineRenderer beam, Vector3 start, float length, float fade)
+    static void Draw(LineRenderer beam, Vector3 start, Vector3 end, float fade)
     {
         beam.enabled = fade > 0f;
         beam.widthMultiplier = fade;
         beam.SetPosition(0, start);
-        beam.SetPosition(1, start + beamDirection * length);
+        beam.SetPosition(1, end);
     }
 
-    float CastBeam(Vector3 origin, Vector3 direction)
+    BeamEnd CastBeam(Vector3 origin, Vector3 direction)
     {
         Vector3 end = origin + direction * laserRange;
         Collider obstacle = null;
@@ -175,6 +262,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
             end = hit.point;
         }
 
+        var endpoint = new BeamEnd(end, obstacle ? obstacle.attachedRigidbody : null);
         if (obstacle)
         {
             hitSurface = true;
@@ -189,7 +277,7 @@ public class PlayerWeapons : MonoBehaviour, ILaserReceiver, IBombReceiver
             if (!enemy && contactPulse)
                 contactPulse.Emit(end - direction * 0.04f, new Color(1f, 0.62f, 0.16f), shattered ? 1.65f : 0.52f, TempRoot);
         }
-        return Vector3.Distance(origin, end);
+        return endpoint;
     }
 
     void TryLaunchBomb()
