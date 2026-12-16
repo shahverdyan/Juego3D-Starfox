@@ -19,6 +19,7 @@ public class MoveShip : MonoBehaviour
     [SerializeField, Range(0f, 0.2f)] float rollBuffer = 0.1f;
 
     Rigidbody body;
+    RigidbodyInterpolation flightInterpolation;
     PlayerHealth health;
     InputAction move;
     Vector2 input, velocity;
@@ -37,11 +38,16 @@ public class MoveShip : MonoBehaviour
     void Awake()
     {
         body = GetComponent<Rigidbody>();
+        flightInterpolation = body.interpolation;
         health = GetComponent<PlayerHealth>();
         move = controls.FindAction("Player/Move", true);
     }
 
-    void OnEnable() => move.Enable();
+    void OnEnable()
+    {
+        body.interpolation = flightInterpolation;
+        move.Enable();
+    }
     void OnDisable()
     {
         move.Disable();
@@ -55,9 +61,12 @@ public class MoveShip : MonoBehaviour
         input = velocity = Vector2.zero;
         rollStart = float.NegativeInfinity;
         rollDirection = 1;
-        // Teleport both the physics body and its interpolated presentation.
-        transform.position = new Vector3(0f, 0f, z);
-        body.position = transform.position;
+        // Between physics ticks interpolation can replay the death pose over the new
+        // course. Keep the ship at the checkpoint until controls resume after the fade.
+        if (!isActiveAndEnabled) body.interpolation = RigidbodyInterpolation.None;
+        Vector3 spawn = new Vector3(0f, 0f, z);
+        body.position = spawn;
+        transform.position = spawn;
     }
 
     void Update()

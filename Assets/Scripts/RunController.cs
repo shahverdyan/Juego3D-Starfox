@@ -47,6 +47,7 @@ public class RunController : MonoBehaviour
         feedback.TempRoot = tempRoot;
         weapons.TempRoot = tempRoot;
         health.Died += OnDeath;
+        ui.ConfigureRoute(firstCheckpoint, secondCheckpoint, route.Count);
         ShowScreen(State.Menu);
     }
 
@@ -73,7 +74,10 @@ public class RunController : MonoBehaviour
             else if (keys.digit3Key.wasPressedThisFrame || keys.numpad3Key.wasPressedThisFrame) Jump(3);
         }
 
-        if (Current == State.Flight && ship.RailZ >= route.StartZ(route.Count))
+        if (Current != State.Flight) return;
+        // Crossing the rail coordinate is authoritative even if a trigger event was missed.
+        SaveCheckpoint(CheckpointAt(ship.RailZ));
+        if (ship.RailZ >= route.StartZ(route.Count))
         {
             ClearRoute(keepArena: true);
             EnterArena();
@@ -111,8 +115,12 @@ public class RunController : MonoBehaviour
     {
         if (Current != State.Flight && Current != State.Boss) return;
         Lives--;
-        StartCoroutine(Transition(LastCheckpoint, true));
+        // A hit can arrive during physics, before Update has observed a checkpoint crossing.
+        StartCoroutine(Transition(CheckpointAt(ship.RailZ), true));
     }
+
+    public int CheckpointAt(float z) => z >= route.StartZ(secondCheckpoint) ? 2 :
+        z >= route.StartZ(firstCheckpoint) ? 1 : 0;
 
     void OnVictory()
     {
@@ -188,7 +196,7 @@ public class RunController : MonoBehaviour
             return;
         }
         route.Begin(health, tempRoot, railCamera.transform, block);
-        CreateArch(1, firstCheckpoint);
+        if (destination < 2) CreateArch(1, firstCheckpoint);
         CreateArch(2, secondCheckpoint);
     }
 
@@ -209,7 +217,6 @@ public class RunController : MonoBehaviour
         var position = new Vector3(0, 0, route.StartZ(block));
         var checkpoint = Instantiate(arch, position, Quaternion.identity, route.transform);
         checkpoint.Configure(index);
-        checkpoint.Crossed += SaveCheckpoint;
     }
 
     void SaveCheckpoint(int index)

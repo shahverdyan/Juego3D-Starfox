@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**16 de diciembre · Plan vigente.** Fases 1–7 y 8A integradas en `main`. 8B está construida y jugada de principio a fin en la escena de laboratorio. Falta enlazar sus bloques en `SampleScene`. Después sigue la fase 9. Consulta el [estado del nivel por tramos](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+**16 de diciembre · Plan vigente.** Fases 1–8 integradas en `main`. En 9A, `SampleScene` incorpora los 14 encuentros de `LabOrbital` y los 16 decorados de A. Consulta el [estado del nivel por tramos y las pruebas de 9A](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
@@ -241,12 +241,15 @@ Probar 2–5 enemigos simultáneos durante el combate, intercalando respiros. Al
 
 ### Fase 9 · Integración y verificación
 
+**9A · Escena y progreso.** Abrir `Assets/Scenes/SampleScene.unity`, la única escena de la build. El indicador inferior sigue a la nave entre Inicio, CP 1, CP 2 y Warden. Con vidas disponibles se reaparece al comienzo del sector. Una muerte en la arena devuelve al CP 2. Ver las [pruebas y las tareas manuales pendientes](ESTADO_NIVEL.md#pruebas-de-9a--16-de-diciembre).
+
 El martes 15 se empieza por 6A y 6B y se solapa el modelado de 7. El miércoles 16 se completa el recorrido por sectores. Si hay que recortar, conservar las mecánicas y simplificar variantes de edificios o el cuerpo del jefe. El jueves 17, **9A** verifica cámara, rendimiento y build limpia. **9B** ajusta audio, efectos y equilibrio en otro PC. El viernes 18 queda para grabación y entrega.
 
 - [ ] Cada persona completa una partida sin atajos. Anotar tiempos muertos, peligros ilegibles y daños inesperados. Recontar las oleadas reales.
-- [ ] Comprobar 0–3, Esc, R, muerte tras cada checkpoint, victoria, derrota y dos partidas seguidas. Sin acumulación de decorado ni estelas al teletransportarse.
-- [ ] Verificar el reactor desde el bloque 16 y desde 3. Revisar 16:9 y 16:10, el Profiler en la avenida y Warden, y el arranque en Windows fuera del Editor.
-- [ ] Pasar Edit Mode tras regenerar. Confirmar que los 14 encuentros nuevos están enlazados, sin referencias perdidas, colliders invisibles ni shaders magenta.
+- [x] Probar en Play Mode los saltos 0–3, Esc, R, muerte en los tres sectores y en la arena, victoria, derrota y reinicio.
+- [x] Verificar el reactor desde el bloque 16 y desde 3. Revisar 16:9 y 16:10, el Profiler en la avenida y Warden, y el arranque en Windows fuera del Editor.
+- [x] Pasar Edit Mode tras regenerar y confirmar que los 14 encuentros nuevos están enlazados.
+- [ ] Revisar en la partida manual las estelas al teletransportarse, posibles colisiones invisibles, materiales y rendimiento de la build en el segundo PC.
 
 ## Margen y entrega
 

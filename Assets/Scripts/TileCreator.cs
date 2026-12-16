@@ -17,6 +17,7 @@ public class TileCreator : MonoBehaviour
     [SerializeField] OrbitalObstacleMotion.Settings obstacles = new();
 
     PlayerHealth player;
+    MoveShip pilot;
     Transform tempRoot, view, chamber;
     int next;
 
@@ -27,10 +28,12 @@ public class TileCreator : MonoBehaviour
     public void Begin(PlayerHealth ship, Transform temporary, Transform cameraTransform, int firstBlock)
     {
         player = ship;
+        pilot = ship.GetComponent<MoveShip>();
         tempRoot = temporary;
         view = cameraTransform;
         next = firstBlock;
-        LoadAhead();
+        // Rebuild synchronously under the fade, even if the interpolated ship has not moved yet.
+        LoadAhead(StartZ(firstBlock));
     }
 
     // The chamber is a sibling of block 16, so unloading that block leaves the skyline intact.
@@ -43,6 +46,7 @@ public class TileCreator : MonoBehaviour
     public void Clear(bool keepArena = false)
     {
         player = null;
+        pilot = null;
         if (!keepArena) chamber = null;
         ClearChildren(transform, chamber);
     }
@@ -60,12 +64,13 @@ public class TileCreator : MonoBehaviour
 
     void Update()
     {
-        if (player && !player.Destroyed) LoadAhead();
+        // Begin seeds the route during the fade. Only physical flight advances it.
+        if (pilot && pilot.isActiveAndEnabled && !player.Destroyed) LoadAhead(pilot.RailZ);
     }
 
-    void LoadAhead()
+    void LoadAhead(float z)
     {
-        float limit = player.transform.position.z + previewDistance;
+        float limit = z + previewDistance;
         while (next < Count && StartZ(next) <= limit)
         {
             Entry entry = blocks[next];
@@ -73,7 +78,7 @@ public class TileCreator : MonoBehaviour
             LevelBlock block = Instantiate(entry.block, position, Quaternion.identity, transform);
             block.Setup(player, tempRoot, entry.mirror);
             OrbitalObstacleMotion.Install(block, player, obstacles);
-            block.gameObject.AddComponent<TileDestroy>().Track(view, player.transform);
+            block.gameObject.AddComponent<TileDestroy>().Track(view, pilot);
             // Art has its own orientation and lifetime follows the encounter, even on a checkpoint jump.
             if (entry.scenery) Instantiate(entry.scenery, block.transform, false);
             next++;

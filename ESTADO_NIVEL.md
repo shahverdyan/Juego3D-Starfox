@@ -14,9 +14,9 @@
 
 <!-- ruta:inicio -->
 
-**16 tramos de 15 s** · 40 enemigos comunes · 52 meteoros peligrosos · 10 compuertas.
+**16 tramos de 15 s** · 70 enemigos comunes · 37 meteoros peligrosos · 10 compuertas.
 
-**Integración** · 16 de 16 tramos con decorado propio · 2 de 14 encuentros nuevos enlazados.
+**Integración** · 16 de 16 tramos con decorado propio · 14 de 14 encuentros nuevos enlazados.
 
 ### 1. Cinturón minero
 
@@ -25,29 +25,29 @@
 | 01 | 0–15 | Pista de lanzamiento | Construido | 4 Manta | 2 | 1 | Launch |
 | 02 | 15–30 | Anillos y galería azul | Construido | 2 Manta | 2 | 2 | Collector |
 | 03 | 30–45 | Cañón de meteoros | Construido | 2 Scout | 12 | 0 | Enlazado B03 |
-| 04 | 45–60 | Muelles de extracción | Construido | 4 Scout | 0 | 0 | Plantilla · BlockDrones |
-| 05 | 60–75 | Maquinaria minera | Construido | 2 Scout | 12 | 0 | Plantilla · BlockRocks |
-| 06 | 75–90 | Puente de acceso a la ciudad | Construido | 4 Scout | 0 | 0 | Plantilla · BlockDrones |
+| 04 | 45–60 | Muelles de extracción | Construido | 2 Sentry, 2 Scout | 3 | 0 | Enlazado B04 |
+| 05 | 60–75 | Maquinaria minera | Construido | 1 Sentry, 4 Scout | 6 | 0 | Enlazado B05 |
+| 06 | 75–90 | Puente de acceso a la ciudad | Construido | 1 Charger, 2 Scout | 3 | 1 | Enlazado B06 |
 
 ### 2. Ciudad orbital y refinería · checkpoint 1
 
 | Tramo | Segundos | Escenario | Decorado A | Enemigos | Meteoros | Puertas | Encuentro B |
 |---|---|---|---|---|---:|---:|---|
 | 07 | 90–105 | Avenida orbital | Construido | 3 Scout | 0 | 1 | Enlazado B07 |
-| 08 | 105–120 | Conductos y puentes | Construido | 4 Scout | 0 | 0 | Plantilla · BlockDrones |
-| 09 | 120–135 | Plaza de carga | Construido | 1 Sentry | 0 | 2 | Plantilla · BlockGate |
-| 10 | 135–150 | Túnel de luces | Construido | 2 Scout | 12 | 0 | Plantilla · BlockRocks |
-| 11 | 150–165 | Panorámica de los observatorios | Construido | 1 Sentry | 0 | 2 | Plantilla · BlockGate |
-| 12 | 165–180 | Torres de refrigeración | Construido | 4 Scout | 0 | 0 | Plantilla · BlockDrones |
+| 08 | 105–120 | Conductos y puentes | Construido | 1 Sentry, 3 Scout | 0 | 2 | Enlazado B08 |
+| 09 | 120–135 | Plaza de carga | Construido | 2 Sentry, 4 Scout | 0 | 0 | Enlazado B09 |
+| 10 | 135–150 | Túnel de luces | Construido | 1 Charger, 3 Scout | 0 | 2 | Enlazado B10 |
+| 11 | 150–165 | Panorámica de los observatorios | Construido | 2 Charger, 5 Scout | 0 | 0 | Enlazado B11 |
+| 12 | 165–180 | Torres de refrigeración | Construido | 2 Sentry, 3 Scout | 0 | 0 | Enlazado B12 |
 
 ### 3. Reactor · checkpoint 2
 
 | Tramo | Segundos | Escenario | Decorado A | Enemigos | Meteoros | Puertas | Encuentro B |
 |---|---|---|---|---|---:|---:|---|
-| 13 | 180–195 | Colector ámbar | Construido | 1 Charger, 1 Scout | 0 | 0 | Plantilla · BlockCharge |
-| 14 | 195–210 | Instalación averiada | Construido | 1 Sentry | 0 | 2 | Plantilla · BlockGate |
-| 15 | 210–225 | Corredor de emergencia | Construido | 1 Charger, 1 Scout | 0 | 0 | Plantilla · BlockCharge |
-| 16 | 225–240 | Entrada al reactor | Construido | 2 Scout | 12 | 0 | Plantilla · BlockRocks |
+| 13 | 180–195 | Colector ámbar | Construido | 1 Charger, 2 Scout | 0 | 0 | Enlazado B13 |
+| 14 | 195–210 | Instalación averiada | Construido | 2 Sentry, 2 Scout | 9 | 0 | Enlazado B14 |
+| 15 | 210–225 | Corredor de emergencia | Construido | 2 Charger, 1 Sentry, 5 Scout | 0 | 0 | Enlazado B15 |
+| 16 | 225–240 | Entrada al reactor | Construido | 4 Scout, 1 Sentry, 1 Charger | 0 | 1 | Enlazado B16 |
 
 **Arena desde el segundo 240** · Construida (ReactorChamber) · Warden.
 
@@ -55,19 +55,19 @@
 
 | Zona | Actuales | Objetivo 8B | Faltan |
 |---|---:|---:|---:|
-| Cinturón minero | 18 | 20 | 2 |
-| Ciudad orbital y refinería | 15 | 25 | 10 |
-| Reactor | 7 | 19 | 12 |
-| **Total** | **40** | **64** | **24** |
+| Cinturón minero | 20 | 20 | 0 |
+| Ciudad orbital y refinería | 29 | 29 | 0 |
+| Reactor | 21 | 21 | 0 |
+| **Total** | **70** | **70** | **0** |
 
 <!-- ruta:fin -->
 
 ## Revisión de la entrega
 
 - **6A, 7A, 6B y 7B** integradas en main hasta la PR #12. B03 sustituye BlockRocks y B07 sustituye BlockGate. Los dos conservan el entorno de A. La patrulla de B07 tiene el premio de láser. El láser que antes daba la plantilla del 03 ya no está en ese tramo.
-- **8A** integrada en main (PR #13). Hay un escenario por tramo y una cámara independiente para el jefe. La revisión de dificultad queda abierta hasta enlazar 8B.
-- **8B** en la rama `codex/f8b-recorrido`, con los encuentros 04–06 y 08–16 construidos y comprobados con los decorados de 8A. Falta enlazarlos en la escena con *Tools → Brecha → Link available orbital encounters*. Hasta entonces, las tablas de arriba siguen contando las plantillas. El recorrido pasa a 70 enemigos (20, 29 y 21 por sector), seis más que el objetivo de 64. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
-- **9** pendiente de la integración completa, el perfilado y la prueba en ejecutable.
+- **8A** integrada en main (PR #13). Hay un escenario por tramo y una cámara independiente para el jefe.
+- **8B** integrada en main (PR #14). Los 14 encuentros están enlazados en la escena de juego de 9A. El recorrido tiene 50 Scouts, 12 Sentry y 8 Charger. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
+- **9A** en `codex/f9a-integracion`. Se usa `SampleScene` para jugar y compilar. El HUD, las reapariciones y el acceso al reactor se comparten con el laboratorio.
 
 | Tramos | Avance de A | Siguiente comprobación al jugar |
 |---|---|---|
@@ -76,9 +76,39 @@
 | 06–07 | Nuevo puente de entrada, avenida y B07. Puerta del segundo 103,5 superada sin daño. | Probar la recuperación del láser al destruir la patrulla tras reaparecer. |
 | 08–10 | Viaducto, plaza y galería azul | Mantener huecos legibles al salir del túnel con las oleadas de B. |
 | 11–12 | Panorámica nueva con dos observatorios y tráfico, seguida de torres de refrigeración | Vigilar contraste y tiempo de reacción del Charger previsto en 11. |
-| 13–14 | Colector y nueva instalación averiada con bobinas rotas | Verificar espacio al reaparecer en el checkpoint 2 y visibilidad de la torreta. |
+| 13–14 | Plataforma y conductos hasta el túnel de entrada al reactor. Instalación averiada con bobinas rotas. | Revisar a mano el primer Charger y el contraste de la torreta. |
 | 15–16 | Corredor de emergencia y aproximación con vista del reactor | Reservar espacio de maniobra y despejar la última entrada antes de Warden. |
 | Arena | Cámara independiente con tres turbinas en contrarrotación | Probar el combate hasta la victoria y verificar que se leen los ataques en modo furia. |
+
+## Pruebas de 9A · 16 de diciembre
+
+Se regeneraron los encuentros de B sin diferencias y se conectaron los doce que faltaban en la escena de juego. Al comparar ambas escenas, el contenido coincide. Pasaron las 469 pruebas de Edit Mode, incluidos los límites de los checkpoints, la posición física y visual al reaparecer y el retroceso de la barra. Las pruebas de vuelo siguientes se hicieron en `SampleScene`.
+
+| Muerte simulada | Reaparición con vidas | Posición de la barra | Decorado cargado al reaparecer |
+|---|---|---:|---|
+| Cinturón, Z 610 | Inicio · Z 0 | 0 % | LaunchDeck |
+| Refinería, Z 1312 | CP 1 · Z 900 | 37,5 % | Avenue |
+| Reactor, Z 2301 | CP 2 · Z 1800 | 75 % | AmberIntake |
+| Arena, Z 2400 | CP 2 · Z 1800 | 75 % | AmberIntake |
+
+El vuelo automático cruzó los dos arcos sin atajos. Se verificaron la posición de la cámara y el bloque activo al restaurarse el escudo, el retroceso del indicador, la entrada a la arena desde 16 y desde 3, la victoria con láser básico, la derrota al agotar vidas, el reinicio con R, los saltos 0–3 y Esc. La nave usó protección durante el vuelo entre las muertes provocadas. La dificultad queda pendiente de una partida manual.
+
+**Regresión de reaparición en Inicio, CP 1 y CP 2.** Tras una colisión lejos del último checkpoint, la interpolación podía devolver la nave y la cámara hacia el lugar de la muerte durante varios fotogramas. El juego descargaba el primer bloque recién creado y dejaba hasta 150 unidades de vuelo vacío. La primera prueba, que comprobaba el bloque al restaurar el escudo, no detectaba su desaparición posterior.
+
+El fundido mantiene la nave en el checkpoint sin interpolación hasta devolver el control. La carga, la descarga y la retirada de colisiones se guían por la posición física de la nave durante el vuelo. La plataforma de CP 2 se conserva hasta la entrada del túnel.
+
+Se repitieron 12 muertes por colisión en `SampleScene` con frecuencias simuladas de 30 a 360 FPS durante la transición. Antes del cambio desaparecía el bloque en 5 de 12 pruebas, incluidas las tres a 360 FPS. Después se mantuvo el bloque correcto en las 12 durante los primeros 12 segundos, sin cargas prematuras. Las capturas y los registros están en `Builds/F9A/Reaparicion/`.
+
+| Captura en el Editor | Avenida · 66 fotogramas | Warden · 159 fotogramas |
+|---|---:|---:|
+| 1280 × 720 | 6,66 ms | 6,30 ms |
+| 1280 × 800 | 4,70 ms | 5,46 ms |
+
+Tiempos medios del hilo principal medidos con ProfilerRecorder en modo batch con renderizado a textura. Son muestras de sesiones distintas. El rendimiento del ejecutable debe medirse por separado.
+
+Unity 6000.5.0f1 generó una build limpia de Windows x64 con cero errores y cero avisos. El ZIP local con la corrección de reapariciones está en `Builds/Brecha-de-Cobalto-9A-Respawn-Win64.zip` y las capturas e informes en `Builds/F9A/Reaparicion/`. Git ignora ambos destinos.
+
+**Pendiente para el equipo** · Partida manual sin ayudas en la build de Windows, revisión del rendimiento en el segundo PC y ajustes de audio, efectos y dificultad de 9B.
 
 ## Pruebas de 8A · 15 de diciembre
 

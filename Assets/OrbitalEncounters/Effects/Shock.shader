@@ -39,7 +39,7 @@ Shader "Brecha/Shock"
             {
                 float facing = abs(dot(normalize(i.normal), normalize(_WorldSpaceCameraPos - i.world)));
                 float rim = pow(max(_Rim > 0 ? 1 - facing : facing, .001), abs(_Rim));
-                float fade = _Gather > .5 ? _Age : pow(1 - _Age, 1.4);
+                float fade = _Gather > .5 ? _Age : pow(saturate(1 - _Age), 1.4);
                 return half4(_Color.rgb * (rim + _Fill) * fade * (.75 + .5 * i.roll), 1);
             }
             ENDHLSL

@@ -48,6 +48,42 @@ public class RunControllerTests
             var prefab = blocks.GetArrayElementAtIndex(i).FindPropertyRelative("block").objectReferenceValue;
             Assert.IsInstanceOf<LevelBlock>(prefab, $"Block {i}");
             Assert.IsTrue(PrefabUtility.IsPartOfPrefabAsset(prefab));
+            if (i < 2) continue;
+            Assert.AreEqual(EncounterBuilder.BlockPath(i + 1), AssetDatabase.GetAssetPath(prefab));
+            Assert.IsFalse(blocks.GetArrayElementAtIndex(i).FindPropertyRelative("mirror").boolValue);
+        }
+    }
+
+    [TestCase(0f, 0)]
+    [TestCase(899.9f, 0)]
+    [TestCase(900f, 1)]
+    [TestCase(1799.9f, 1)]
+    [TestCase(1800f, 2)]
+    [TestCase(2399.9f, 2)]
+    [TestCase(2400f, 2)]
+    public void DeathReturnsToTheLastCrossedCheckpoint(float z, int expected)
+    {
+        Assert.AreEqual(expected, Find<RunController>().CheckpointAt(z));
+    }
+
+    [Test]
+    public void RouteStripTracksBothCheckpointsAndRewindsOnRespawn()
+    {
+        var ui = new SerializedObject(Find<GameUI>());
+        var hud = (Canvas)ui.FindProperty("hud").objectReferenceValue;
+        var fill = (Image)ui.FindProperty("progress").objectReferenceValue;
+        var font = ((Text)ui.FindProperty("sector").objectReferenceValue).font;
+        var bar = new FlightProgress(hud, fill, font, 6, 12, 16);
+        var track = (RectTransform)fill.transform.parent;
+        var marker = (RectTransform)track.Find("Pilot");
+        foreach (var (name, fraction) in new[] { ("INICIO", 0f), ("CP 1", .375f), ("CP 2", .75f),
+            ("WARDEN", 1f), ("CP 2", .75f), ("CP 1", .375f), ("INICIO", 0f) })
+        {
+            bar.SetPosition(fraction);
+            Assert.AreEqual(fraction * track.rect.width, fill.rectTransform.rect.width, .01f);
+            Assert.AreEqual(fraction, ((RectTransform)track.Find(name)).anchorMin.x);
+            Assert.AreEqual(fraction, marker.anchorMin.x);
+            Assert.AreEqual(fraction, marker.anchorMax.x);
         }
     }
 
@@ -98,6 +134,22 @@ public class RunControllerTests
             for (int i = 0; i < actions.GetPersistentEventCount(); i++)
                 Assert.IsTrue(actions.GetPersistentTarget(i), button.name);
         }
+    }
+
+    [TestCase(824f, 0f)]
+    [TestCase(1724f, 900f)]
+    [TestCase(2364f, 1800f)]
+    public void RespawnCannotInterpolateFromThePreviousSector(float impact, float checkpoint)
+    {
+        var ship = TestUtil.Awake(Find<MoveShip>());
+        var body = ship.GetComponent<Rigidbody>();
+        ship.enabled = false;
+        body.position = Vector3.forward * impact;
+        ship.RestartAt(checkpoint, 2400f);
+
+        Assert.AreEqual(RigidbodyInterpolation.None, body.interpolation);
+        Assert.AreEqual(checkpoint, ship.RailZ);
+        Assert.AreEqual(Vector3.forward * checkpoint, ship.transform.position);
     }
 
     [Test]
