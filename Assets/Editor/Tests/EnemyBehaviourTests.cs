@@ -27,13 +27,29 @@ public class EnemyBehaviourTests
         Assert.AreEqual(-1f, p.y, 1e-4f);
     }
 
+    [TestCase(-3f)]
     [TestCase(3f)]
     [TestCase(0f)]
-    public void ScoutPosition_VerticalKeepsItsSide(float x)
+    public void ScoutPosition_TunnelWeaveStaysInItsLane(float x)
     {
         Vector2 p = EnemyBehaviour.ScoutPosition(new Vector2(x, -2f), 4f, true, 6f, 1f);
-        Assert.AreEqual(x, p.x, 1e-4f);
+        Assert.AreEqual(0.75f, Mathf.Abs(x - p.x), 1e-4f);
+        Assert.LessOrEqual(Mathf.Abs(p.x), 3f);
         Assert.AreEqual(2f, p.y, 1e-4f);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ScoutReversesAndKeepsMovingAfterLosingTheLead(bool tunnel)
+    {
+        var start = new Vector2(-3, -1);
+        Vector2 At(float seconds) => EnemyBehaviour.ScoutPosition(start, 2f, tunnel,
+            EnemyBehaviour.DefaultCrossWidth, seconds * EnemyBehaviour.ScoutLegs / 3f);
+        Assert.Greater(At(2).x, At(1).x);
+        Assert.Less(At(3).x, At(2).x);
+        Assert.Less(At(4).x, At(3).x);
+        Assert.AreEqual(start, At(4));
+        Assert.Greater(At(4.5f).x, At(4).x);
     }
 
     [Test]

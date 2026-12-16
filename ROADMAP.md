@@ -206,14 +206,14 @@ Solo A guarda la escena principal. B prueba en laboratorio. Ambos pueden reutili
 
 ### Fase 8 · Recorrido completo y densidad
 
-**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. El recorrido tiene **70 enemigos sin muertes, más Warden**, seis más que el objetivo inicial de 64 para que Sentry y Charger no ataquen siempre solos. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
+**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. Con el segundo Charger del túnel de luces añadido tras 9A, el recorrido tiene **71 enemigos sin muertes, más Warden**. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
 
 | Sector | Bloques | Scouts | Sentry | Charger | Total |
 |---|---|---:|---:|---:|---:|
 | Cinturón minero | 01–06 | 16 | 3 | 1 | 20 |
-| Ciudad orbital y refinería | 07–12 | 21 | 5 | 3 | 29 |
+| Ciudad orbital y refinería | 07–12 | 21 | 5 | 4 | 30 |
 | Reactor | 13–16 | 13 | 4 | 4 | 21 |
-| Total | 01–16 | 50 | 12 | 8 | 70 |
+| Total | 01–16 | 50 | 12 | 9 | 71 |
 
 Probar 2–5 enemigos simultáneos durante el combate, intercalando respiros. Alternar formaciones triangulares, entradas laterales, cruces diagonales, torretas en edificios, emboscadas tras túneles y embestidas escalonadas. Reservar los pasos estrechos para maniobrar. Evitar ataques inevitables, huecos que exijan Shift y daño inmediato al reaparecer. El tráfico de fondo queda fuera del recuento. Ofrecer láser recuperable tras ambos checkpoints y verificar el recorrido con láser básico.
 

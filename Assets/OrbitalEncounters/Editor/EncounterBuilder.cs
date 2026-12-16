@@ -71,13 +71,16 @@ public static class EncounterBuilder
         drop = prize == null ? null : Phase3BBuilder.Prize(prize),
     };
 
-    // Closes one side (-1 left, 1 right). The inner rock is the one that the route sweeps across the centre, so it is
-    // the smallest. index numbers the rows of a block and varies their shape.
+    // Alternate a high/low leading rock, then sweep the centre ahead of the large pair.
+    // All four leave the same outside lane open throughout their drift.
     static void OreRow(GameObject root, int index, float z, float side)
     {
-        Phase3BBuilder.Ore(root, $"Ore{index}A", index, new Vector3(side * 3f, 1.5f, z), 1.5f);
-        Phase3BBuilder.Ore(root, $"Ore{index}B", index + 1, new Vector3(side * 3.1f, -1.4f, z + 1f), 1.45f);
-        Phase3BBuilder.Ore(root, $"Ore{index}C", index, new Vector3(side * 0.9f, 0.4f * (index - 1.5f), z - 1f), 1.1f);
+        bool high = index % 2 == 0;
+        Phase3BBuilder.Ore(root, $"Ore{index}A", index, new Vector3(side * 3f, 1.72f, z), high ? 1.63f : 1.43f);
+        Phase3BBuilder.Ore(root, $"Ore{index}B", index + 1, new Vector3(side * 3.1f, -1.72f, z + 1f), high ? 1.38f : 1.64f);
+        Phase3BBuilder.Ore(root, $"Ore{index}C", index, new Vector3(side * .9f, .4f * (index - 1.5f), z - 2f), 1.1f);
+        Phase3BBuilder.Ore(root, $"Ore{index}D", index + 1, new Vector3(side * 1.1f, high ? 1.9f : -1.9f, z - 5f),
+            high ? .57f : .76f);
     }
 
     static void Gate(GameObject root, bool high, float z, string name = null) =>
@@ -100,6 +103,9 @@ public static class EncounterBuilder
         BlockRoot(root);
         Phase3BBuilder.Wave(root, 45f, Sentry(2.8f, -1.8f, Phase3BBuilder.BombCellPath));
         OreRow(root, 0, 70f, -1f);
+        // Clear the approach before the first turret comes into view at local Z 16.
+        Phase3BBuilder.Ore(root, "Ore1A", 0, new Vector3(2.35f, 1.1f, 8f), 1.26f);
+        Phase3BBuilder.Ore(root, "Ore1B", 1, new Vector3(1.12f, -1.35f, 12f), .64f);
         Phase3BBuilder.Wave(root, 105f, Sentry(-2.8f, -1.8f), Scout(-3.2f, 1.5f), Scout(3.4f, -1.3f));
     }
 
@@ -120,6 +126,8 @@ public static class EncounterBuilder
     {
         BlockRoot(root);
         OreRow(root, 0, 24f, 1f);
+        Phase3BBuilder.Ore(root, "Ore1A", 1, new Vector3(-1.12f, 1.35f, 42f), .83f);
+        Phase3BBuilder.Ore(root, "Ore1B", 0, new Vector3(-2.35f, -1.1f, 46f), 1.41f);
         Phase3BBuilder.Wave(root, 70f, Charger(0f, 0f));
         Phase3BBuilder.Wave(root, 96f, Scout(-3f, 1.4f, prize: Phase3BBuilder.SupplyRingPath), Scout(-6.5f, -0.8f));
         Gate(root, true, 140f);
@@ -160,6 +168,8 @@ public static class EncounterBuilder
         BlockRoot(root);
         Gate(root, false, 20f);
         Phase3BBuilder.Wave(root, 75f, Charger(0f, 0f, Phase3BBuilder.BombCellPath), Scout(3f, -1.9f, 3.8f, holdSide: true));
+        // A second telegraph 2.2 seconds later, with room to dodge before the exit gate.
+        Phase3BBuilder.Wave(root, 97f, Charger(-2f, 1f));
         Gate(root, true, 126f);
         Phase3BBuilder.Wave(root, 147f, Scout(-2.8f, -2f, 4f, holdSide: true), Scout(2.8f, 2f, -4f, holdSide: true));
     }

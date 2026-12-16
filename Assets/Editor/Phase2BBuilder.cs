@@ -160,7 +160,8 @@ public static class Phase2BBuilder
         box.center = Vector3.zero;
         box.size = new Vector3(1.4f, 0.4f, 1.3f);
 
-        SetupEnemy(root, 20, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull, trim }, visual, new[] { muzzle }, shot);
+        SetupEnemy(root, 50, EnemyBehaviour.Mode.Scout, 15, eye, new[] { hull, trim }, visual, new[] { muzzle }, shot);
+        Set(root.GetComponent<EnemyBehaviour>(), ("crossWidth", EnemyBehaviour.DefaultCrossWidth));
     }
 
     static void BuildCharger(GameObject root, Palette p)
@@ -179,7 +180,7 @@ public static class Phase2BBuilder
         capsule.height = 2.4f;
         capsule.center = new Vector3(0f, 0f, -0.3f);
 
-        SetupEnemy(root, 40, EnemyBehaviour.Mode.Charger, 25, eye, new[] { hull, pincerL, pincerR }, visual, new Transform[0], null,
+        SetupEnemy(root, 100, EnemyBehaviour.Mode.Charger, 25, eye, new[] { hull, pincerL, pincerR }, visual, new Transform[0], null,
             warnClipPath: ToneSynth.ChargerWarnPath);
     }
 
@@ -201,7 +202,7 @@ public static class Phase2BBuilder
         box.center = new Vector3(0f, -0.65f, -0.3f);
         box.size = new Vector3(1.2f, 2.5f, 1.7f);
 
-        SetupEnemy(root, 50, EnemyBehaviour.Mode.Sentry, 20, eye, new[] { pedestal, turret }, visual,
+        SetupEnemy(root, 125, EnemyBehaviour.Mode.Sentry, 20, eye, new[] { pedestal, turret }, visual,
             new[] { muzzleL, muzzleR }, shot, head);
         // Short first delay: a Sentry spawned 19 u ahead must still have room for a dodgeable burst.
         Set(root.GetComponent<EnemyBehaviour>(), ("firstDelay", 0.15f));

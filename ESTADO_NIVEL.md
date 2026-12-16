@@ -14,7 +14,7 @@
 
 <!-- ruta:inicio -->
 
-**16 tramos de 15 s** · 70 enemigos comunes · 37 meteoros peligrosos · 10 compuertas.
+**16 tramos de 15 s** · 71 enemigos comunes · 56 meteoros peligrosos · 10 compuertas.
 
 **Integración** · 16 de 16 tramos con decorado propio · 14 de 14 encuentros nuevos enlazados.
 
@@ -22,12 +22,12 @@
 
 | Tramo | Segundos | Escenario | Decorado A | Enemigos | Meteoros | Puertas | Encuentro B |
 |---|---|---|---|---|---:|---:|---|
-| 01 | 0–15 | Pista de lanzamiento | Construido | 4 Manta | 2 | 1 | Launch |
-| 02 | 15–30 | Anillos y galería azul | Construido | 2 Manta | 2 | 2 | Collector |
-| 03 | 30–45 | Cañón de meteoros | Construido | 2 Scout | 12 | 0 | Enlazado B03 |
-| 04 | 45–60 | Muelles de extracción | Construido | 2 Sentry, 2 Scout | 3 | 0 | Enlazado B04 |
-| 05 | 60–75 | Maquinaria minera | Construido | 1 Sentry, 4 Scout | 6 | 0 | Enlazado B05 |
-| 06 | 75–90 | Puente de acceso a la ciudad | Construido | 1 Charger, 2 Scout | 3 | 1 | Enlazado B06 |
+| 01 | 0–15 | Pista de lanzamiento | Construido | 4 Manta | 4 | 1 | Launch |
+| 02 | 15–30 | Anillos y galería azul | Construido | 2 Manta | 4 | 2 | Collector |
+| 03 | 30–45 | Cañón de meteoros | Construido | 2 Scout | 16 | 0 | Enlazado B03 |
+| 04 | 45–60 | Muelles de extracción | Construido | 2 Sentry, 2 Scout | 6 | 0 | Enlazado B04 |
+| 05 | 60–75 | Maquinaria minera | Construido | 1 Sentry, 4 Scout | 8 | 0 | Enlazado B05 |
+| 06 | 75–90 | Puente de acceso a la ciudad | Construido | 1 Charger, 2 Scout | 6 | 1 | Enlazado B06 |
 
 ### 2. Ciudad orbital y refinería · checkpoint 1
 
@@ -36,7 +36,7 @@
 | 07 | 90–105 | Avenida orbital | Construido | 3 Scout | 0 | 1 | Enlazado B07 |
 | 08 | 105–120 | Conductos y puentes | Construido | 1 Sentry, 3 Scout | 0 | 2 | Enlazado B08 |
 | 09 | 120–135 | Plaza de carga | Construido | 2 Sentry, 4 Scout | 0 | 0 | Enlazado B09 |
-| 10 | 135–150 | Túnel de luces | Construido | 1 Charger, 3 Scout | 0 | 2 | Enlazado B10 |
+| 10 | 135–150 | Túnel de luces | Construido | 2 Charger, 3 Scout | 0 | 2 | Enlazado B10 |
 | 11 | 150–165 | Panorámica de los observatorios | Construido | 2 Charger, 5 Scout | 0 | 0 | Enlazado B11 |
 | 12 | 165–180 | Torres de refrigeración | Construido | 2 Sentry, 3 Scout | 0 | 0 | Enlazado B12 |
 
@@ -45,7 +45,7 @@
 | Tramo | Segundos | Escenario | Decorado A | Enemigos | Meteoros | Puertas | Encuentro B |
 |---|---|---|---|---|---:|---:|---|
 | 13 | 180–195 | Colector ámbar | Construido | 1 Charger, 2 Scout | 0 | 0 | Enlazado B13 |
-| 14 | 195–210 | Instalación averiada | Construido | 2 Sentry, 2 Scout | 9 | 0 | Enlazado B14 |
+| 14 | 195–210 | Instalación averiada | Construido | 2 Sentry, 2 Scout | 12 | 0 | Enlazado B14 |
 | 15 | 210–225 | Corredor de emergencia | Construido | 2 Charger, 1 Sentry, 5 Scout | 0 | 0 | Enlazado B15 |
 | 16 | 225–240 | Entrada al reactor | Construido | 4 Scout, 1 Sentry, 1 Charger | 0 | 1 | Enlazado B16 |
 
@@ -56,9 +56,9 @@
 | Zona | Actuales | Objetivo 8B | Faltan |
 |---|---:|---:|---:|
 | Cinturón minero | 20 | 20 | 0 |
-| Ciudad orbital y refinería | 29 | 29 | 0 |
+| Ciudad orbital y refinería | 30 | 30 | 0 |
 | Reactor | 21 | 21 | 0 |
-| **Total** | **70** | **70** | **0** |
+| **Total** | **71** | **71** | **0** |
 
 <!-- ruta:fin -->
 
@@ -66,19 +66,30 @@
 
 - **6A, 7A, 6B y 7B** integradas en main hasta la PR #12. B03 sustituye BlockRocks y B07 sustituye BlockGate. Los dos conservan el entorno de A. La patrulla de B07 tiene el premio de láser. El láser que antes daba la plantilla del 03 ya no está en ese tramo.
 - **8A** integrada en main (PR #13). Hay un escenario por tramo y una cámara independiente para el jefe.
-- **8B** integrada en main (PR #14). Los 14 encuentros están enlazados en la escena de juego de 9A. El recorrido tiene 50 Scouts, 12 Sentry y 8 Charger. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
-- **9A** en `codex/f9a-integracion`. Se usa `SampleScene` para jugar y compilar. El HUD, las reapariciones y el acceso al reactor se comparten con el laboratorio.
+- **8B** integrada en main (PR #14). Los 14 encuentros están enlazados en la escena de juego de 9A. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
+- **9A** integrada en main (PR #15). Se usa `SampleScene` para jugar y compilar. El HUD, las reapariciones y el acceso al reactor se comparten con el laboratorio.
+- **Ajustes tras 9A** en `codex/mejoras-enemigos`. Hay 50 Scout y Manta de 50 puntos de vida, 12 Sentry de 125 y 9 Charger de 100. Warden conserva su vida. Los alados cambian de dirección cada 2 s y siguen moviéndose al ser adelantados. En pasos estrechos se desplazan 0,75 unidades dentro de su carril.
 
 | Tramos | Avance de A | Siguiente comprobación al jugar |
 |---|---|---|
 | 01–02 | Salida y galería aprobadas como referencia | Conservar el acceso al primer láser y comprobar la transición a B03. |
 | 03–05 | Cañón, muelles y maquinaria. Zigzag de B03 superado sin daño en prueba automática. | Revisar el margen de reacción al entrar al cañón y al encontrar el primer Sentry de 8B. |
 | 06–07 | Nuevo puente de entrada, avenida y B07. Puerta del segundo 103,5 superada sin daño. | Probar la recuperación del láser al destruir la patrulla tras reaparecer. |
-| 08–10 | Viaducto, plaza y galería azul | Mantener huecos legibles al salir del túnel con las oleadas de B. |
+| 08–10 | Viaducto, plaza y túnel de luces. Los Charger de B10 aparecen a los 139,6 y 141,8 s. Solo el primero lleva bomba. | En 9B comprobar con láser básico el margen para esquivar la segunda embestida y pasar la compuerta del segundo 147,6. |
 | 11–12 | Panorámica nueva con dos observatorios y tráfico, seguida de torres de refrigeración | Vigilar contraste y tiempo de reacción del Charger previsto en 11. |
 | 13–14 | Plataforma y conductos hasta el túnel de entrada al reactor. Instalación averiada con bobinas rotas. | Revisar a mano el primer Charger y el contraste de la torreta. |
 | 15–16 | Corredor de emergencia y aproximación con vista del reactor | Reservar espacio de maniobra y despejar la última entrada antes de Warden. |
 | Arena | Cámara independiente con tres turbinas en contrarrotación | Probar el combate hasta la victoria y verificar que se leen los ataques en modo furia. |
+
+## Meteoros tras 9A · 16 de diciembre
+
+Los tramos 01–06 y 14 pasan de 37 a 56 meteoros en total. El cañón alterna la altura de la primera roca de cada grupo. Los muelles y el puente tienen una pareja adicional separada del grupo principal. El tamaño visible coincide con el radio de colisión y se mantienen los 6 o 7 impactos para romper una roca.
+
+Pasaron 480 pruebas de Edit Mode. En `SampleScene` se probaron los campos desde Inicio y CP 2 con enemigos activos. Con esquivas automáticas, sin disparar ni usar Shift, hubo cero contactos con meteoros y compuertas. Los enemigos sí hicieron daño. En la prueba de control se mantuvo X en el centro y se restauró el escudo para registrar todos los contactos. Hubo 12 choques con meteoros. En 9B conviene probar a mano las transiciones entre grupos en el cañón y al entrar en los muelles.
+
+## Pruebas de enemigos tras 9A · 16 de diciembre
+
+Pasaron 473 pruebas de Edit Mode. En un vuelo automático en `SampleScene` con protección y sin disparar se registraron los 71 enemigos con la vida prevista antes de llegar a Warden. Los 50 alados invirtieron el movimiento lateral al menos dos veces y siguieron desplazándose después de los 3 s. Las dos embestidas de B10 se separaron 2,2 s. Queda por valorar la dificultad sin protección en 9B.
 
 ## Pruebas de 9A · 16 de diciembre
 

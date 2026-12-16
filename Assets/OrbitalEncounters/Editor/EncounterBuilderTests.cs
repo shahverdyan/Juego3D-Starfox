@@ -63,7 +63,7 @@ public class EncounterBuilderTests
     }
 
     static Vector2 At(WaveTrigger.Slot s, float progress) =>
-        EnemyBehaviour.ScoutPosition(s.position, s.climb, s.holdSide, 6f, progress);
+        EnemyBehaviour.ScoutPosition(s.position, s.climb, s.holdSide, EnemyBehaviour.DefaultCrossWidth, progress);
 
     [Test]
     public void B03_EndsWithTwoScoutsAtDifferentHeights()

@@ -232,9 +232,9 @@ public class Phase2BBuilderTests
     }
 
     // A new look must never change the fight.
-    [TestCase(Phase2BBuilder.ScoutPath, 20, 15)]
-    [TestCase(Phase2BBuilder.ChargerPath, 40, 25)]
-    [TestCase(Phase2BBuilder.SentryPath, 50, 20)]
+    [TestCase(Phase2BBuilder.ScoutPath, 50, 15)]
+    [TestCase(Phase2BBuilder.ChargerPath, 100, 25)]
+    [TestCase(Phase2BBuilder.SentryPath, 125, 20)]
     public void Enemies_KeepTheirNumbers(string path, int health, int contact)
     {
         GameObject prefab = LoadPrefab(path);

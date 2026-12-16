@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Three enemy patterns sharing one cycle: read the player, warn (eye + tone), attack, recover.
-// Scout crosses and fires once, Charger follows then rams, Sentry stays anchored and fires bursts.
+// Scout weaves and fires once, Charger follows then rams, Sentry stays anchored and fires bursts.
 // The player arrives through IEnemyTargetReceiver (CombatWave today, F3 waves later). Without a living
 // target nothing attacks. Death always goes through EnemyHealth, so F3 drops can listen to Died.
 [RequireComponent(typeof(EnemyHealth), typeof(Rigidbody))]
@@ -25,7 +25,10 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
 
     [Header("Scout")]
     [SerializeField, Min(1f)] float scoutHold = 18f;
-    [SerializeField, Min(0.5f)] float crossWidth = 6f;
+    public const float DefaultCrossWidth = 3.5f;
+    public const float ScoutLegs = 1.5f; // One crossing and half the return before losing the lead.
+    [SerializeField, Min(0.5f)] float crossWidth = DefaultCrossWidth;
+    [Tooltip("Seconds holding the lead. The Scout keeps weaving while the ship passes it.")]
     [SerializeField, Min(0.5f)] float crossTime = 3f;
     [SerializeField, Range(0f, 1f)] float scoutWarnAt = 0.3f;
     [SerializeField, Range(0f, 1f)] float scoutFireAt = 0.5f;
@@ -53,7 +56,7 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
     [SerializeField, Min(1)] int sentryShotDamage = 10;
     [SerializeField, Min(0f)] float minFireDistance = 6f;
 
-    enum Phase { Ready, Warning, Attacking, Done }
+    enum Phase { Ready, Warning, Attacking }
 
     Transform target;
     Rigidbody targetBody;
@@ -76,11 +79,15 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
     public static float CrossEndX(float startX, float crossWidth) =>
         Mathf.Abs(startX) < 0.1f ? crossWidth : -Mathf.Sign(startX) * crossWidth;
 
-    // Where a Scout is in the flight plane at a given point (0 to 1) of its manoeuvre.
+    // Narrow paths in tunnels weave within the assigned lane instead of crossing the walls.
+    static float TurnX(float startX, bool holdSide, float width) =>
+        holdSide ? startX - Mathf.Sign(startX) * 0.75f : CrossEndX(startX, width);
+
+    // Progress counts legs. Reverse the whole curve so diagonal pairs stay separated on return.
     public static Vector2 ScoutPosition(Vector2 start, float climb, bool holdSide, float crossWidth, float progress)
     {
-        float k = Mathf.SmoothStep(0f, 1f, progress);
-        float endX = holdSide ? start.x : CrossEndX(start.x, crossWidth);
+        float k = Mathf.SmoothStep(0f, 1f, Mathf.PingPong(progress, 1f));
+        float endX = TurnX(start.x, holdSide, crossWidth);
         return new Vector2(Mathf.Lerp(start.x, endX, k), start.y + climb * k);
     }
 
@@ -150,13 +157,14 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
 
     void TickScout(float dt)
     {
-        if (phase == Phase.Done) return; // crossed: stays in world space and the ship overtakes it.
-
-        crossProgress = Mathf.Clamp01(crossProgress + dt / crossTime);
-        Vector2 at = ScoutPosition(scoutStart, climb, holdSide, crossWidth, crossProgress);
-        body.MovePosition(new Vector3(at.x, at.y, HoldZ(scoutHold, dt)));
-        float side = holdSide ? 0f : Mathf.Sign(CrossEndX(scoutStart.x, crossWidth) - scoutStart.x);
-        body.MoveRotation(Quaternion.Euler(0f, 0f, side * scoutBank * Mathf.Sin(crossProgress * Mathf.PI)));
+        crossProgress += dt / crossTime;
+        float leg = crossProgress * ScoutLegs;
+        Vector2 at = ScoutPosition(scoutStart, climb, holdSide, crossWidth, leg);
+        float z = crossProgress <= 1f ? HoldZ(scoutHold, dt) : body.position.z;
+        body.MovePosition(new Vector3(at.x, at.y, z));
+        float span = TurnX(scoutStart.x, holdSide, crossWidth) - scoutStart.x;
+        float bank = Mathf.Clamp(span / crossWidth, -1f, 1f) * scoutBank * Mathf.Sin(leg * Mathf.PI);
+        body.MoveRotation(Quaternion.Euler(0f, 0f, bank));
 
         if (!warned && crossProgress >= scoutWarnAt && CanAttack())
         {
@@ -169,11 +177,6 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
             fired = true;
             phase = Phase.Attacking;
             if (CanAttack()) FireAt(TargetPosition, scoutShotSpeed, scoutShotDamage);
-        }
-        if (crossProgress >= 1f)
-        {
-            phase = Phase.Done;
-            body.MoveRotation(Quaternion.identity);
         }
     }
 

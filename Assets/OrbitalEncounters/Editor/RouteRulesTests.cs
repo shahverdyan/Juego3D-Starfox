@@ -80,7 +80,7 @@ public class RouteRulesTests
     [TestCase(7, 3, 0, 0)]
     [TestCase(8, 3, 1, 0)]
     [TestCase(9, 4, 2, 0)]
-    [TestCase(10, 3, 0, 1)]
+    [TestCase(10, 3, 0, 2)]
     [TestCase(11, 5, 0, 2)]
     [TestCase(12, 3, 2, 0)]
     [TestCase(13, 2, 0, 1)]
@@ -96,7 +96,7 @@ public class RouteRulesTests
     }
 
     [Test]
-    public void TheRouteHasSeventyEnemies()
+    public void TheRouteHasSeventyOneEnemies()
     {
         var kinds = new List<EnemyBehaviour.Mode>();
         InRoute(EncounterBuilder.LabPath, creator =>
@@ -111,7 +111,19 @@ public class RouteRulesTests
         });
         Assert.AreEqual(50, kinds.Count(k => k == EnemyBehaviour.Mode.Scout), "Scouts");
         Assert.AreEqual(12, kinds.Count(k => k == EnemyBehaviour.Mode.Sentry), "Sentries");
-        Assert.AreEqual(8, kinds.Count(k => k == EnemyBehaviour.Mode.Charger), "Chargers");
+        Assert.AreEqual(9, kinds.Count(k => k == EnemyBehaviour.Mode.Charger), "Chargers");
+    }
+
+    [Test]
+    public void LightGalleryChargesAreStaggeredBeforeTheExitGate()
+    {
+        var charges = Waves(10).Where(w => w.slots.Any(s => Kind(s) == EnemyBehaviour.Mode.Charger)).ToArray();
+        var tunnel = Tunnel(10);
+        Assert.AreEqual(2, charges.Length);
+        Assert.Greater(charges[0].z - Spawn, tunnel.x);
+        Assert.GreaterOrEqual(charges[1].z - charges[0].z, 20f);
+        Assert.Less(charges[1].z, tunnel.y);
+        Assert.GreaterOrEqual(Gates(10).Max() - charges[1].z, 25f);
     }
 
     // Blocks 7 and 13 start on a checkpoint: the ship also reappears there, without the laser upgrade.
@@ -172,7 +184,8 @@ public class RouteRulesTests
             float ahead = Spawn, rate = 0f;
             for (float t = 0f; t <= crossTime; t += dt)
             {
-                Vector2 at = EnemyBehaviour.ScoutPosition(scout.position, scout.climb, scout.holdSide, 6f, t / crossTime);
+                Vector2 at = EnemyBehaviour.ScoutPosition(scout.position, scout.climb, scout.holdSide,
+                    EnemyBehaviour.DefaultCrossWidth, EnemyBehaviour.ScoutLegs * t / crossTime);
                 Bounds a = Box(scout.prefab, new Vector3(at.x, at.y, shipSpeed * t + ahead - Spawn));
                 // Its planned height, and the lower one it takes when there is a road.
                 Assert.IsFalse(a.Intersects(Box(sentry.prefab, sentry.position)) ||
@@ -300,7 +313,7 @@ public class RouteRulesTests
                     var player = ship.GetComponent<PlayerHealth>();
                     block.GetComponent<LevelBlock>().Setup(player, ship.transform, mirror);
                     OrbitalObstacleMotion.Install(block.GetComponent<LevelBlock>(), player, settings);
-                    foreach (var row in block.GetComponentsInChildren<RockHazard>().GroupBy(r => r.name[3] - '0')) // Ore{row}{A, B or C}
+                    foreach (var row in block.GetComponentsInChildren<RockHazard>().GroupBy(r => r.name[3] - '0')) // Ore{row}{letter}
                     {
                         var free = Enumerable.Range(-40, 81).Where(x => Enumerable.Range(-5, 11).All(y => row.All(r => Clears(r, x * 0.1f, y * ReachY / 5f))));
                         if (open.TryGetValue(row.Key, out var lane)) lane.IntersectWith(free);
