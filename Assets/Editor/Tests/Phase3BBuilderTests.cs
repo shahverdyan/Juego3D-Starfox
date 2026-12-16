@@ -145,33 +145,28 @@ public class Phase3BBuilderTests
             }
     }
 
-    static IEnumerable<string> AllBlocks() => Templates.Concat(new[] { EncounterBuilder.B03Path, EncounterBuilder.B07Path });
+    static IEnumerable<string> AllBlocks() => Templates.Concat(EncounterBuilder.GeneratedPrefabs);
 
-    // A turret needs a floor: it stands exactly on a pad that belongs to the block and outlives it.
+    // A turret needs a floor, but one waiting in the open would give it away: the wave brings it (WaveTrigger.Spawn).
     [Test]
-    public void EverySentryStandsOnAPad([ValueSource(nameof(AllBlocks))] string path)
+    public void SentryWavesCarryTheirPadHidden([ValueSource(nameof(AllBlocks))] string path)
     {
         GameObject block = LoadPrefab(path);
-        Transform foot = LoadPrefab(Phase2BBuilder.SentryPath).transform.Find("Visual/Base");
-        float sole = -foot.GetComponent<MeshFilter>().sharedMesh.bounds.extents.y * 2f + FootTop(foot);
-        Transform[] pads = block.transform.Cast<Transform>().Where(t => t.name.StartsWith("SentryPad")).ToArray();
-        int sentries = 0;
+        Assert.IsFalse(block.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("SentryPad")), "visible before the Sentry");
         foreach (WaveTrigger wave in block.GetComponentsInChildren<WaveTrigger>(true))
-            foreach (WaveTrigger.Slot slot in wave.Slots.Where(s => s.prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry))
-            {
-                sentries++;
-                var expected = new Vector3(slot.position.x, slot.position.y + sole, wave.transform.position.z);
-                Assert.IsTrue(pads.Any(p => Vector3.Distance(p.position, expected) < 0.03f), $"{wave.name}: no floor at {expected}");
-            }
-        Assert.AreEqual(sentries, pads.Length);
-        Assert.IsTrue(pads.All(p => !p.GetComponentInChildren<Collider>()), "the floor never blocks shots");
+        {
+            bool sentry = wave.Slots.Any(s => s.prefab.GetComponent<EnemyBehaviour>().Kind == EnemyBehaviour.Mode.Sentry);
+            Assert.AreEqual(sentry ? Phase3BBuilder.SentryPadPath : "", AssetDatabase.GetAssetPath(Ref(wave, "sentryPad")), wave.name);
+        }
     }
 
-    static float FootTop(Transform foot) => foot.TransformPoint(foot.GetComponent<MeshFilter>().sharedMesh.bounds.max).y;
-
     [Test]
-    public void GateBlock_HasASentryToStand() => Assert.AreEqual(1,
-        LoadPrefab(Phase3BBuilder.BlockGatePath).transform.Cast<Transform>().Count(t => t.name.StartsWith("SentryPad")));
+    public void SentrySole_MatchesTheModel()
+    {
+        Transform foot = LoadPrefab(Phase2BBuilder.SentryPath).transform.Find("Visual/Base");
+        Assert.AreEqual(foot.TransformPoint(foot.GetComponent<MeshFilter>().sharedMesh.bounds.min).y, WaveTrigger.SentrySole, 0.03f);
+        Assert.IsEmpty(LoadPrefab(Phase3BBuilder.SentryPadPath).GetComponentsInChildren<Collider>(true), "the floor never blocks shots");
+    }
 
     // No grey rocks or old beacons left in the route.
     [Test]

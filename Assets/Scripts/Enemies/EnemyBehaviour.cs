@@ -62,7 +62,10 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
     AudioSource voice;
 
     Phase phase;
-    float timer, offsetZ, offsetVelocity, startX, endX, crossProgress, lastTargetZ;
+    float timer, offsetZ, offsetVelocity, crossProgress, lastTargetZ;
+    Vector2 scoutStart;
+    float climb;
+    bool holdSide;
     Vector2 followVelocity;
     Vector3 chargeVelocity;
     int shotsLeft, nextMuzzle;
@@ -72,6 +75,14 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
 
     public static float CrossEndX(float startX, float crossWidth) =>
         Mathf.Abs(startX) < 0.1f ? crossWidth : -Mathf.Sign(startX) * crossWidth;
+
+    // Where a Scout is in the flight plane at a given point (0 to 1) of its manoeuvre.
+    public static Vector2 ScoutPosition(Vector2 start, float climb, bool holdSide, float crossWidth, float progress)
+    {
+        float k = Mathf.SmoothStep(0f, 1f, progress);
+        float endX = holdSide ? start.x : CrossEndX(start.x, crossWidth);
+        return new Vector2(Mathf.Lerp(start.x, endX, k), start.y + climb * k);
+    }
 
     public static Vector3 ChargeDirection(Vector3 from, Vector2 lockedXY, float hold) =>
         (new Vector3(lockedXY.x, lockedXY.y, from.z - hold) - from).normalized;
@@ -89,9 +100,15 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
 
         lastTargetZ = TargetPosition.z;
         offsetZ = transform.position.z - lastTargetZ;
-        startX = transform.position.x;
-        endX = CrossEndX(startX, crossWidth);
+        scoutStart = transform.position;
         timer = mode == Mode.Sentry ? firstDelay : followTime;
+    }
+
+    // Scout only: height gained or lost during the manoeuvre, and whether it stays on its own side.
+    public void SetPath(float climb, bool holdSide)
+    {
+        this.climb = climb;
+        this.holdSide = holdSide;
     }
 
     // F3: blocks route shots under the run's temporary root so a rebuild clears them.
@@ -136,10 +153,9 @@ public class EnemyBehaviour : MonoBehaviour, IEnemyTargetReceiver
         if (phase == Phase.Done) return; // crossed: stays in world space and the ship overtakes it.
 
         crossProgress = Mathf.Clamp01(crossProgress + dt / crossTime);
-        float k = Mathf.SmoothStep(0f, 1f, crossProgress);
-        Vector3 p = new Vector3(Mathf.Lerp(startX, endX, k), body.position.y, HoldZ(scoutHold, dt));
-        body.MovePosition(p);
-        float side = Mathf.Sign(endX - startX);
+        Vector2 at = ScoutPosition(scoutStart, climb, holdSide, crossWidth, crossProgress);
+        body.MovePosition(new Vector3(at.x, at.y, HoldZ(scoutHold, dt)));
+        float side = holdSide ? 0f : Mathf.Sign(CrossEndX(scoutStart.x, crossWidth) - scoutStart.x);
         body.MoveRotation(Quaternion.Euler(0f, 0f, side * scoutBank * Mathf.Sin(crossProgress * Mathf.PI)));
 
         if (!warned && crossProgress >= scoutWarnAt && CanAttack())

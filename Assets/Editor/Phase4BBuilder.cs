@@ -126,7 +126,7 @@ public static class Phase4BBuilder
         coreCollider.center = Vector3.zero;
         coreCollider.enabled = false;
         var coreHealth = Get<EnemyHealth>(core);
-        Set(coreHealth, ("maxHealth", 1100), ("destructionEffect", null)); // BossController plays the meltdown
+        Set(coreHealth, ("maxHealth", 1800), ("destructionEffect", null)); // BossController plays the meltdown
         Set(Get<EnemyHitReaction>(core), ("flashRenderers", new Object[] { coreMesh }), ("visual", coreMesh.transform),
             ("restColor", CoreGlow));
         Set(Get<ImpactFeedback>(core), ("effect", coreSpark), ("voice", Voice(core, 0.7f)),
@@ -144,8 +144,8 @@ public static class Phase4BBuilder
         Set(Get<BossController>(root),
             ("core", coreHealth), ("coreCollider", coreCollider), ("plates", new Object[] { plateL, plateR }),
             // Tuned in playtests: closer, shorter and more frequent windows, fire while exposed.
-            ("holdZ", 26f), ("warnTime", 0.9f), ("plateTime", 0.3f), ("exposedTime", 2.5f), ("restTime", 0.4f),
-            ("pressureGap", 0.5f),
+            ("holdZ", 26f), ("warnTime", 0.9f), ("plateTime", 0.3f), ("exposedTime", 1.7f), ("restTime", 0.4f),
+            ("pressureGap", 0.5f), ("furyAttacks", 2),
             ("furyRenderers", trim),
             ("crown", crown), ("visual", visual), ("telegraph", telegraph), ("muzzles", muzzles),
             ("shotPrefab", Asset<GameObject>(Phase2BBuilder.ShotPath).GetComponent<EnemyShot>()),

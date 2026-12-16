@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**15 de diciembre · Plan vigente.** Fases 1–7 integradas en `main` hasta la PR #12. Consulta el [estado del nivel por tramos](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+**16 de diciembre · Plan vigente.** Fases 1–7 y 8A integradas en `main`. 8B está construida y jugada de principio a fin en la escena de laboratorio. Falta enlazar sus bloques en `SampleScene`. Después sigue la fase 9. Consulta el [estado del nivel por tramos](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
@@ -206,14 +206,14 @@ Solo A guarda la escena principal. B prueba en laboratorio. Ambos pueden reutili
 
 ### Fase 8 · Recorrido completo y densidad
 
-**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. Con B03 y B07 enlazados, la PR #12 parte de 40 enemigos comunes, 35 Scouts (incluidos los 6 Manta iniciales), 3 Sentry y 2 Charger. El objetivo inicial son **64 por recorrido sin muertes, más Warden**. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
+**8A** compone los 16 tramos, transiciones y la cámara del reactor. **8B** distribuye oleadas, obstáculos y recompensas. El recorrido tiene **70 enemigos sin muertes, más Warden**, seis más que el objetivo inicial de 64 para que Sentry y Charger no ataquen siempre solos. Son apariciones programadas, ajustables tras jugar. La [tabla de seguimiento](ESTADO_NIVEL.md) recoge los recuentos de la escena guardada y las comprobaciones pendientes.
 
 | Sector | Bloques | Scouts | Sentry | Charger | Total |
 |---|---|---:|---:|---:|---:|
 | Cinturón minero | 01–06 | 16 | 3 | 1 | 20 |
-| Ciudad orbital y refinería | 07–12 | 17 | 5 | 3 | 25 |
-| Reactor | 13–16 | 11 | 4 | 4 | 19 |
-| Total | 01–16 | 44 | 12 | 8 | 64 |
+| Ciudad orbital y refinería | 07–12 | 21 | 5 | 3 | 29 |
+| Reactor | 13–16 | 13 | 4 | 4 | 21 |
+| Total | 01–16 | 50 | 12 | 8 | 70 |
 
 Probar 2–5 enemigos simultáneos durante el combate, intercalando respiros. Alternar formaciones triangulares, entradas laterales, cruces diagonales, torretas en edificios, emboscadas tras túneles y embestidas escalonadas. Reservar los pasos estrechos para maniobrar. Evitar ataques inevitables, huecos que exijan Shift y daño inmediato al reaparecer. El tráfico de fondo queda fuera del recuento. Ofrecer láser recuperable tras ambos checkpoints y verificar el recorrido con láser básico.
 

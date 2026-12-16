@@ -32,14 +32,19 @@ public class RockHazard : MonoBehaviour
     public bool LaserHit(Transform temporary)
     {
         if (HitsLeft <= 0 || !sphere.enabled || !isActiveAndEnabled) return false;
-        if (--HitsLeft > 0)
-        {
-            heat ??= new MaterialPropertyBlock();
-            flash = .085f;
-            ShowHeat();
-            return false;
-        }
+        if (HitsLeft == 1) return Shatter(temporary);
+        HitsLeft--;
+        heat ??= new MaterialPropertyBlock();
+        flash = .085f;
+        ShowHeat();
+        return false;
+    }
 
+    // Breaks at once, whatever the laser had left to do: its last hit or a bomb.
+    public bool Shatter(Transform temporary)
+    {
+        if (HitsLeft <= 0 || !sphere.enabled || !isActiveAndEnabled) return false;
+        HitsLeft = 0;
         Vector3 center = sphere.bounds.center;
         float radius = sphere.bounds.extents.x;
         sphere.enabled = false;

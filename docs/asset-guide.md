@@ -94,8 +94,8 @@ The builder for these is `Assets/Editor/Phase3BBuilder.cs`, rebuilt from *Tools 
 | Pickup collected | `Assets/Audio/Level/PickupCollect.wav` | SupplyRing, LaserUpgrade, BombCell → `Pickup.collectClip` | `Phase3BBuilder.cs:152` | — |
 | Pickup with no effect (already full) | `Assets/Audio/Level/PickupNoEffect.wav` | same three → `Pickup.noEffectClip` | `Phase3BBuilder.cs:153` | — |
 | Checkpoint crossed | `Assets/Audio/Level/Checkpoint.wav` | `CheckpointArch.prefab` → `CheckpointArch.crossClip` | `Phase3BBuilder.cs:302` | — |
-| Ship hitting a rock, gate or pillar | `Assets/Audio/Level/HazardHit.wav` | GateHigh, GateLow, HazardPillar, OreHazard0/1, RockHazard6/7/11 → `ImpactFeedback.clip` | `Phase3BBuilder.cs:223` | `Phase3BBuilderTests.cs:355` |
-| Spark on that hit | `Assets/Prefabs/Level/HazardSpark.prefab` | same objects → `ImpactFeedback.effect` | the prefab is built by `Assets/Editor/FeedbackAssets.cs:15` (colour `#FFE9A8`); the effect is wired at `Phase3BBuilder.cs:222` | `Phase3BBuilderTests.cs:354`, `FeedbackAssetsTests` |
+| Ship hitting a rock, gate or pillar | `Assets/Audio/Level/HazardHit.wav` | GateHigh, GateLow, HazardPillar, OreHazard0/1, RockHazard6/7/11 → `ImpactFeedback.clip` | `Phase3BBuilder.cs:223` | `Phase3BBuilderTests.cs:350` |
+| Spark on that hit | `Assets/Prefabs/Level/HazardSpark.prefab` | same objects → `ImpactFeedback.effect` | the prefab is built by `Assets/Editor/FeedbackAssets.cs:15` (colour `#FFE9A8`); the effect is wired at `Phase3BBuilder.cs:222` | `Phase3BBuilderTests.cs:349`, `FeedbackAssetsTests` |
 | Pickup bursts (green, cyan, violet) | `Assets/Prefabs/Pickups/*Burst.prefab` | each pickup → `Pickup.burst` | `Phase3BBuilder.cs:73-75` (colour comes from the pickup material) | `Phase3BBuilderTests` (`Bursts_…`) |
 | Enemy death explosion (and its sound) | `Assets/Prefabs/Combat/TargetBreak.prefab` (its AudioSource plays `Breakup.wav`) | every enemy → `EnemyHealth.destructionEffect` | **Manual**: edit the prefab, or point `BuilderKit.TargetBreakPath` (`BuilderKit.cs`) at your own prefab | `Phase2BBuilderTests` (`TargetBreakIsUntouched`) |
 | Boss meltdown: arm blasts, unstable core, final blast | `Assets/Prefabs/Boss/WardenArmBlast.prefab`, `WardenOverload.prefab`, `WardenMeltdown.prefab` | Warden → `BossController.explosionEffect`, `overloadEffect`, `finalEffect` | `Assets/Editor/BlastBuilder.cs` (colours in `BuildAll`, sizes and times in each `Build…`) | `BlastBuilderTests` |
@@ -174,8 +174,9 @@ Add a folder at the end of that command to also get review renders. Keep each mo
 muzzles and warning lights are set in `Phase2BBuilder.cs`, `Phase3BBuilder.cs` and `Phase4BBuilder.cs`, and the tests check that they fit.
 The eyes and crown lights stay separate spheres because the code makes them pulse before an attack.
 
-Blocks `B03` and `B07` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
-Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: it puts a floor pad under every Sentry.
+Blocks `B03` to `B16` come from `Assets/OrbitalEncounters/Editor/EncounterBuilder.cs`, rebuilt from *Tools → Brecha →
+Build Phase-6B Encounters*. Add enemies to a block with `Phase3BBuilder.Wave`: a Sentry stands on the road if the
+scenery has one there, and otherwise brings a floor pad that appears with it.
 
 ## After any swap
 

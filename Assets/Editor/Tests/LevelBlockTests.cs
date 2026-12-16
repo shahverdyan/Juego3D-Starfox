@@ -83,6 +83,73 @@ public class LevelBlockTests
     }
 
     [Test]
+    public void Spawn_MirrorKeepsTheClimb()
+    {
+        GameObject prefab = Make("ScoutPrefab");
+        prefab.AddComponent<EnemyBehaviour>();
+        var (trigger, _) = Armed(60f, true, (prefab.GetComponent<EnemyHealth>(), new Vector2(-3f, -2f), null));
+        var so = new SerializedObject(trigger);
+        SerializedProperty slot = so.FindProperty("slots").GetArrayElementAtIndex(0);
+        slot.FindPropertyRelative("climb").floatValue = 4f;
+        slot.FindPropertyRelative("holdSide").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        EnemyHealth enemy = trigger.Spawn()[0];
+        Assert.AreEqual(3f, enemy.transform.position.x, 1e-5f);
+        var behaviour = enemy.GetComponent<EnemyBehaviour>();
+        Assert.AreEqual(4f, GetPrivate(behaviour, "climb"));
+        Assert.AreEqual(true, GetPrivate(behaviour, "holdSide"));
+    }
+
+    // A block at Z 0 with one Sentry wave at Z 60. The floor must not be seen before the turret.
+    (WaveTrigger trigger, Transform block) SentryWave(Vector2 position, bool mirror)
+    {
+        Transform block = Make("Block").AddComponent<LevelBlock>().transform;
+        var trigger = Make("Wave", block).AddComponent<WaveTrigger>();
+        trigger.transform.localPosition = Vector3.forward * 60f;
+        SetSlots(trigger, (LoadPrefab(Phase2BBuilder.SentryPath).GetComponent<EnemyHealth>(), position, null));
+        var so = new SerializedObject(trigger);
+        so.FindProperty("sentryPad").objectReferenceValue = LoadPrefab(Phase3BBuilder.SentryPadPath);
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PlayerHealth player = AliveShip().GetComponent<PlayerHealth>();
+        spawned.Add(player.gameObject);
+        trigger.Arm(player, Make("TempRoot").transform, mirror);
+        return (trigger, block);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Sentry_BringsItsPadWhenThereIsNoRoad(bool mirror)
+    {
+        var (trigger, block) = SentryWave(new Vector2(2.8f, -1.8f), mirror);
+        Assert.IsEmpty(block.GetComponentsInChildren<MeshRenderer>(true), "nothing gives the Sentry away");
+        Vector3 sentry = trigger.Spawn()[0].transform.position;
+        Assert.AreEqual(new Vector3(mirror ? -2.8f : 2.8f, -1.8f, 60f), sentry);
+        Transform pad = trigger.transform.GetChild(0);
+        Assert.Less(Vector3.Distance(sentry + Vector3.up * WaveTrigger.SentrySole, pad.position), 1e-3f);
+    }
+
+    [Test]
+    public void Sentry_StandsOnTheRoadWithoutAPad()
+    {
+        var (trigger, block) = SentryWave(new Vector2(2.8f, -1.8f), false);
+        Transform scenery = Make("Scenery", block).transform;
+        foreach (float z in new[] { 55f, 65f }) Make($"Deck {z}", scenery).transform.localPosition = new Vector3(0f, -4.65f, z);
+        Vector3 sentry = trigger.Spawn()[0].transform.position;
+        Assert.AreEqual(-4.65f, sentry.y + WaveTrigger.SentrySole, 1e-3f);
+        Assert.AreEqual(0, trigger.transform.childCount);
+    }
+
+    [Test]
+    public void Sentry_KeepsItsPadAtTheEndOfARoad()
+    {
+        var (trigger, block) = SentryWave(new Vector2(2.8f, -1.8f), false);
+        Make("Deck 1", Make("Scenery", block).transform).transform.localPosition = new Vector3(0f, -4.65f, 54.5f); // ends at 59.5
+        Assert.AreEqual(-1.8f, trigger.Spawn()[0].transform.position.y, 1e-3f);
+        Assert.AreEqual(1, trigger.transform.childCount);
+    }
+
+    [Test]
     public void Spawn_DropOnlyWhereConfigured()
     {
         var prize = Make("Prize").AddComponent<Pickup>();

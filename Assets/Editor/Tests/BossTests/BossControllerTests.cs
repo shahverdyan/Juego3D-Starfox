@@ -201,6 +201,26 @@ public class BossControllerTests
         Assert.AreEqual(72, boss.ShotsFired); // 3 volleys in fury
     }
 
+    // Calm: one attack per window. Fury: the wall and the burst, each with its warning, before the core opens.
+    [TestCase(false, 1)]
+    [TestCase(true, 2)]
+    public void FuryAttacksTwiceBeforeOpening(bool fury, int attacks)
+    {
+        Setup();
+        if (fury) core.TakeDamage(550, Vector3.zero);
+        for (int cycle = 0; cycle < 2; cycle++)
+        {
+            var seen = new List<State>();
+            System.Action<State> note = seen.Add;
+            boss.StateChanged += note;
+            RunUntil(State.Exposed);
+            boss.StateChanged -= note;
+            Assert.AreEqual(attacks, seen.Count(s => s == State.Warning), $"warnings, cycle {cycle}");
+            Assert.AreEqual(attacks, seen.Count(s => s == State.Attacking), $"attacks, cycle {cycle}");
+            RunUntil(State.Resting);
+        }
+    }
+
     [Test]
     public void FanIsAWallOfThreeFixedRows()
     {

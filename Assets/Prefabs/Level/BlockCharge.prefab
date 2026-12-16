@@ -100,6 +100,9 @@ MonoBehaviour:
   - prefab: {fileID: 6211188087876522899, guid: b1741bf0d9f1cd54cb8f6c8baaa8e725, type: 3}
     position: {x: 0, y: 0}
     drop: {fileID: 3773488074870835944, guid: 5339a9cf4c6ce94468006ae2c2d47c16, type: 3}
+    climb: 0
+    holdSide: 0
+  sentryPad: {fileID: 0}
   spawnDistance: 29
   minAhead: 6
 --- !u!1 &7759327964560511561
@@ -150,6 +153,9 @@ MonoBehaviour:
   - prefab: {fileID: 6477634590456344705, guid: 9da0c188d2f862b4a8e7c46ea5b68b73, type: 3}
     position: {x: -2.5, y: 0.5}
     drop: {fileID: 0}
+    climb: 0
+    holdSide: 0
+  sentryPad: {fileID: 0}
   spawnDistance: 29
   minAhead: 6
 --- !u!1001 &3073347427616312004

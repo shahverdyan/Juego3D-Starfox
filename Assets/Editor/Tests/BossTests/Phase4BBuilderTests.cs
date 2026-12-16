@@ -31,7 +31,7 @@ public class Phase4BBuilderTests
         var so = new SerializedObject(boss);
         var core = (EnemyHealth)so.FindProperty("core").objectReferenceValue;
         Assert.IsNotNull(core);
-        Assert.AreEqual(1100, new SerializedObject(core).FindProperty("maxHealth").intValue);
+        Assert.AreEqual(1800, new SerializedObject(core).FindProperty("maxHealth").intValue);
         var coreCollider = (Collider)so.FindProperty("coreCollider").objectReferenceValue;
         Assert.IsFalse(coreCollider.enabled);
         Assert.IsTrue(coreCollider.isTrigger);
@@ -58,7 +58,8 @@ public class Phase4BBuilderTests
         Assert.AreEqual(26f, so.FindProperty("holdZ").floatValue);
         Assert.AreEqual(0.9f, so.FindProperty("warnTime").floatValue, 1e-4f);
         Assert.AreEqual(0.3f, so.FindProperty("plateTime").floatValue, 1e-4f);
-        Assert.AreEqual(2.5f, so.FindProperty("exposedTime").floatValue, 1e-4f);
+        Assert.AreEqual(1.7f, so.FindProperty("exposedTime").floatValue, 1e-4f);
+        Assert.AreEqual(2, so.FindProperty("furyAttacks").intValue);
         Assert.AreEqual(0.4f, so.FindProperty("restTime").floatValue, 1e-4f);
         Assert.AreEqual(0.5f, so.FindProperty("pressureGap").floatValue, 1e-4f);
         Assert.AreEqual(9, so.FindProperty("furyRenderers").arraySize); // 8 crown stripes + rim
