@@ -166,10 +166,14 @@ public static class OrbitalPreviewBuilder
         Gate(a,86,true);
         Ore(a,0,-2.4f,1.1f,111,1.48f);
         Ore(a,1,1.95f,-1.5f,123,1.43f);
+        Ore(a,1,-1.02f,-1.48f,107,.57f);
+        Ore(a,0,1.16f,1.15f,127,.77f);
         Patrol(a,scout,147,"SupplyRing",new Vector2(-3.5f,1.5f),new Vector2(3.2f,-.5f));
         var b = new GameObject("Collector",typeof(LevelBlock)).transform;
         Ore(b,1,2.4f,.9f,22,1.53f);
         Ore(b,0,-1.6f,-.6f,37,1.27f);
+        Ore(b,0,1f,-1.4f,18,.7f);
+        Ore(b,1,-.99f,1.63f,41,.63f);
         Gate(b,62,false);
         Patrol(b,scout,104,"BombCell",new Vector2(3.8f,.3f),new Vector2(-3.6f,-1.35f));
         Gate(b,139,true);

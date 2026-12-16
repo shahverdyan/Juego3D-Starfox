@@ -97,6 +97,45 @@ public class OrbitalObstacleTests
         foreach (var panel in panels) Assert.AreEqual(Vector3.zero, panel.transform.localScale);
     }
 
+    [TestCase(1, 4)]
+    [TestCase(2, 4)]
+    [TestCase(3, 16)]
+    [TestCase(4, 6)]
+    [TestCase(5, 8)]
+    [TestCase(6, 6)]
+    [TestCase(14, 12)]
+    public void LiveMeteorFieldsMixSizesAndKeepSeparateColliders(int number, int count)
+    {
+        string path = number switch
+        {
+            1 => "Assets/OrbitalPreview/Generated/Launch.prefab",
+            2 => "Assets/OrbitalPreview/Generated/Collector.prefab",
+            _ => EncounterBuilder.BlockPath(number)
+        };
+        float origin = (number - 1) * LevelBlock.Length;
+        // A full drift cycle on approach, including both ends of the flight corridor.
+        for (int z = -60; z <= 0; z += 3)
+        {
+            Place(path, origin, z);
+            var rocks = block.GetComponentsInChildren<RockHazard>();
+            Assert.AreEqual(count, rocks.Length);
+            var spheres = rocks.Select(r => r.GetComponent<SphereCollider>()).ToArray();
+            Assert.Less(spheres.Min(s => s.bounds.extents.x), .9f);
+            Assert.Greater(spheres.Max(s => s.bounds.extents.x), 1.15f);
+            for (int i = 0; i < count; i++)
+            {
+                var sphere = spheres[i];
+                float radius = sphere.bounds.extents.x;
+                Assert.AreEqual(radius > 1.12f ? 7 : 6, rocks[i].HitsLeft);
+                var model = sphere.GetComponentsInChildren<MeshRenderer>().Single(r => r.enabled);
+                Assert.AreEqual(radius, model.transform.lossyScale.x, .002f);
+                for (int j = 0; j < i; j++)
+                    Assert.Greater(Vector3.Distance(sphere.bounds.center, spheres[j].bounds.center),
+                        radius + spheres[j].bounds.extents.x, $"Rocks {i} and {j} at {z}");
+            }
+        }
+    }
+
     [TestCase(300, true)]
     [TestCase(600, false)]
     [TestCase(1350, false)]

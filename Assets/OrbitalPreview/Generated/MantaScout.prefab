@@ -325,7 +325,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cc2ae624256ec34e96164bef90774f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 20
+  maxHealth: 50
   destructionEffect: {fileID: 9002709962988287417, guid: bc6135f16d597784583c6e551be895ea, type: 3}
 --- !u!114 &2589033713253976398
 MonoBehaviour:
@@ -389,7 +389,7 @@ MonoBehaviour:
   contactFeedback: {fileID: 7083478627591886254}
   approachSmoothing: 0.5
   scoutHold: 18
-  crossWidth: 6
+  crossWidth: 3.5
   crossTime: 3
   scoutWarnAt: 0.3
   scoutFireAt: 0.5
