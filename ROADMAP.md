@@ -1,6 +1,6 @@
 # Brecha de Cobalto · Plan de desarrollo
 
-**16 de diciembre · Plan vigente.** Fases 1–8 integradas en `main`. En 9A, `SampleScene` incorpora los 14 encuentros de `LabOrbital` y los 16 decorados de A. Consulta el [estado del nivel por tramos y las pruebas de 9A](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
+**17 de diciembre · Plan vigente.** Fases 1–8 y 9A integradas en `main` (PR #1–#17), incluidos los ajustes de enemigos, meteoros y láser. El juego está completo. La música nueva está montada. Quedan las pruebas de 9B y la [entrega](#margen-y-entrega). Consulta el [estado del nivel por tramos y las pruebas de 9A](ESTADO_NIVEL.md) y el [reparto de las fases 8 y 9](#rediseño-orbital). Las primeras secciones conservan la historia del proyecto.
 
 **Meta del miércoles 16 de diciembre de 2026** — Una partida completa de unos cinco minutos, jugable en el ejecutable, con victoria, derrota y vuelta a empezar. El jueves 17 queda como margen de verificación. El viernes 18 se reserva para pulido menor, vídeo y entrega.
 
@@ -249,9 +249,22 @@ El martes 15 se empieza por 6A y 6B y se solapa el modelado de 7. El miércoles 
 - [x] Probar en Play Mode los saltos 0–3, Esc, R, muerte en los tres sectores y en la arena, victoria, derrota y reinicio.
 - [x] Verificar el reactor desde el bloque 16 y desde 3. Revisar 16:9 y 16:10, el Profiler en la avenida y Warden, y el arranque en Windows fuera del Editor.
 - [x] Pasar Edit Mode tras regenerar y confirmar que los 14 encuentros nuevos están enlazados.
+- [x] Cambiar la música general y añadir una para Warden, con sus autores en los créditos y en la memoria.
+- [x] Comprobar en OpenGameArt la licencia de la música de Warden (CC BY 4.0 o 3.0, usamos la 4.0).
+- [ ] Generar una build nueva. La última documentada es anterior a los PR #16 y #17.
 - [ ] Revisar en la partida manual las estelas al teletransportarse, posibles colisiones invisibles, materiales y rendimiento de la build en el segundo PC.
 
 ## Margen y entrega
 
 - **Jueves 17** — Sin nuevas mecánicas. Verificar que el commit candidato abre desde una copia limpia y que el ejecutable funciona fuera del Editor. Repetir las pruebas afectadas por cualquier corrección. Ensayar los saltos para capturar la demo.
 - **Viernes 18** — Solo pulido menor verificado, grabación y entrega. Para `demo.avi` de un minuto y máximo 150 MB, dedicar 5 s a menú y créditos, 15 s a controles y obstáculos, 15 s a enemigos y premios, 10 s a checkpoint y reaparición, 15 s a jefe, victoria y reinicio. Usar cortes y las teclas 0–3.
+
+### Lista de entrega
+
+Un ZIP con el nombre de un integrante (`NomCognoms.zip`), según el [enunciado](docs/Exercici3D-2026_27-Q1.pdf):
+
+- [x] `info.txt` con los nombres del grupo.
+- [ ] `memoria.pdf`, exportada de [memoria.docx](docs/memoria/memoria.docx) sin notas en amarillo.
+- [ ] Carpeta `Binari` con el ejecutable y sus recursos, probada en otro PC.
+- [ ] Carpeta `Projecte` compilable, sin `Library` y sin assets importados que no se usen.
+- [ ] `demo.avi` de un minuto y 150 MB como máximo, grabado con la música definitiva.
