@@ -27,6 +27,50 @@ public class RunControllerTests
         roots.SelectMany(root => root.GetComponentsInChildren<T>(true)).Single();
 
     [Test]
+    public void MenuUsesTheFlightMeteorsAndCurrentArtCredits()
+    {
+        var ui = new SerializedObject(Find<GameUI>());
+        var showcase = (Transform)ui.FindProperty("showcase").objectReferenceValue;
+        var settings = (OrbitalObstacleMotion.Settings)new SerializedObject(Find<TileCreator>())
+            .FindProperty("obstacles").boxedValue;
+        var rocks = showcase.Cast<Transform>().Where(t => t.name.StartsWith("Cobalt meteor")).ToArray();
+        Assert.AreEqual(7, rocks.Length);
+        foreach (var rock in rocks)
+        {
+            var mesh = rock.GetComponentInChildren<MeshFilter>(true);
+            CollectionAssert.Contains(settings.meteors, mesh.sharedMesh);
+            Assert.AreEqual(settings.alloy, mesh.GetComponent<MeshRenderer>().sharedMaterial);
+        }
+        var credits = (GameObject)ui.FindProperty("credits").objectReferenceValue;
+        var lines = credits.GetComponentsInChildren<Text>(true);
+        Assert.IsFalse(lines.Any(line => line.text.Contains("AsteroidRunner")));
+        Assert.IsTrue(lines.Any(line => line.text.Contains("Swift")));
+    }
+
+    [Test]
+    public void HudUsesReadableLabelsAndSharpHorizontalGauges()
+    {
+        var ui = new SerializedObject(Find<GameUI>());
+        var hud = (Canvas)ui.FindProperty("hud").objectReferenceValue;
+        Assert.IsTrue(hud.pixelPerfect);
+        var labels = hud.GetComponentsInChildren<Text>(true);
+        foreach (var name in new[] { "Shield", "Value", "Lives and laser", "Charges" })
+        {
+            var label = labels.Single(t => t.name == name);
+            Assert.IsFalse(label.resizeTextForBestFit);
+            Assert.GreaterOrEqual(label.fontSize, 17);
+        }
+        var bars = hud.GetComponentsInChildren<Image>(true);
+        foreach (var name in new[] { "Shield charge", "Roll charge", "Core integrity" })
+        {
+            var bar = bars.Single(b => b.name == name);
+            Assert.AreEqual(Image.Type.Filled, bar.type);
+            Assert.AreEqual(Image.FillMethod.Horizontal, bar.fillMethod);
+            Assert.AreEqual(FilterMode.Point, bar.sprite.texture.filterMode);
+        }
+    }
+
+    [Test]
     public void RouteUsesSixteenPrefabsAndTwoCheckpoints()
     {
         var route = Find<TileCreator>();
