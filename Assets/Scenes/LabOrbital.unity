@@ -153,8 +153,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 8, y: 14}
-  m_SizeDelta: {x: 116, y: 12}
+  m_AnchoredPosition: {x: 16, y: 14}
+  m_SizeDelta: {x: 108, y: 14}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &6011283
 MonoBehaviour:
@@ -234,7 +234,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 19
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -270,8 +270,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -122, y: -44}
-  m_SizeDelta: {x: 222, y: 26}
+  m_AnchoredPosition: {x: -124, y: -46}
+  m_SizeDelta: {x: 222, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &23720610
 GameObject:
@@ -613,7 +613,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 225, y: 31}
+  m_SizeDelta: {x: 230, y: 32}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &76737999
 MonoBehaviour:
@@ -637,7 +637,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 16
+    m_FontSize: 19
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -1365,7 +1365,7 @@ GameObject:
   m_Component:
   - component: {fileID: 118116969}
   m_Layer: 0
-  m_Name: asteroid7
+  m_Name: Cobalt meteor 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1379,9 +1379,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 118116968}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.2742192, y: 0.31232923, z: -0.78223425, w: 0.46407315}
+  m_LocalRotation: {x: -0.17561856, y: 0.24726644, z: 0.42832378, w: -0.8512087}
   m_LocalPosition: {x: 0.3, y: 1.3, z: 10}
-  m_LocalScale: {x: 0.37706143, y: 0.37706143, z: 0.37706143}
+  m_LocalScale: {x: 0.16616261, y: 0.16616261, z: 0.16616261}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 642077777}
@@ -1700,7 +1700,7 @@ GameObject:
   m_Component:
   - component: {fileID: 173316852}
   m_Layer: 0
-  m_Name: asteroid6
+  m_Name: Cobalt meteor 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1714,9 +1714,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 173316851}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0.17176354, y: 0.3350732, z: -0.43722662, w: 0.8167351}
   m_LocalPosition: {x: 7, y: 4.3, z: 12}
-  m_LocalScale: {x: 2.126914, y: 2.126914, z: 2.126914}
+  m_LocalScale: {x: 0.7562064, y: 0.7562064, z: 0.7562064}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 651475508}
@@ -1824,7 +1824,7 @@ GameObject:
   - component: {fileID: 190935312}
   - component: {fileID: 190935311}
   m_Layer: 0
-  m_Name: Sphere.006_Asteroid_0
+  m_Name: Basalt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1838,9 +1838,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 190935309}
   serializedVersion: 2
-  m_LocalRotation: {x: 1.0166349e-14, y: -3.978067e-22, z: 0.70710665, w: 0.7071069}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 99.99999, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 297208280}
@@ -1853,8 +1853,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 190935309}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -1870,7 +1870,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1901,7 +1901,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 190935309}
-  m_Mesh: {fileID: 7626231406099417860, guid: 0b7a21aaac66c094dabd8e9592ae6514, type: 3}
+  m_Mesh: {fileID: 3990170677528173300, guid: 046fc653af0312d42923f8c02340ec74, type: 3}
 --- !u!1 &194919918
 GameObject:
   m_ObjectHideFlags: 0
@@ -2315,8 +2315,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -78, y: 14}
-  m_SizeDelta: {x: 80, y: 20.800001}
+  m_AnchoredPosition: {x: -80, y: 14}
+  m_SizeDelta: {x: 80, y: 26}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &220243955
 MonoBehaviour:
@@ -2340,7 +2340,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 13
+    m_FontSize: 17
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -2536,7 +2536,7 @@ Canvas:
   m_RenderMode: 0
   m_Camera: {fileID: 0}
   m_PlaneDistance: 100
-  m_PixelPerfect: 0
+  m_PixelPerfect: 1
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
@@ -2938,7 +2938,7 @@ GameObject:
   - component: {fileID: 291437560}
   - component: {fileID: 291437559}
   m_Layer: 0
-  m_Name: Sphere.011_Asteroid_0
+  m_Name: Ironslag
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2952,9 +2952,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 291437557}
   serializedVersion: 2
-  m_LocalRotation: {x: 1, y: 0, z: -0, w: 0.00000019470718}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 100, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 294808115}
@@ -2967,8 +2967,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 291437557}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -2984,7 +2984,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3015,7 +3015,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 291437557}
-  m_Mesh: {fileID: -6296730313585864645, guid: 24526d717a60a7d4b94d8814a5e8d036, type: 3}
+  m_Mesh: {fileID: -2129154698794404468, guid: a0bf1ffde13e5244586d0aec222c6142, type: 3}
 --- !u!1 &294808114
 GameObject:
   m_ObjectHideFlags: 0
@@ -3026,7 +3026,7 @@ GameObject:
   m_Component:
   - component: {fileID: 294808115}
   m_Layer: 0
-  m_Name: asteroid11
+  m_Name: Cobalt meteor 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3040,9 +3040,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 294808114}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5284848, y: 0.44659388, z: -0.20283067, w: 0.69290507}
+  m_LocalRotation: {x: -0.20290938, y: 0.6823493, z: -0.5985463, w: -0.36738196}
   m_LocalPosition: {x: 1, y: -2.8, z: 9}
-  m_LocalScale: {x: 1.2961487, y: 1.2961487, z: 1.2961487}
+  m_LocalScale: {x: 0.571184, y: 0.571184, z: 0.571184}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 291437558}
@@ -3058,7 +3058,7 @@ GameObject:
   m_Component:
   - component: {fileID: 297208280}
   m_Layer: 0
-  m_Name: asteroid6
+  m_Name: Cobalt meteor 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3072,9 +3072,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 297208279}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5296621, y: 0.41651323, z: -0.5268633, w: 0.5180638}
+  m_LocalRotation: {x: -0.32407904, y: 0.47651544, z: -0.12521231, w: -0.8076062}
   m_LocalPosition: {x: 11, y: -4.5, z: 14}
-  m_LocalScale: {x: 2.3507998, y: 2.3507998, z: 2.3507998}
+  m_LocalScale: {x: 0.8358071, y: 0.8358071, z: 0.8358071}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 190935310}
@@ -3625,7 +3625,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.017, g: 0.036, b: 0.1, a: 0.91}
+  m_Color: {r: 0.017, g: 0.036, b: 0.1, a: 0.96}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5588,8 +5588,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 8, y: 14}
-  m_SizeDelta: {x: 116, y: 12}
+  m_AnchoredPosition: {x: 16, y: 14}
+  m_SizeDelta: {x: 108, y: 14}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &570656643
 MonoBehaviour:
@@ -5611,7 +5611,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 74cac0120c1f00b449ab2b26bf42ab3e, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5916,7 +5916,7 @@ GameObject:
   - component: {fileID: 642077779}
   - component: {fileID: 642077778}
   m_Layer: 0
-  m_Name: Sphere.007_Asteroid_0
+  m_Name: Cinder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5930,9 +5930,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 642077776}
   serializedVersion: 2
-  m_LocalRotation: {x: 1, y: 0, z: -0, w: 0.00000019470718}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 100, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 118116969}
@@ -5945,8 +5945,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 642077776}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -5962,7 +5962,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -5993,7 +5993,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 642077776}
-  m_Mesh: {fileID: -7688943561972615155, guid: e6d1085b361381648a30cac0e429553b, type: 3}
+  m_Mesh: {fileID: 1342284528683972546, guid: 81ef84e72c3cc2945a72a54488825fe8, type: 3}
 --- !u!1 &651475507
 GameObject:
   m_ObjectHideFlags: 0
@@ -6006,7 +6006,7 @@ GameObject:
   - component: {fileID: 651475510}
   - component: {fileID: 651475509}
   m_Layer: 0
-  m_Name: Sphere.006_Asteroid_0
+  m_Name: Basalt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6020,9 +6020,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 651475507}
   serializedVersion: 2
-  m_LocalRotation: {x: 1.0166349e-14, y: -3.978067e-22, z: 0.70710665, w: 0.7071069}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 99.99999, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 173316852}
@@ -6035,8 +6035,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 651475507}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -6052,7 +6052,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -6083,7 +6083,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 651475507}
-  m_Mesh: {fileID: 7626231406099417860, guid: 0b7a21aaac66c094dabd8e9592ae6514, type: 3}
+  m_Mesh: {fileID: 3990170677528173300, guid: 046fc653af0312d42923f8c02340ec74, type: 3}
 --- !u!1 &669741925
 GameObject:
   m_ObjectHideFlags: 0
@@ -6094,7 +6094,7 @@ GameObject:
   m_Component:
   - component: {fileID: 669741926}
   m_Layer: 0
-  m_Name: asteroid6
+  m_Name: Cobalt meteor 7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6108,9 +6108,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 669741925}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.5161156, y: 0.29441184, z: -0.5322883, w: 0.60300535}
+  m_LocalRotation: {x: 0.30273438, y: 0.46242929, z: 0.7677755, w: -0.3240863}
   m_LocalPosition: {x: 2.5, y: -4, z: 12}
-  m_LocalScale: {x: 0.3582171, y: 0.3582171, z: 0.3582171}
+  m_LocalScale: {x: 0.12736107, y: 0.12736107, z: 0.12736107}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 910153679}
@@ -6150,8 +6150,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 8, y: -14}
-  m_SizeDelta: {x: 116, y: 6}
+  m_AnchoredPosition: {x: 16, y: -14}
+  m_SizeDelta: {x: 108, y: 8}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &670656695
 MonoBehaviour:
@@ -6173,7 +6173,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 74cac0120c1f00b449ab2b26bf42ab3e, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -7192,7 +7192,7 @@ GameObject:
   - component: {fileID: 910153681}
   - component: {fileID: 910153680}
   m_Layer: 0
-  m_Name: Sphere.006_Asteroid_0
+  m_Name: Basalt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7206,9 +7206,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 910153678}
   serializedVersion: 2
-  m_LocalRotation: {x: 1.0166349e-14, y: -3.978067e-22, z: 0.70710665, w: 0.7071069}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 99.99999, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 669741926}
@@ -7221,8 +7221,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 910153678}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -7238,7 +7238,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -7269,7 +7269,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 910153678}
-  m_Mesh: {fileID: 7626231406099417860, guid: 0b7a21aaac66c094dabd8e9592ae6514, type: 3}
+  m_Mesh: {fileID: 3990170677528173300, guid: 046fc653af0312d42923f8c02340ec74, type: 3}
 --- !u!1 &917693656
 GameObject:
   m_ObjectHideFlags: 0
@@ -8669,7 +8669,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.02, g: 0.05, b: 0.105, a: 0.88}
+  m_Color: {r: 0.02, g: 0.05, b: 0.105, a: 0.96}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -9111,8 +9111,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -122, y: -18}
-  m_SizeDelta: {x: 222, y: 28}
+  m_AnchoredPosition: {x: -124, y: -18}
+  m_SizeDelta: {x: 222, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1201329378
 CanvasRenderer:
@@ -9144,7 +9144,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 17
+    m_FontSize: 19
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -9832,7 +9832,7 @@ GameObject:
   - component: {fileID: 1358685651}
   - component: {fileID: 1358685650}
   m_Layer: 5
-  m_Name: Base
+  m_Name: Art
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9890,7 +9890,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Nave y asteroides de AsteroidRunner
+  m_Text: Modelado 3D   /   Nave Swift y meteoros de Cobalto
 --- !u!222 &1358685651
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -10829,7 +10829,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1536539419}
   m_Layer: 0
-  m_Name: asteroid11
+  m_Name: Cobalt meteor 6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10843,9 +10843,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1536539418}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.1378826, y: 0.25046006, z: -0.8038479, w: 0.5216193}
+  m_LocalRotation: {x: 0.12337012, y: 0.23267834, z: 0.75816107, w: -0.596517}
   m_LocalPosition: {x: 7.5, y: 5.1, z: 16}
-  m_LocalScale: {x: 0.4595436, y: 0.4595436, z: 0.4595436}
+  m_LocalScale: {x: 0.20251067, y: 0.20251067, z: 0.20251067}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1864516082}
@@ -16124,7 +16124,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 74cac0120c1f00b449ab2b26bf42ab3e, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -17498,8 +17498,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -82, y: -14}
-  m_SizeDelta: {x: 70, y: 20.800001}
+  m_AnchoredPosition: {x: -80, y: -14}
+  m_SizeDelta: {x: 80, y: 26}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1821103601
 MonoBehaviour:
@@ -17523,7 +17523,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 13
+    m_FontSize: 17
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -17944,7 +17944,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015, g: 0.04, b: 0.1, a: 0.9}
+  m_Color: {r: 0.015, g: 0.04, b: 0.1, a: 0.96}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -18111,7 +18111,7 @@ GameObject:
   - component: {fileID: 1864516084}
   - component: {fileID: 1864516083}
   m_Layer: 0
-  m_Name: Sphere.011_Asteroid_0
+  m_Name: Ironslag
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -18125,9 +18125,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1864516081}
   serializedVersion: 2
-  m_LocalRotation: {x: 1, y: 0, z: -0, w: 0.00000019470718}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 100, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1536539419}
@@ -18140,8 +18140,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1864516081}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -18157,7 +18157,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -18188,7 +18188,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1864516081}
-  m_Mesh: {fileID: -6296730313585864645, guid: 24526d717a60a7d4b94d8814a5e8d036, type: 3}
+  m_Mesh: {fileID: -2129154698794404468, guid: a0bf1ffde13e5244586d0aec222c6142, type: 3}
 --- !u!1 &1875005001
 GameObject:
   m_ObjectHideFlags: 0
@@ -23165,8 +23165,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 90, y: 14}
-  m_SizeDelta: {x: 45, y: 22.4}
+  m_AnchoredPosition: {x: 97, y: 14}
+  m_SizeDelta: {x: 46, y: 26}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1895452674
 MonoBehaviour:
@@ -23190,7 +23190,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 14
+    m_FontSize: 19
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -23691,7 +23691,7 @@ GameObject:
   - component: {fileID: 2012588713}
   - component: {fileID: 2012588712}
   m_Layer: 0
-  m_Name: Sphere.007_Asteroid_0
+  m_Name: Cinder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -23705,9 +23705,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2012588710}
   serializedVersion: 2
-  m_LocalRotation: {x: 1, y: 0, z: -0, w: 0.00000019470718}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 100, y: 99.99999, z: 99.99999}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2091818907}
@@ -23720,8 +23720,8 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2012588710}
   m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -23737,7 +23737,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: facb7d0fa977a8940aafd5c051e26cf0, type: 2}
+  - {fileID: 2100000, guid: 5dba48532638f07489be22239f4ab2b0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -23768,7 +23768,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2012588710}
-  m_Mesh: {fileID: -7688943561972615155, guid: e6d1085b361381648a30cac0e429553b, type: 3}
+  m_Mesh: {fileID: 1342284528683972546, guid: 81ef84e72c3cc2945a72a54488825fe8, type: 3}
 --- !u!1 &2017994401
 GameObject:
   m_ObjectHideFlags: 0
@@ -24202,7 +24202,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2091818907}
   m_Layer: 0
-  m_Name: asteroid7
+  m_Name: Cobalt meteor 2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -24216,9 +24216,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2091818906}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3050503, y: 0.30873528, z: 0.0080662295, w: 0.9008673}
+  m_LocalRotation: {x: 0.051687658, y: 0.6377358, z: -0.71362275, w: 0.28524393}
   m_LocalPosition: {x: 3.2, y: 3.8, z: 15}
-  m_LocalScale: {x: 0.6598575, y: 0.6598575, z: 0.6598575}
+  m_LocalScale: {x: 0.29078457, y: 0.29078457, z: 0.29078457}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2012588711}
@@ -24412,8 +24412,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 8, y: -14}
-  m_SizeDelta: {x: 116, y: 6}
+  m_AnchoredPosition: {x: 16, y: -14}
+  m_SizeDelta: {x: 108, y: 8}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2120480044
 MonoBehaviour:
