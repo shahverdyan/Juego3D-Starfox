@@ -41,7 +41,8 @@ map, survives rebuilds. To change the colour itself, edit the hex value in the b
 
 | Asset | Current file | Used by | Kind | How to change |
 |---|---|---|---|---|
-| Background music (loops through every screen) | `Assets/Audio/Mesmerizing Galaxy Loop.mp3` | `SampleScene` → **Main Camera**, AudioSource *Audio Resource* (volume 0.19) | Manual | Replace the file in place, or drag a new clip onto the AudioSource. Keep *Loop* ticked. Change the volume on the same AudioSource. Update the credits screen text if the author changes. |
+| Level music (menu, route and result screens) | `Assets/Audio/Music/LevelTheme.ogg` | `SampleScene` → **Main Camera**, first **and** third AudioSource | Manual | Set the new clip on both sources. The volume is `MusicPlayer.levelVolume`, not the one on the AudioSource. `levelEnd` is the second where the track starts again: set it to the clip length minus `loopFade` if the new track does not fade out. Update the credits screen. |
+| Boss music (only during the Warden fight) | `Assets/Audio/Music/BossTheme.WAV` | `SampleScene` → **Main Camera**, second AudioSource | Manual | Keep *Loop* ticked and *Play On Awake* unticked. The volume is `MusicPlayer.bossVolume`. Update the credits screen. |
 
 ## 2. Ship sounds (player)
 
@@ -77,7 +78,7 @@ Prefabs*. The sounds are synthesised by `Assets/Editor/ToneSynth.cs` and `Assets
 | Asset | Current file | Used by | Builder line to change | Test that pins it |
 |---|---|---|---|---|
 | Warning before a shot (Scout, Sentry) | `Assets/Audio/Enemies/EnemyWarn.wav` | Scout, Sentry → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:85` (default `warnClipPath`) | `Phase2BBuilderTests.cs:46-47` (`TestCase` values) |
-| Charger rev-up warning | `Assets/Audio/Enemies/ChargerWarn.wav` | Charger → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:183` | `Phase2BBuilderTests.cs:48` |
+| Charger rev-up warning | `Assets/Audio/Enemies/ChargerWarn.wav` | Charger → `EnemyTelegraph.warnClip` | `Phase2BBuilder.cs:184` | `Phase2BBuilderTests.cs:48` |
 | Enemy shot (also used by the boss) | `Assets/Audio/Enemies/EnemyShot.wav` | Scout/Charger/Sentry → `EnemyBehaviour.shotClip`; Warden → `BossController.shotClip` | `Phase2BBuilder.cs:116` and `Phase4BBuilder.cs:153` | — |
 | Enemy shot hitting the ship or a wall | `Assets/Audio/Enemies/EnemyShotHit.wav` | `EnemyShot.prefab` → `EnemyShot.impactSound` | `Phase2BBuilder.cs:146` | — |
 | Laser hitting an enemy (short tick) | `Assets/Audio/Enemies/EnemyHit.wav` | Scout/Charger/Sentry → root `ImpactFeedback.clip` | `Phase2BBuilder.cs:102` | `Phase2BBuilderTests.cs:280` |

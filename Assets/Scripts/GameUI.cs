@@ -89,7 +89,15 @@ public class GameUI : MonoBehaviour
 
     public void Click() => voice.PlayOneShot(selectSound);
 
-    public void Quit() => Application.Quit();
+    public void Quit()
+    {
+#if UNITY_EDITOR
+        // Application.Quit does nothing in the Editor.
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
 
     public void LockButtons()
     {

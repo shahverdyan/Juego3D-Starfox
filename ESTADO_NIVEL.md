@@ -68,7 +68,9 @@
 - **8A** integrada en main (PR #13). Hay un escenario por tramo y una cámara independiente para el jefe.
 - **8B** integrada en main (PR #14). Los 14 encuentros están enlazados en la escena de juego de 9A. El láser puede recuperarse en 07 y en 13. Detalles en la [entrega de 8B](docs/superpowers/specs/2026-12-15-f8b-recorrido-handoff.md).
 - **9A** integrada en main (PR #15). Se usa `SampleScene` para jugar y compilar. El HUD, las reapariciones y el acceso al reactor se comparten con el laboratorio.
-- **Ajustes tras 9A** en `codex/mejoras-enemigos`. Hay 50 Scout y Manta de 50 puntos de vida, 12 Sentry de 125 y 9 Charger de 100. Warden conserva su vida. Los alados cambian de dirección cada 2 s y siguen moviéndose al ser adelantados. En pasos estrechos se desplazan 0,75 unidades dentro de su carril.
+- **Ajustes tras 9A** integrados en main (PR #16). Hay 50 Scout y Manta de 50 puntos de vida, 12 Sentry de 125 y 9 Charger de 100. Warden conserva su vida. Los alados cambian de dirección cada 2 s y siguen moviéndose al ser adelantados. En pasos estrechos se desplazan 0,75 unidades dentro de su carril.
+- **Láser** corregido en main (PR #17). El trazo sigue el punto de impacto del enemigo y los dos haces del láser doble alcanzan las puntas de las alas de un Scout inclinado. El 17 de diciembre pasaron las 481 pruebas de Edit Mode con este código.
+- **Música** nueva en `SampleScene`, con `MusicPlayer` en la cámara. Una pista para menú y recorrido y otra para Warden. Probado en Play Mode el cambio al entrar en la arena, morir, salir con Esc y ganar, y la vuelta a empezar de la pista del nivel. Pasaron 484 pruebas de Edit Mode.
 
 | Tramos | Avance de A | Siguiente comprobación al jugar |
 |---|---|---|
@@ -119,7 +121,7 @@ Tiempos medios del hilo principal medidos con ProfilerRecorder en modo batch con
 
 Unity 6000.5.0f1 generó una build limpia de Windows x64 con cero errores y cero avisos. El ZIP local con la corrección de reapariciones está en `Builds/Brecha-de-Cobalto-9A-Respawn-Win64.zip` y las capturas e informes en `Builds/F9A/Reaparicion/`. Git ignora ambos destinos.
 
-**Pendiente para el equipo** · Partida manual sin ayudas en la build de Windows, revisión del rendimiento en el segundo PC y ajustes de audio, efectos y dificultad de 9B.
+**Pendiente para el equipo** · Partida manual sin ayudas en la build de Windows, revisión del rendimiento en el segundo PC y ajustes de audio, efectos y dificultad de 9B. La build anterior no incluye los cambios de los PR #16 y #17, así que hay que generar otra.
 
 ## Pruebas de 8A · 15 de diciembre
 
